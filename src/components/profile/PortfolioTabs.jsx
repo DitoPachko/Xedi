@@ -144,7 +144,7 @@ export function PackagesPanel({ creator, onBook }) {
   const { t, L, lang } = useI18n();
   return (
     <div className="grid gap-14">
-      <section aria-labelledby="pkg-title">
+      <section aria-labelledby="pkg-title" hidden={!creator.packages.length}>
         <h2 id="pkg-title" className="sr-only">{t('pkg.title')}</h2>
         <div className="grid gap-4 [perspective:1200px] md:grid-cols-3">
           {creator.packages.map((p, i) => (
@@ -200,7 +200,7 @@ export function PackagesPanel({ creator, onBook }) {
         <p className="meta mt-4">{t('pkg.note')}</p>
       </section>
 
-      <section aria-labelledby="gear-title">
+      <section aria-labelledby="gear-title" hidden={!creator.gear.length}>
         <h2 id="gear-title" className="text-[clamp(1.5rem,1.2rem+1vw,2.1rem)] font-medium tracking-[-0.03em]">{t('gear.title')}</h2>
         <dl className="mt-6 grid border-t border-line md:grid-cols-2 md:gap-x-12">
           {creator.gear.map(([group, items]) => (

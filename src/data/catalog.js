@@ -171,7 +171,7 @@ const LANGUAGES = {
   'tamar-japaridze': ['ka', 'en', 'fr'],
 };
 
-const PHOTO_PACKAGES = rate => [
+export const PHOTO_PACKAGES = rate => [
   { id: 'mini', name: { ka: 'მინი სესია', en: 'Mini session' }, price: Math.round(rate * 0.4 / 50) * 50,
     time: { ka: '1 საათი', en: '1 hour' }, delivery: { ka: '5 დღეში', en: 'In 5 days' },
     items: [{ ka: '30 დამუშავებული ფოტო', en: '30 edited photos' }, { ka: 'ერთი ლოკაცია', en: 'One location' }, { ka: 'ონლაინ გალერეა', en: 'Online gallery' }] },
@@ -183,7 +183,7 @@ const PHOTO_PACKAGES = rate => [
     items: [{ ka: 'ორი ფოტოგრაფი', en: 'Two photographers' }, { ka: 'ფირის ფოტოები', en: 'Film photographs' }, { ka: 'ხელნაკეთი ალბომი', en: 'Handmade album' }, { ka: 'წინასწარი სესია', en: 'Pre-shoot session' }] },
 ];
 
-const VIDEO_PACKAGES = rate => [
+export const VIDEO_PACKAGES = rate => [
   { id: 'reel', name: { ka: 'რილი', en: 'Reel' }, price: Math.round(rate * 0.3 / 50) * 50,
     time: { ka: '4 საათი', en: '4 hours' }, delivery: { ka: '7 დღეში', en: 'In 7 days' },
     items: [{ ka: '30–60 წამიანი ვერტიკალური ვიდეო', en: '30–60 s vertical video' }, { ka: 'ფერის კორექცია', en: 'Colour grade' }, { ka: 'ლიცენზირებული მუსიკა', en: 'Licensed music' }] },
@@ -195,7 +195,7 @@ const VIDEO_PACKAGES = rate => [
     items: [{ ka: 'სცენარი და კასტინგი', en: 'Script and casting' }, { ka: 'დრონი და FPV', en: 'Drone and FPV' }, { ka: '4K მასტერი + ვერსიები', en: '4K master + cut-downs' }, { ka: 'ორი რედაქცია', en: 'Two revision rounds' }] },
 ];
 
-const GEAR = {
+export const GEAR = {
   photographer: [
     ['camera', ['Leica M11', 'Sony α7R V']],
     ['lenses', ['Summilux 35mm f/1.4', 'Sony 85mm f/1.4 GM', 'Sony 24–70mm f/2.8 GM II']],

@@ -4,14 +4,19 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
  * Minimal hash router. Routes are plain hash names so they survive any host:
  *   (empty)              → home
  *   #creator-<slug>      → creator profile
+ *   #login #signup       → account pages
+ *   #studio              → Creator Studio (signed in)
+ *   #admin               → moderation (admins)
  * Swap for react-router once the app has a server that handles real paths.
  */
 const RouterContext = createContext(null);
+const PAGES = ['login', 'signup', 'studio', 'admin'];
 
 function parse(hash) {
   const h = hash.replace(/^#/, '');
   const m = h.match(/^creator-([a-z0-9-]+)$/);
   if (m) return { name: 'creator', slug: m[1] };
+  if (PAGES.includes(h)) return { name: h };
   return { name: 'home', anchor: h || null };
 }
 

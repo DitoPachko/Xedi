@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { I18nProvider } from './lib/i18n';
 import { ThemeProvider } from './lib/theme';
@@ -9,10 +9,19 @@ import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import CreatorProfile from './pages/CreatorProfile';
 import Footer from './sections/Footer';
+import { AuthProvider } from './lib/auth';
+import { CatalogProvider } from './data/store';
+
+// Account pages load on demand: visitors who only browse never download them.
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const Studio = lazy(() => import('./pages/Studio'));
+const Admin = lazy(() => import('./pages/Admin'));
+const PAGE_ROUTES = ['#login', '#signup', '#studio', '#admin'];
 
 /**
  * ხედი / Khedi
- * Providers: theme → language → router → Lenis smooth scroll → lightbox.
+ * Providers: theme → language → router → auth → catalogue → Lenis smooth
+ * scroll → lightbox.
  * MotionConfig reducedMotion="user" turns transform animations off for
  * people who ask their OS for less motion.
  */
@@ -21,6 +30,8 @@ export default function App() {
     <ThemeProvider>
       <I18nProvider>
         <RouterProvider>
+          <AuthProvider>
+          <CatalogProvider>
           <SmoothScroll>
             <MotionConfig reducedMotion="user">
               <LightboxProvider>
@@ -28,6 +39,8 @@ export default function App() {
               </LightboxProvider>
             </MotionConfig>
           </SmoothScroll>
+          </CatalogProvider>
+          </AuthProvider>
         </RouterProvider>
       </I18nProvider>
     </ThemeProvider>
@@ -47,9 +60,10 @@ function Shell() {
   }, [navigate]);
 
   const onSection = useCallback(href => {
-    if (route.name === 'home') scrollTo(href);
+    if (PAGE_ROUTES.includes(href)) navigate(href);
+    else if (route.name === 'home') scrollTo(href);
     else goHome(href);
-  }, [route.name, scrollTo, goHome]);
+  }, [route.name, scrollTo, goHome, navigate]);
 
   // scrollTo changes identity every render, so read it through a ref
   const scrollToRef = useRef(scrollTo);
@@ -71,7 +85,14 @@ function Shell() {
     else window.scrollTo(0, 0);
   };
 
-  const key = route.name === 'creator' ? `creator-${route.slug}` : 'home';
+  const key = route.name === 'creator' ? `creator-${route.slug}` : route.name;
+  const page = {
+    creator: () => <CreatorProfile slug={route.slug} onHome={goHome} />,
+    login: () => <AuthPage mode="login" />,
+    signup: () => <AuthPage mode="signup" />,
+    studio: () => <Studio />,
+    admin: () => <Admin />,
+  }[route.name] ?? (() => <Home />);
 
   return (
     <>
@@ -84,10 +105,10 @@ function Shell() {
           animate={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }}
           exit={{ opacity: 0, y: -12, transition: { duration: 0.28, ease: [0.65, 0, 0.35, 1] } }}
         >
-          {route.name === 'creator' ? <CreatorProfile slug={route.slug} onHome={goHome} /> : <Home />}
+          <Suspense fallback={<div className="min-h-[100svh]" />}>{page()}</Suspense>
         </motion.main>
       </AnimatePresence>
-      <Footer />
+      {!['login', 'signup', 'studio', 'admin'].includes(route.name) && <Footer />}
     </>
   );
 }

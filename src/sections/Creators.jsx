@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
-import { CREATORS } from '../data/catalog';
+import { useCatalog } from '../data/store';
 import CreatorCard from '../components/CreatorCard';
 import { SectionHead } from '../components/Reveal';
 
 export default function Creators() {
   const { t, L, lang } = useI18n();
+  const { creators: CREATORS } = useCatalog();
   const sorted = [...CREATORS].sort((a, b) => L(a.name).localeCompare(L(b.name), lang));
 
   return (

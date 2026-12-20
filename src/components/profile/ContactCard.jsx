@@ -5,6 +5,7 @@ import { cn } from '../../lib/util';
 import SpecularButton from '../motion/SpecularButton';
 import { InstagramIcon, LinkIcon, MailIcon, PhoneIcon, WhatsAppIcon } from '../Icons';
 import { Availability } from './ProfileHero';
+import { useCatalog } from '../../data/store';
 
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
@@ -17,9 +18,10 @@ async function copy(text) {
  */
 export default function ContactCard({ creator: c, onBook, highlight }) {
   const { t } = useI18n();
+  const { track } = useCatalog();
   const [showPhone, setShowPhone] = useState(false);
   const [copied, setCopied] = useState(null);
-  const { phone, instagram, email } = c.contacts;
+  const { phone = '', instagram = '', email = '' } = c.contacts;
   const digits = phone.replace(/\D/g, '');
   const masked = phone.replace(/\d{2} \d{2}(?= \d{2}$)/, '•• ••');
 
@@ -35,7 +37,7 @@ export default function ContactCard({ creator: c, onBook, highlight }) {
       value: showPhone ? phone : masked,
       action: showPhone
         ? { href: `tel:+${digits}`, text: t('contact.open') }
-        : { onClick: () => setShowPhone(true), text: t('contact.show') },
+        : { onClick: () => { setShowPhone(true); track(c, 'phone'); }, text: t('contact.show') },
     },
     {
       key: 'whatsapp',
@@ -58,7 +60,7 @@ export default function ContactCard({ creator: c, onBook, highlight }) {
       value: email,
       action: { onClick: () => doCopy('email', email), text: copied === 'email' ? t('profile.copied') : t('contact.copy') },
     },
-  ];
+  ].filter(r => (r.key === 'phone' || r.key === 'whatsapp' ? phone : r.key === 'instagram' ? instagram : email));
 
   return (
     <motion.aside

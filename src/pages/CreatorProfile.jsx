@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-
 import { useI18n } from '../lib/i18n';
 import { useRouter } from '../lib/router';
 import { useScrollTo } from '../lib/smooth';
-import { CREATORS, creatorBySlug } from '../data/catalog';
+import { useCatalog } from '../data/store';
 import ProfileHero, { Availability } from '../components/profile/ProfileHero';
 import ContactCard from '../components/profile/ContactCard';
 import { PackagesPanel, PhotosPanel, TabBar, TabPanel, VideosPanel } from '../components/profile/PortfolioTabs';
@@ -22,6 +22,7 @@ export default function CreatorProfile({ slug, onHome }) {
   const { t, L, lang } = useI18n();
   const { navigate } = useRouter();
   const scrollTo = useScrollTo();
+  const { creators: CREATORS, creatorBySlug, track } = useCatalog();
   const creator = creatorBySlug(slug);
   const [tab, setTab] = useState('photos');
   const [highlight, setHighlight] = useState(false);
@@ -40,7 +41,11 @@ export default function CreatorProfile({ slug, onHome }) {
     if (!creator) return [];
     const score = c => (c.city === creator.city ? 2 : 0) + (c.role === creator.role ? 1 : 0) + (c.available ? 0.5 : 0);
     return CREATORS.filter(c => c !== creator).sort((a, b) => score(b) - score(a)).slice(0, 4);
-  }, [creator]);
+  }, [creator, CREATORS]);
+
+  // count one view per visit to a live database profile
+  const viewed = creator?.fromDb && !creator.preview ? creator.id : null;
+  useEffect(() => { if (viewed) track({ fromDb: true, id: viewed }, 'view'); }, [viewed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!creator) {
     return (
@@ -68,6 +73,15 @@ export default function CreatorProfile({ slug, onHome }) {
 
   return (
     <>
+      {creator.preview && (
+        <div className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-3">
+          <p className="flex items-center gap-3 rounded-full border border-line bg-surface/95 py-2 pl-4 pr-2 text-[13px] shadow-lift backdrop-blur-md">
+            <span className="rec-dot" aria-hidden />
+            {t('studio.previewBanner')}
+            <SpecularButton size="sm" variant="ghost" onClick={() => navigate('#studio')}>{t('studio.backToStudio')}</SpecularButton>
+          </p>
+        </div>
+      )}
       <ProfileHero creator={creator} onBack={() => onHome('#creators')} />
 
       <div className="container-x mt-10 grid gap-10 pb-24 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
@@ -96,7 +110,7 @@ export default function CreatorProfile({ slug, onHome }) {
 
       {/* phone booking bar */}
       <AnimatePresence>
-        {showBar && (
+        {showBar && !creator.preview && (
           <motion.div
             initial={{ y: '120%' }}
             animate={{ y: 0 }}

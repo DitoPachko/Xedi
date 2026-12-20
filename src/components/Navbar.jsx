@@ -5,6 +5,8 @@ import { useTheme } from '../lib/theme';
 import { useLenis, useScrollTo } from '../lib/smooth';
 import { cn } from '../lib/util';
 import SpecularButton from './motion/SpecularButton';
+import { useAuth } from '../lib/auth';
+import { useRouter } from '../lib/router';
 
 const LINKS = [
   ['#films', 'nav.films'],
@@ -96,9 +98,7 @@ export default function Navbar({ onSearch, onSection }) {
             </IconButton>
             <div className="hidden sm:block"><LangToggle /></div>
             <ThemeToggle />
-            <span className="hidden sm:block">
-              <SpecularButton size="sm" onClick={() => scrollTo('#join')}>{t('nav.login')}</SpecularButton>
-            </span>
+            <span className="hidden sm:block"><AccountButton /></span>
             <MenuButton open={menuOpen} onClick={() => setMenuOpen(o => !o)} label={t(menuOpen ? 'nav.close' : 'nav.menu')} />
           </motion.div>
         </motion.nav>
@@ -106,6 +106,24 @@ export default function Navbar({ onSearch, onSection }) {
 
       <BubbleMenu open={menuOpen} onNavigate={go} onClose={() => setMenuOpen(false)} />
     </>
+  );
+}
+
+/** Log in, or — when signed in — a pill with the creator's face that opens the Studio. */
+function AccountButton() {
+  const { t } = useI18n();
+  const { user, profile } = useAuth();
+  const { navigate } = useRouter();
+  if (user === undefined) return <span className="block h-9 w-20" />;
+  if (!user) return <SpecularButton size="sm" onClick={() => navigate('#login')}>{t('nav.login')}</SpecularButton>;
+  const admin = profile?.is_admin;
+  return (
+    <SpecularButton size="sm" variant="ghost" className="!pl-1.5" onClick={() => navigate(admin ? '#admin' : '#studio')}>
+      <span className="grid size-6 place-items-center overflow-hidden rounded-full bg-surface-2 text-[10px]">
+        {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="size-full object-cover" /> : (profile?.name_en || profile?.name_ka || user.email || '?')[0].toUpperCase()}
+      </span>
+      {t(admin ? 'nav.admin' : 'nav.studio')}
+    </SpecularButton>
   );
 }
 
@@ -184,7 +202,9 @@ function BubbleMenu({ open, onNavigate, onClose }) {
     return () => removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  const items = [...LINKS, ['#join', 'nav.join']];
+  const { user, profile } = useAuth();
+  const items = [...LINKS, user ? [profile?.is_admin ? '#admin' : '#studio', profile?.is_admin ? 'nav.admin' : 'nav.studio'] : ['#signup', 'nav.join']];
+  const accent = href => href === '#signup' || href === '#studio' || href === '#admin';
 
   return (
     <AnimatePresence>
@@ -210,10 +230,10 @@ function BubbleMenu({ open, onNavigate, onClose }) {
                   onClick={e => onNavigate(href, e)}
                   className={cn(
                     'inline-flex items-center gap-3 rounded-full px-7 py-4 text-[28px] font-medium tracking-[-0.02em] shadow-card',
-                    href === '#join' ? 'bg-ink text-canvas' : 'border border-line bg-surface',
+                    accent(href) ? 'bg-ink text-canvas' : 'border border-line bg-surface',
                   )}
                 >
-                  {href === '#join' && <span className="rec-dot" aria-hidden />}
+                  {accent(href) && <span className="rec-dot" aria-hidden />}
                   {t(key)}
                 </a>
               </motion.li>
@@ -221,7 +241,7 @@ function BubbleMenu({ open, onNavigate, onClose }) {
           </ul>
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.3 } }} exit={{ opacity: 0 }} className="flex items-center justify-between">
             <LangToggle className="menu" />
-            <SpecularButton variant="ghost" onClick={e => onNavigate('#join', e)}>{t('nav.login')}</SpecularButton>
+            {!user && <SpecularButton variant="ghost" onClick={e => onNavigate('#login', e)}>{t('nav.login')}</SpecularButton>}
           </motion.div>
         </motion.div>
       )}

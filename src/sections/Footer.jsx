@@ -18,8 +18,8 @@ export default function Footer() {
         <div>
           <p className="max-w-[40ch] text-[16px] leading-relaxed text-muted">{t('footer.askSub')}</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <SpecularButton size="lg" dot>{t('nav.join')}</SpecularButton>
-            <SpecularButton size="lg" variant="ghost">{t('nav.login')}</SpecularButton>
+            <SpecularButton as="a" href="#signup" size="lg" dot>{t('nav.join')}</SpecularButton>
+            <SpecularButton as="a" href="#login" size="lg" variant="ghost">{t('nav.login')}</SpecularButton>
           </div>
         </div>
       </div>

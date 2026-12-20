@@ -30,7 +30,7 @@ export default function ProfileHero({ creator: c, onBack }) {
     <header className="relative isolate">
       {/* cover */}
       <div className="relative h-[52svh] min-h-[340px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_45%,transparent_98%)] md:h-[64svh]">
-        <motion.img
+        {c.cover ? <motion.img
           src={c.cover.src}
           alt={L(c.cover.title)}
           style={{ y: coverY, scale: coverScale }}
@@ -38,7 +38,7 @@ export default function ProfileHero({ creator: c, onBack }) {
           animate={{ opacity: 1 }}
           transition={{ duration: 1.2, ease }}
           className="absolute inset-0 h-full w-full object-cover"
-        />
+        /> : <div className="absolute inset-0 bg-surface-2" />}
         <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-canvas/70 to-transparent" />
       </div>
 
@@ -46,7 +46,7 @@ export default function ProfileHero({ creator: c, onBack }) {
       <div
         aria-hidden
         className="absolute inset-x-0 top-0 -z-10 h-[120svh]"
-        style={{ background: `radial-gradient(50% 40% at 30% 55%, ${glow(c.cover.tone, 0.35)}, transparent 70%)` }}
+        style={{ background: `radial-gradient(50% 40% at 30% 55%, ${glow(c.cover?.tone ?? '#8a7f74', 0.35)}, transparent 70%)` }}
       />
 
       <div className="container-x relative -mt-40 md:-mt-52">
@@ -67,10 +67,10 @@ export default function ProfileHero({ creator: c, onBack }) {
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.25 }}
-            className="grid size-24 shrink-0 place-items-center rounded-full border border-line bg-surface text-[28px] font-medium tracking-[-0.03em] shadow-lift ring-4 ring-canvas md:size-28"
+            className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface text-[28px] font-medium tracking-[-0.03em] shadow-lift ring-4 ring-canvas md:size-28"
             aria-hidden
           >
-            {initials(L(c.name))}
+            {c.avatar ? <img src={c.avatar} alt="" className="size-full object-cover" /> : initials(L(c.name))}
           </motion.span>
           <div className="min-w-0">
             <motion.p className="meta mb-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>

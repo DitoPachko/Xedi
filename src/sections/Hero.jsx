@@ -1,7 +1,8 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useScrollTo } from '../lib/smooth';
-import { CITIES, CREATORS, WORKS } from '../data/catalog';
+import { CITIES, WORKS } from '../data/catalog';
+import { useCatalog } from '../data/store';
 import DriftWall from '../components/motion/DriftWall';
 import SpecularButton from '../components/motion/SpecularButton';
 import { SplitHeading } from '../components/Reveal';
@@ -14,11 +15,12 @@ export default function Hero() {
   const { scrollY } = useScroll();
   const fade = useTransform(scrollY, [0, 520], [1, 0]);
   const lift = useTransform(scrollY, [0, 520], [0, -90]);
+  const { creators: CREATORS, works } = useCatalog();
   const available = CREATORS.filter(c => c.available).length;
 
   const stats = [
     [CREATORS.length, 'stats.creators'],
-    [WORKS.length, 'stats.works'],
+    [works.length, 'stats.works'],
     [CITIES.length, 'stats.cities'],
   ];
 

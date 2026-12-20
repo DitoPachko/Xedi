@@ -1,0 +1,267 @@
+import { createClient } from '@supabase/supabase-js';
+import { missing, slugify } from './shape';
+import { processAvatar, processFile } from './media';
+
+/**
+ * Production backend: Supabase Auth, Postgres and Storage.
+ * Security lives in the database (supabase/schema.sql): row-level security
+ * decides who reads and writes which rows, a trigger stops creators from
+ * approving themselves, storage policies keep each user inside their own
+ * folder. This file only calls the API.
+ */
+
+const BUCKET = 'media';
+
+class BackendError extends Error {
+  constructor(code, cause) { super(code); this.code = code; this.cause = cause; }
+}
+
+function authCode(error) {
+  const c = error?.code ?? '';
+  const m = error?.message ?? '';
+  if (c === 'invalid_credentials' || /invalid login/i.test(m)) return 'credentials';
+  if (c === 'user_already_exists' || /already registered/i.test(m)) return 'exists';
+  if (c === 'weak_password' || /password/i.test(m)) return 'password';
+  if (c === 'email_address_invalid' || /email.*invalid/i.test(m)) return 'email';
+  if (c === 'email_not_confirmed') return 'confirm';
+  if (/rate limit/i.test(m) || c.startsWith('over_')) return 'rate';
+  return 'network';
+}
+const fail = (error, code) => { throw new BackendError(code ?? 'network', error); };
+
+export function createSupabaseBackend(url, key) {
+  const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const listeners = new Set();
+  const emit = () => listeners.forEach(fn => fn());
+  const publicUrl = path => (path ? sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null);
+
+  const withUrls = p => ({ ...p, avatar_url: publicUrl(p.avatar_path) });
+  const workWithUrls = w => ({ ...w, thumb_url: publicUrl(w.thumb_path), full_url: publicUrl(w.full_path), video_url: publicUrl(w.video_path) });
+  const bundle = row => {
+    const { works = [], ...profile } = row;
+    return { profile: withUrls(profile), works: [...works].sort((a, b) => a.position - b.position).map(workWithUrls) };
+  };
+
+  async function user() {
+    const { data } = await sb.auth.getSession();
+    const u = data.session?.user;
+    return u ? { id: u.id, email: u.email } : null;
+  }
+  async function requireUser() {
+    const u = await user();
+    if (!u) throw new BackendError('session');
+    return u;
+  }
+
+  async function upload(path, blob) {
+    const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
+    if (error) fail(error, /exceed|too large|size/i.test(error.message) ? 'videoSize' : 'upload');
+  }
+
+  /** Slugs are unique; on a clash try name-2, name-3… */
+  async function saveSlug(id, base) {
+    const root = slugify(base) || 'creator';
+    for (let i = 1; i < 30; i++) {
+      const slug = i === 1 ? root : `${root}-${i}`;
+      const { data, error } = await sb.from('profiles').update({ slug }).eq('id', id).select().single();
+      if (!error) return data;
+      if (error.code !== '23505') fail(error);
+    }
+    fail(null, 'slug');
+  }
+
+  const ext = blob => (blob.type === 'image/jpeg' ? 'jpg' : blob.type.split('/')[1] || 'bin');
+
+  return {
+    mode: 'supabase',
+
+    getSession: user,
+    onAuthChange(fn) {
+      const { data } = sb.auth.onAuthStateChange((_e, session) => fn(session?.user ? { id: session.user.id, email: session.user.email } : null));
+      return () => data.subscription.unsubscribe();
+    },
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+
+    async signUp({ email, password, name, role }) {
+      const { data, error } = await sb.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { data: { name: name.trim(), role }, emailRedirectTo: location.origin + location.pathname + '#studio' },
+      });
+      if (error) fail(error, authCode(error));
+      // With email confirmation on, there is no session until the link is clicked.
+      if (data.session) { await saveSlug(data.user.id, name); emit(); }
+      return { user: data.user && { id: data.user.id, email: data.user.email }, needsConfirm: !data.session };
+    },
+
+    async signIn({ email, password }) {
+      const { data, error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) fail(error, authCode(error));
+      return { id: data.user.id, email: data.user.email };
+    },
+
+    async signOut() { await sb.auth.signOut(); },
+
+    async resetPassword(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname + '#studio' });
+      if (error) fail(error, authCode(error));
+    },
+
+    async getProfile() {
+      const u = await user();
+      if (!u) return null;
+      const { data, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
+      if (error) fail(error);
+      if (data && data.slug?.startsWith('u-') && (data.name_en || data.name_ka)) return withUrls(await saveSlug(u.id, data.name_en || data.name_ka));
+      return data && withUrls(data);
+    },
+
+    async updateProfile(patch) {
+      const u = await requireUser();
+      const { slug, ...rest } = patch;
+      const { error } = await sb.from('profiles').update(rest).eq('id', u.id);
+      if (error) fail(error);
+      if (slug) await saveSlug(u.id, slug);
+      emit();
+      return this.getProfile();
+    },
+
+    async uploadAvatar(file) {
+      const u = await requireUser();
+      const blob = await processAvatar(file);
+      const { data: old } = await sb.from('profiles').select('avatar_path').eq('id', u.id).single();
+      const path = `${u.id}/avatar-${Date.now()}.${ext(blob)}`;
+      await upload(path, blob);
+      const { error } = await sb.from('profiles').update({ avatar_path: path }).eq('id', u.id);
+      if (error) fail(error);
+      if (old?.avatar_path) await sb.storage.from(BUCKET).remove([old.avatar_path]);
+      emit();
+      return this.getProfile();
+    },
+
+    async submitForReview() {
+      const u = await requireUser();
+      const [p, works] = await Promise.all([this.getProfile(), this.listMyWorks()]);
+      if (missing(p, works).length) throw new BackendError('incomplete');
+      const { error } = await sb.from('profiles').update({ status: 'pending' }).eq('id', u.id);
+      if (error) fail(error);
+      emit();
+      return this.getProfile();
+    },
+
+    async listMyWorks() {
+      const u = await requireUser();
+      const { data, error } = await sb.from('works').select('*').eq('creator_id', u.id).order('position');
+      if (error) fail(error);
+      return data.map(workWithUrls);
+    },
+
+    async addWork(file, meta = {}, onStage = () => {}) {
+      const u = await requireUser();
+      onStage('processing');
+      const m = await processFile(file);
+      onStage('uploading');
+      const id = crypto.randomUUID();
+      const dir = `${u.id}/${id}`;
+      const paths = {
+        full_path: `${dir}/full.${ext(m.full)}`,
+        thumb_path: `${dir}/thumb.${ext(m.thumb)}`,
+        video_path: m.video ? `${dir}/video.${m.video.type === 'video/webm' ? 'webm' : 'mp4'}` : null,
+      };
+      try {
+        await upload(paths.full_path, m.full);
+        await upload(paths.thumb_path, m.thumb);
+        if (m.video) await upload(paths.video_path, m.video);
+        const { count } = await sb.from('works').select('id', { count: 'exact', head: true }).eq('creator_id', u.id);
+        const { data, error } = await sb.from('works').insert({
+          id,
+          creator_id: u.id,
+          kind: m.kind,
+          title_ka: meta.title_ka ?? '',
+          title_en: meta.title_en ?? '',
+          categories: meta.categories ?? (m.kind === 'video' ? ['video'] : []),
+          city: meta.city ?? null,
+          width: m.width,
+          height: m.height,
+          tone: m.tone,
+          duration_s: m.duration ?? null,
+          position: count ?? 0,
+          ...paths,
+        }).select().single();
+        if (error) fail(error);
+        onStage('done');
+        emit();
+        return workWithUrls(data);
+      } catch (e) {
+        await sb.storage.from(BUCKET).remove(Object.values(paths).filter(Boolean));
+        throw e;
+      }
+    },
+
+    async updateWork(id, patch) {
+      const { title_ka, title_en, categories, city } = patch;
+      const clean = Object.fromEntries(Object.entries({ title_ka, title_en, categories, city }).filter(([, v]) => v !== undefined));
+      const { data, error } = await sb.from('works').update(clean).eq('id', id).select().single();
+      if (error) fail(error);
+      emit();
+      return workWithUrls(data);
+    },
+
+    async deleteWork(id) {
+      const { data: w, error } = await sb.from('works').delete().eq('id', id).select().single();
+      if (error) fail(error);
+      await sb.storage.from(BUCKET).remove([w.full_path, w.thumb_path, w.video_path].filter(Boolean));
+      emit();
+    },
+
+    async reorderWorks(ids) {
+      const { error } = await sb.rpc('reorder_works', { ids });
+      if (error) fail(error);
+      emit();
+    },
+
+    async listPublished() {
+      const { data, error } = await sb.from('profiles')
+        .select('*, works(*)')
+        .eq('status', 'approved')
+        .order('reviewed_at', { ascending: false });
+      if (error) fail(error);
+      return data.map(bundle);
+    },
+
+    async getOwnBundle() {
+      const u = await user();
+      if (!u) return null;
+      const { data, error } = await sb.from('profiles').select('*, works(*)').eq('id', u.id).maybeSingle();
+      if (error) fail(error);
+      return data && bundle(data);
+    },
+
+    async track(profileId, kind) {
+      await sb.rpc('track_profile', { p_id: profileId, p_kind: kind });
+    },
+
+    async listForReview() {
+      const { data, error } = await sb.from('profiles')
+        .select('*, works(*)')
+        .eq('is_admin', false)
+        .order('submitted_at', { ascending: false, nullsFirst: false });
+      if (error) fail(error);
+      return data.map(bundle);
+    },
+
+    async setStatus(profileId, status, note = null) {
+      const { error } = await sb.from('profiles')
+        .update({ status, review_note: status === 'rejected' ? note : null })
+        .eq('id', profileId);
+      if (error) fail(error);
+      emit();
+    },
+
+    async setWorkHidden(workId, hidden) {
+      const { error } = await sb.from('works').update({ hidden }).eq('id', workId);
+      if (error) fail(error);
+      emit();
+    },
+  };
+}

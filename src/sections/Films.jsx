@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
-import { FILMS } from '../data/catalog';
+import { useCatalog } from '../data/store';
 import DepthCarousel from '../components/motion/DepthCarousel';
 import AmbientTint from '../components/motion/AmbientTint';
 import { SectionHead } from '../components/Reveal';
 import { useLightbox } from '../components/Lightbox';
 
 export default function Films() {
+  const { films: FILMS } = useCatalog();
   const { t } = useI18n();
   const open = useLightbox();
   const [active, setActive] = useState(0);

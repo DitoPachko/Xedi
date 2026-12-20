@@ -63,7 +63,7 @@ const SpecularButton = forwardRef(function SpecularButton(
       whileTap={{ scale: 0.97 }}
       className={cn(
         'group relative isolate inline-flex select-none items-center justify-center overflow-hidden rounded-full font-medium tracking-[-0.005em] whitespace-nowrap',
-        'transition-[border-color,box-shadow] duration-300',
+        'transition-[border-color,box-shadow,opacity] duration-300 disabled:pointer-events-none disabled:opacity-45',
         VARIANTS[variant],
         SIZES[size],
         className,

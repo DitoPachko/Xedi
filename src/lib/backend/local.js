@@ -1,0 +1,376 @@
+import { newProfile, missing, slugify } from './shape';
+import { processAvatar, processFile } from './media';
+import { CREATORS } from '../../data/catalog';
+
+/**
+ * Demo backend. Same API as the Supabase backend, but everything lives in
+ * this browser: rows in localStorage, media blobs in IndexedDB. It applies
+ * the same rules the database enforces with row-level security, so the
+ * Studio and moderation flows behave the way they will in production.
+ */
+
+const DB_KEY = 'khedi:demo-db';
+const SESSION_KEY = 'khedi:demo-session';
+const ADMIN = { email: 'admin@khedi.ge', password: 'khedi-admin' };
+
+/* ---------------------------------------------------------------- storage */
+
+const memory = new Map();
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return memory.get(k) ?? null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { memory.set(k, v); } },
+  del(k) { try { localStorage.removeItem(k); } catch { memory.delete(k); } },
+};
+
+let idbPromise;
+function idb() {
+  if (!idbPromise) {
+    idbPromise = new Promise(res => {
+      try {
+        const req = indexedDB.open('khedi-demo', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('media');
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => res(null);
+      } catch { res(null); }
+    });
+  }
+  return idbPromise;
+}
+const blobMemory = new Map();
+async function putBlob(path, blob) {
+  const db = await idb();
+  if (!db) { blobMemory.set(path, blob); return; }
+  await new Promise((res, rej) => {
+    const tx = db.transaction('media', 'readwrite');
+    tx.objectStore('media').put(blob, path);
+    tx.oncomplete = res;
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function getBlob(path) {
+  const db = await idb();
+  if (!db) return blobMemory.get(path) ?? null;
+  return new Promise(res => {
+    const req = db.transaction('media').objectStore('media').get(path);
+    req.onsuccess = () => res(req.result ?? null);
+    req.onerror = () => res(null);
+  });
+}
+async function delBlob(path) {
+  urls.get(path) && URL.revokeObjectURL(urls.get(path));
+  urls.delete(path);
+  const db = await idb();
+  if (!db) { blobMemory.delete(path); return; }
+  db.transaction('media', 'readwrite').objectStore('media').delete(path);
+}
+
+const urls = new Map();
+async function urlFor(path) {
+  if (!path) return null;
+  if (urls.has(path)) return urls.get(path);
+  const blob = await getBlob(path);
+  if (!blob) return null;
+  const u = URL.createObjectURL(blob);
+  urls.set(path, u);
+  return u;
+}
+
+/* -------------------------------------------------------------- database */
+
+let db = load();
+function load() {
+  try {
+    const d = JSON.parse(store.get(DB_KEY));
+    if (d?.users && d.profiles && d.works) return d;
+  } catch { /* fresh */ }
+  return { users: [], profiles: {}, works: {} };
+}
+function save() {
+  store.set(DB_KEY, JSON.stringify(db));
+  emit();
+}
+
+const listeners = new Set();
+const emit = () => listeners.forEach(fn => fn());
+const authListeners = new Set();
+
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+const now = () => new Date().toISOString();
+const wait = (ms = 220) => new Promise(r => setTimeout(r, ms));
+
+async function hash(password, salt) {
+  const data = new TextEncoder().encode(`${salt}:${password}`);
+  if (crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 0;
+  for (const b of data) h = (h * 31 + b) | 0;
+  return String(h);
+}
+
+class AuthError extends Error {
+  constructor(code) { super(code); this.code = code; }
+}
+
+async function seedAdmin() {
+  if (db.users.some(u => u.email === ADMIN.email)) return;
+  const id = uid();
+  const salt = uid();
+  db.users.push({ id, email: ADMIN.email, salt, hash: await hash(ADMIN.password, salt), created_at: now() });
+  db.profiles[id] = { ...newProfile({ id, email: ADMIN.email, name: 'Khedi' }), is_admin: true, account: 'admin' };
+  save();
+}
+const ready = seedAdmin();
+
+/* ------------------------------------------------------------------ auth */
+
+function currentUser() {
+  const id = store.get(SESSION_KEY);
+  const u = id && db.users.find(x => x.id === id);
+  return u ? { id: u.id, email: u.email } : null;
+}
+function requireUser() {
+  const u = currentUser();
+  if (!u) throw new AuthError('session');
+  return u;
+}
+const isAdmin = id => !!db.profiles[id]?.is_admin;
+const setSession = id => {
+  id ? store.set(SESSION_KEY, id) : store.del(SESSION_KEY);
+  const user = currentUser();
+  authListeners.forEach(fn => fn(user));
+};
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/* ---------------------------------------------------------------- helpers */
+
+const worksOf = id => Object.values(db.works).filter(w => w.creator_id === id).sort((a, b) => a.position - b.position);
+
+async function withUrls(profile) {
+  return { ...profile, avatar_url: await urlFor(profile.avatar_path) };
+}
+async function workWithUrls(w) {
+  const [thumb_url, full_url, video_url] = await Promise.all([urlFor(w.thumb_path), urlFor(w.full_path), urlFor(w.video_path)]);
+  return { ...w, thumb_url, full_url, video_url };
+}
+async function bundle(profile) {
+  return { profile: await withUrls(profile), works: await Promise.all(worksOf(profile.id).map(workWithUrls)) };
+}
+
+function uniqueSlug(base, selfId) {
+  const taken = new Set([
+    ...CREATORS.map(c => c.slug),
+    ...Object.values(db.profiles).filter(p => p.id !== selfId).map(p => p.slug),
+  ]);
+  let s = base || 'creator';
+  for (let i = 2; taken.has(s); i++) s = `${base}-${i}`;
+  return s;
+}
+
+/** The columns an owner may change. status, is_admin, counters: not. */
+const OWNER_FIELDS = new Set(['name_ka', 'name_en', 'role', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
+  'languages', 'phone', 'instagram', 'contact_email', 'cover_work_id', 'packages', 'gear', 'slug']);
+const WORK_FIELDS = new Set(['title_ka', 'title_en', 'categories', 'city']);
+
+/* ------------------------------------------------------------------- API */
+
+export const local = {
+  mode: 'demo',
+  demoAdmin: ADMIN,
+
+  async getSession() { await ready; return currentUser(); },
+  onAuthChange(fn) { authListeners.add(fn); return () => authListeners.delete(fn); },
+  subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+
+  async signUp({ email, password, name, role }) {
+    await ready; await wait();
+    email = email.trim().toLowerCase();
+    if (!EMAIL.test(email)) throw new AuthError('email');
+    if (password.length < 8) throw new AuthError('password');
+    if (db.users.some(u => u.email === email)) throw new AuthError('exists');
+    const id = uid();
+    const salt = uid();
+    db.users.push({ id, email, salt, hash: await hash(password, salt), created_at: now() });
+    const p = newProfile({ id, email, name: name.trim(), role });
+    p.slug = uniqueSlug(slugify(p.name_en || p.name_ka), id);
+    p.created_at = p.updated_at = now();
+    db.profiles[id] = p;
+    save();
+    setSession(id);
+    return { user: currentUser(), needsConfirm: false };
+  },
+
+  async signIn({ email, password }) {
+    await ready; await wait();
+    const u = db.users.find(x => x.email === email.trim().toLowerCase());
+    if (!u || u.hash !== await hash(password, u.salt)) throw new AuthError('credentials');
+    setSession(u.id);
+    return currentUser();
+  },
+
+  async signOut() { setSession(null); },
+
+  async resetPassword(email) {
+    await wait();
+    if (!EMAIL.test(email.trim())) throw new AuthError('email');
+    // Demo: no email is sent. Supabase sends a reset link.
+  },
+
+  async getProfile() {
+    const u = currentUser();
+    return u && db.profiles[u.id] ? withUrls(db.profiles[u.id]) : null;
+  },
+
+  async updateProfile(patch) {
+    const u = requireUser();
+    const p = db.profiles[u.id];
+    for (const [k, v] of Object.entries(patch)) if (OWNER_FIELDS.has(k)) p[k] = v;
+    if ('slug' in patch) p.slug = uniqueSlug(slugify(patch.slug), u.id);
+    p.updated_at = now();
+    save();
+    return withUrls(p);
+  },
+
+  async uploadAvatar(file) {
+    const u = requireUser();
+    const blob = await processAvatar(file);
+    const p = db.profiles[u.id];
+    if (p.avatar_path) await delBlob(p.avatar_path);
+    p.avatar_path = `${u.id}/avatar-${Date.now()}`;
+    await putBlob(p.avatar_path, blob);
+    save();
+    return withUrls(p);
+  },
+
+  async submitForReview() {
+    const u = requireUser();
+    const p = db.profiles[u.id];
+    if (missing(p, worksOf(u.id)).length) throw new AuthError('incomplete');
+    if (p.status === 'draft' || p.status === 'rejected') {
+      p.status = 'pending';
+      p.submitted_at = now();
+      p.review_note = null;
+      save();
+    }
+    return withUrls(p);
+  },
+
+  async listMyWorks() {
+    const u = requireUser();
+    return Promise.all(worksOf(u.id).map(workWithUrls));
+  },
+
+  /** onStage('processing' | 'uploading' | 'done') */
+  async addWork(file, meta = {}, onStage = () => {}) {
+    const u = requireUser();
+    onStage('processing');
+    const m = await processFile(file);
+    onStage('uploading');
+    const id = uid();
+    const dir = `${u.id}/${id}`;
+    const w = {
+      id,
+      creator_id: u.id,
+      kind: m.kind,
+      title_ka: meta.title_ka ?? '',
+      title_en: meta.title_en ?? '',
+      categories: meta.categories ?? (m.kind === 'video' ? ['video'] : []),
+      city: meta.city ?? db.profiles[u.id].city,
+      width: m.width,
+      height: m.height,
+      tone: m.tone,
+      full_path: `${dir}/full`,
+      thumb_path: `${dir}/thumb`,
+      video_path: m.video ? `${dir}/video` : null,
+      duration_s: m.duration ?? null,
+      position: worksOf(u.id).length,
+      hidden: false,
+      created_at: now(),
+    };
+    await putBlob(w.full_path, m.full);
+    await putBlob(w.thumb_path, m.thumb);
+    if (m.video) await putBlob(w.video_path, m.video);
+    db.works[id] = w;
+    save();
+    onStage('done');
+    return workWithUrls(w);
+  },
+
+  async updateWork(id, patch) {
+    const u = requireUser();
+    const w = db.works[id];
+    if (!w || w.creator_id !== u.id) throw new AuthError('forbidden');
+    for (const [k, v] of Object.entries(patch)) if (WORK_FIELDS.has(k)) w[k] = v;
+    save();
+    return workWithUrls(w);
+  },
+
+  async deleteWork(id) {
+    const u = requireUser();
+    const w = db.works[id];
+    if (!w || w.creator_id !== u.id) throw new AuthError('forbidden');
+    await Promise.all([w.full_path, w.thumb_path, w.video_path].filter(Boolean).map(delBlob));
+    delete db.works[id];
+    const p = db.profiles[u.id];
+    if (p.cover_work_id === id) p.cover_work_id = null;
+    worksOf(u.id).forEach((x, i) => { x.position = i; });
+    save();
+  },
+
+  async reorderWorks(ids) {
+    const u = requireUser();
+    ids.forEach((id, i) => { if (db.works[id]?.creator_id === u.id) db.works[id].position = i; });
+    save();
+  },
+
+  /** Approved creators with their visible works, newest approval first. */
+  async listPublished() {
+    await ready;
+    const live = Object.values(db.profiles).filter(p => p.status === 'approved')
+      .sort((a, b) => (b.reviewed_at ?? '').localeCompare(a.reviewed_at ?? ''));
+    return Promise.all(live.map(bundle));
+  },
+
+  /** The signed-in creator's own page, approved or not (for preview). */
+  async getOwnBundle() {
+    const u = currentUser();
+    return u && db.profiles[u.id] ? bundle(db.profiles[u.id]) : null;
+  },
+
+  async track(profileId, kind) {
+    const p = db.profiles[profileId];
+    if (!p || p.status !== 'approved' || currentUser()?.id === profileId) return;
+    if (kind === 'view') p.views += 1;
+    if (kind === 'phone') p.phone_reveals += 1;
+    store.set(DB_KEY, JSON.stringify(db));      // no re-render for counters
+  },
+
+  /* -------------------------------------------------------------- admin */
+
+  async listForReview() {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    const all = Object.values(db.profiles).filter(p => !p.is_admin)
+      .sort((a, b) => (b.submitted_at ?? b.created_at ?? '').localeCompare(a.submitted_at ?? a.created_at ?? ''));
+    return Promise.all(all.map(bundle));
+  },
+
+  async setStatus(profileId, status, note = null) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    const p = db.profiles[profileId];
+    p.status = status;
+    p.review_note = status === 'rejected' ? note : null;
+    p.reviewed_at = now();
+    save();
+  },
+
+  async setWorkHidden(workId, hidden) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    db.works[workId].hidden = hidden;
+    save();
+  },
+};

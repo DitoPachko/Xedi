@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { translate, useI18n } from '../lib/i18n';
-import { CATEGORIES, CITIES, WORKS } from '../data/catalog';
+import { CATEGORIES, CITIES } from '../data/catalog';
+import { useCatalog } from '../data/store';
 import { cn } from '../lib/util';
 import { SectionHead } from '../components/Reveal';
 import { useLightbox } from '../components/Lightbox';
@@ -10,8 +11,8 @@ import WorkCard from '../components/WorkCard';
 const normalize = s => s.toLocaleLowerCase();
 
 // Bilingual search index: a Georgian query finds English titles and vice versa.
-const HAYSTACK = new Map(
-  WORKS.map(w => {
+const haystack = works => new Map(
+  works.map(w => {
     const parts = [w.title.ka, w.title.en, w.creator.name.ka, w.creator.name.en];
     for (const lang of ['ka', 'en']) {
       parts.push(translate(lang, `city.${w.city}`));
@@ -21,20 +22,22 @@ const HAYSTACK = new Map(
   }),
 );
 
-function matches(w, { cat, city, q }) {
+function matches(w, { cat, city, q }, index) {
   if (cat !== 'all' && !w.categories.includes(cat)) return false;
   if (city !== 'all' && w.city !== city) return false;
   const tokens = normalize(q).split(/\s+/).filter(Boolean);
-  return tokens.every(tok => HAYSTACK.get(w.id).includes(tok));
+  return tokens.every(tok => index.get(w.id).includes(tok));
 }
 
 export default function Discover() {
   const { t, L } = useI18n();
   const open = useLightbox();
   const [filters, setFilters] = useState({ cat: 'all', city: 'all', q: '' });
-  const visible = useMemo(() => WORKS.filter(w => matches(w, filters)), [filters]);
+  const { works: WORKS } = useCatalog();
+  const index = useMemo(() => haystack(WORKS), [WORKS]);
+  const visible = useMemo(() => WORKS.filter(w => matches(w, filters, index)), [WORKS, index, filters]);
   const set = patch => setFilters(f => ({ ...f, ...patch }));
-  const count = (key, value) => WORKS.filter(w => matches(w, { ...filters, [key]: value })).length;
+  const count = (key, value) => WORKS.filter(w => matches(w, { ...filters, [key]: value }, index)).length;
   const filtered = filters.cat !== 'all' || filters.city !== 'all' || filters.q;
 
   return (

@@ -1,0 +1,137 @@
+import { GEAR, PHOTO_PACKAGES, VIDEO_PACKAGES } from '../../data/catalog';
+import { fmtDuration } from './media';
+
+/**
+ * One place that knows how database rows become the objects the public
+ * site renders (the same shape as data/catalog.js), plus the defaults a new
+ * creator starts with and the rules for "ready to submit".
+ */
+
+export const ROLES = ['photographer', 'videographer', 'hybrid'];
+export const LANGS = ['ka', 'en', 'ru', 'tr', 'fr'];
+export const GEAR_TYPES = ['camera', 'lenses', 'film', 'light', 'drone', 'sound', 'support'];
+export const MIN_WORKS = 4;
+export const THIS_YEAR = new Date().getFullYear();
+
+const TRANSLIT = {
+  ა: 'a', ბ: 'b', გ: 'g', დ: 'd', ე: 'e', ვ: 'v', ზ: 'z', თ: 't', ი: 'i', კ: 'k', ლ: 'l', მ: 'm', ნ: 'n', ო: 'o',
+  პ: 'p', ჟ: 'zh', რ: 'r', ს: 's', ტ: 't', უ: 'u', ფ: 'p', ქ: 'k', ღ: 'gh', ყ: 'q', შ: 'sh', ჩ: 'ch', ც: 'ts',
+  ძ: 'dz', წ: 'ts', ჭ: 'ch', ხ: 'kh', ჯ: 'j', ჰ: 'h',
+};
+
+/** "ნინო ბერიძე" → "nino-beridze" (national romanisation). */
+export function slugify(s) {
+  return [...(s || '').toLowerCase()].map(ch => TRANSLIT[ch] ?? ch).join('')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+}
+
+export const romanize = s => [...(s || '')].map(ch => TRANSLIT[ch] ?? ch).join('').replace(/(^|\s)\S/g, m => m.toUpperCase());
+
+/** A bilingual field where a missing side falls back to the other. */
+export const bi = (ka, en) => ({ ka: ka || en || '', en: en || ka || '' });
+
+export function defaultPackages(role, rate = 800) {
+  return (role === 'videographer' ? VIDEO_PACKAGES : PHOTO_PACKAGES)(rate);
+}
+
+export const defaultGear = role => GEAR[role].map(([type]) => [type, []]);
+
+export function newProfile({ id, email, name = '', role = 'photographer' }) {
+  const ka = /[\u10D0-\u10FF]/.test(name) ? name : '';
+  const en = ka ? romanize(name) : name;
+  return {
+    id,
+    is_admin: false,
+    slug: null,
+    name_ka: ka,
+    name_en: en,
+    role,
+    city: 'tbilisi',
+    bio_ka: '',
+    bio_en: '',
+    available: true,
+    rate: 800,
+    since: THIS_YEAR - 3,
+    response_hours: 4,
+    languages: ['ka', 'en'],
+    phone: '',
+    instagram: '',
+    contact_email: email ?? '',
+    avatar_path: null,
+    cover_work_id: null,
+    packages: defaultPackages(role, 800),
+    gear: defaultGear(role),
+    status: 'draft',
+    review_note: null,
+    submitted_at: null,
+    reviewed_at: null,
+    views: 0,
+    phone_reveals: 0,
+  };
+}
+
+/** What still blocks a profile from going to review. Empty list = ready. */
+export function missing(profile, works) {
+  const m = [];
+  if (!profile.name_ka && !profile.name_en) m.push('name');
+  if (!profile.bio_ka && !profile.bio_en) m.push('bio');
+  if (!profile.phone && !profile.instagram) m.push('contact');
+  if (!profile.avatar_path) m.push('avatar');
+  if (works.filter(w => !w.hidden).length < MIN_WORKS) m.push('works');
+  return m;
+}
+
+const PHONE = /^\+?[\d\s()-]{9,20}$/;
+export const validPhone = p => !p || PHONE.test(p);
+export const normalizePhone = p => {
+  const d = (p || '').replace(/\D/g, '');
+  if (!d) return '';
+  const full = d.startsWith('995') ? d : d.length === 9 ? `995${d}` : d;
+  return full.length === 12 ? `+${full.slice(0, 3)} ${full.slice(3, 6)} ${full.slice(6, 8)} ${full.slice(8, 10)} ${full.slice(10)}` : `+${full}`;
+};
+export const cleanInstagram = s => (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '');
+
+/** Database rows → the object the public site renders. */
+export function toCreator(p, works) {
+  const name = bi(p.name_ka, p.name_en);
+  const creator = {
+    id: p.id,
+    slug: p.slug,
+    fromDb: true,
+    status: p.status,
+    name,
+    role: p.role,
+    city: p.city,
+    available: p.available,
+    rate: p.rate,
+    since: p.since,
+    bio: bi(p.bio_ka, p.bio_en),
+    contacts: { phone: p.phone, instagram: p.instagram, email: p.contact_email },
+    languages: p.languages?.length ? p.languages : ['ka'],
+    packages: (p.packages ?? []).filter(k => k.price > 0),
+    gear: (p.gear ?? []).filter(([, items]) => items?.length),
+    response: p.response_hours,
+    avatar: p.avatar_url ?? null,
+  };
+  creator.works = works.filter(w => !w.hidden).map((w, i) => ({
+    id: w.id,
+    no: String(200 + i).padStart(3, '0'),
+    creator,
+    kind: w.kind,
+    categories: w.categories?.length ? w.categories : [w.kind === 'video' ? 'video' : 'portrait'],
+    city: w.city || p.city,
+    w: w.width,
+    h: w.height,
+    title: bi(w.title_ka, w.title_en),
+    tone: w.tone || '#808080',
+    thumb: w.thumb_url,
+    src: w.full_url,
+    video: w.kind === 'video' ? { url: w.video_url, duration: fmtDuration(w.duration_s) } : null,
+  }));
+  creator.cover = creator.works.find(w => w.id === p.cover_work_id)
+    ?? creator.works.find(w => w.kind === 'photo' && w.w >= w.h)
+    ?? creator.works[0]
+    ?? null;
+  return creator;
+}
