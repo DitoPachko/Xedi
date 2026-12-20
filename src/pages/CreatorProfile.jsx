@@ -1,0 +1,119 @@
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
+import { useI18n } from '../lib/i18n';
+import { useRouter } from '../lib/router';
+import { useScrollTo } from '../lib/smooth';
+import { CREATORS, creatorBySlug } from '../data/catalog';
+import ProfileHero, { Availability } from '../components/profile/ProfileHero';
+import ContactCard from '../components/profile/ContactCard';
+import { PackagesPanel, PhotosPanel, TabBar, TabPanel, VideosPanel } from '../components/profile/PortfolioTabs';
+import CreatorCard from '../components/CreatorCard';
+import SpecularButton from '../components/motion/SpecularButton';
+import { SectionHead } from '../components/Reveal';
+import { money } from '../lib/util';
+
+/**
+ * /#creator-<slug> — a creator's own page.
+ * Hero → (portfolio tabs | sticky contact card) → similar creators.
+ * On phones the contact card sits after the hero and a booking bar
+ * slides up once you scroll past it.
+ */
+export default function CreatorProfile({ slug, onHome }) {
+  const { t, L, lang } = useI18n();
+  const { navigate } = useRouter();
+  const scrollTo = useScrollTo();
+  const creator = creatorBySlug(slug);
+  const [tab, setTab] = useState('photos');
+  const [highlight, setHighlight] = useState(false);
+  const [showBar, setShowBar] = useState(false);
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, 'change', v => setShowBar(v > 900));
+
+  useEffect(() => { setTab('photos'); }, [slug]);
+
+  useEffect(() => {
+    if (!creator) return;
+    document.title = `${L(creator.name)} — ${t(`role.${creator.role}`)} · ${t('meta.title').split(' — ')[0]}`;
+  }, [creator, L, t]);
+
+  const similar = useMemo(() => {
+    if (!creator) return [];
+    const score = c => (c.city === creator.city ? 2 : 0) + (c.role === creator.role ? 1 : 0) + (c.available ? 0.5 : 0);
+    return CREATORS.filter(c => c !== creator).sort((a, b) => score(b) - score(a)).slice(0, 4);
+  }, [creator]);
+
+  if (!creator) {
+    return (
+      <div className="container-x grid min-h-[70svh] place-content-center justify-items-start gap-6 pt-32">
+        <p className="text-[clamp(1.6rem,1.2rem+1.6vw,2.6rem)] font-medium tracking-[-0.03em]">{t('profile.notFound')}</p>
+        <SpecularButton onClick={() => navigate('')}>{t('profile.home')}</SpecularButton>
+      </div>
+    );
+  }
+
+  const counts = {
+    photos: creator.works.filter(w => w.kind === 'photo').length,
+    videos: creator.works.filter(w => w.kind === 'video').length,
+  };
+
+  const book = () => {
+    scrollTo('#contact', -110);
+    setHighlight(true);
+    setTimeout(() => setHighlight(false), 1800);
+  };
+  const choosePackages = () => {
+    setTab('packages');
+    scrollTo('#portfolio', -90);
+  };
+
+  return (
+    <>
+      <ProfileHero creator={creator} onBack={() => onHome('#creators')} />
+
+      <div className="container-x mt-10 grid gap-10 pb-24 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
+        <div className="lg:col-start-2 lg:row-start-1">
+          <div className="lg:sticky lg:top-24">
+            <ContactCard creator={creator} onBook={choosePackages} highlight={highlight} />
+          </div>
+        </div>
+
+        <div id="portfolio" className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <TabBar tab={tab} onChange={setTab} counts={counts} />
+          <AnimatePresence mode="wait" initial={false}>
+            {tab === 'photos' && <TabPanel id="photos"><PhotosPanel creator={creator} /></TabPanel>}
+            {tab === 'videos' && <TabPanel id="videos"><VideosPanel creator={creator} /></TabPanel>}
+            {tab === 'packages' && <TabPanel id="packages"><PackagesPanel creator={creator} onBook={book} /></TabPanel>}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      <section className="border-t border-line py-24 md:py-32">
+        <SectionHead index="→" title={t('similar.title')} sub={t('similar.sub')} />
+        <ul className="container-x grid grid-cols-1 gap-4 [perspective:1200px] sm:grid-cols-2 xl:grid-cols-4">
+          {similar.map(c => <li key={c.slug}><CreatorCard creator={c} /></li>)}
+        </ul>
+      </section>
+
+      {/* phone booking bar */}
+      <AnimatePresence>
+        {showBar && (
+          <motion.div
+            initial={{ y: '120%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '120%' }}
+            transition={{ type: 'spring', stiffness: 300, damping: 32 }}
+            className="fixed inset-x-3 bottom-3 z-40 flex items-center justify-between gap-3 rounded-full border border-line bg-surface/95 py-2 pl-4 pr-2 shadow-lift backdrop-blur-md lg:hidden"
+          >
+            <span className="min-w-0">
+              <span className="block truncate text-[14px] font-medium">{L(creator.name)}</span>
+              <span className="block text-[11px] text-muted">{t('spot.rate', { n: money(creator.rate, lang) })}</span>
+            </span>
+            <SpecularButton size="sm" dot onClick={book}>{t('contact.title')}</SpecularButton>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+export { Availability };

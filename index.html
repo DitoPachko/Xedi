@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ka" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ხედი — ფოტოგრაფები და ვიდეოგრაფები საქართველოში</title>
+  <meta name="claude:search" content="Preview of Khedi, an editorial discovery platform for photographers and videographers in Georgia, built in React. A drifting 3D photo wall hero, a drag carousel of films, an expanding accordion gallery, a filterable masonry feed, stacking creator spotlights and tilting creator cards, with Georgian and English and a light paper or dark darkroom theme. Feels like an Awwwards-style photography portfolio site.">
+  <meta name="description" content="შერჩეული ფოტოგრაფები და ვიდეოგრაფები საქართველოდან.">
+  <meta name="theme-color" content="#F4F2EE">
+  <script>
+    (function () {
+      try {
+        var d = document.documentElement;
+        d.dataset.theme = localStorage.getItem('khedi:theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        var l = localStorage.getItem('khedi:lang');
+        if (l === 'ka' || l === 'en') d.lang = l;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Georgian:wght@300..800&display=swap">
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

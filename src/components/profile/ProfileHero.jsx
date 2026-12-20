@@ -1,0 +1,128 @@
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { useI18n } from '../../lib/i18n';
+import { glow, initials, money } from '../../lib/util';
+import { ArrowLeftIcon } from '../Icons';
+import { SplitHeading } from '../Reveal';
+
+const ease = [0.16, 1, 0.3, 1];
+const YEAR = 2026;
+
+/**
+ * Cover photograph with scroll parallax, then the identity block:
+ * monogram, name, role · city, availability, bio and quick facts.
+ * The cover's own tone lights the page behind it.
+ */
+export default function ProfileHero({ creator: c, onBack }) {
+  const { t, L, lang } = useI18n();
+  const { scrollY } = useScroll();
+  const coverY = useTransform(scrollY, [0, 700], [0, 160]);
+  const coverScale = useTransform(scrollY, [0, 700], [1.06, 1.16]);
+
+  const facts = [
+    [t('profile.works'), c.works.length],
+    [t('profile.years'), t('profile.yearsN', { n: YEAR - c.since })],
+    [t('profile.from'), t('spot.rate', { n: money(c.rate, lang) })],
+    [t('profile.reply'), t('profile.replyN', { n: c.response })],
+    [t('profile.langs'), c.languages.map(l => t(`lang.${l}`)).join(', ')],
+  ];
+
+  return (
+    <header className="relative isolate">
+      {/* cover */}
+      <div className="relative h-[52svh] min-h-[340px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_45%,transparent_98%)] md:h-[64svh]">
+        <motion.img
+          src={c.cover.src}
+          alt={L(c.cover.title)}
+          style={{ y: coverY, scale: coverScale }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1.2, ease }}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-canvas/70 to-transparent" />
+      </div>
+
+      {/* ambient light in the cover's colour */}
+      <div
+        aria-hidden
+        className="absolute inset-x-0 top-0 -z-10 h-[120svh]"
+        style={{ background: `radial-gradient(50% 40% at 30% 55%, ${glow(c.cover.tone, 0.35)}, transparent 70%)` }}
+      />
+
+      <div className="container-x relative -mt-40 md:-mt-52">
+        <motion.button
+          type="button"
+          onClick={onBack}
+          initial={{ opacity: 0, x: -8 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, delay: 0.2, ease }}
+          className="mb-8 inline-flex items-center gap-2 rounded-full border border-line bg-surface/90 px-4 py-2 text-[13px] text-ink shadow-card backdrop-blur transition-colors hover:border-accent"
+        >
+          <ArrowLeftIcon className="size-3.5" />
+          {t('profile.back')}
+        </motion.button>
+
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-5">
+          <motion.span
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.25 }}
+            className="grid size-24 shrink-0 place-items-center rounded-full border border-line bg-surface text-[28px] font-medium tracking-[-0.03em] shadow-lift ring-4 ring-canvas md:size-28"
+            aria-hidden
+          >
+            {initials(L(c.name))}
+          </motion.span>
+          <div className="min-w-0">
+            <motion.p className="meta mb-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
+              {t(`role.${c.role}`)} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}
+            </motion.p>
+            <SplitHeading
+              key={lang}
+              as="h1"
+              text={L(c.name)}
+              delay={0.3}
+              className="text-[clamp(2.6rem,1.2rem+5vw,6rem)] font-medium leading-[0.98] tracking-[-0.045em]"
+            />
+          </div>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.55, ease }}
+          className="mt-8 max-w-3xl"
+        >
+          <Availability available={c.available} />
+          <p className="mt-6 text-[clamp(1.05rem,0.95rem+0.4vw,1.3rem)] leading-relaxed tracking-[-0.01em]">{L(c.bio)}</p>
+        </motion.div>
+
+        <motion.dl
+          initial="hidden"
+          animate="show"
+          transition={{ staggerChildren: 0.06, delayChildren: 0.7 }}
+          className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-6 sm:grid-cols-3 lg:grid-cols-5"
+        >
+          {facts.map(([label, value]) => (
+            <motion.div key={label} variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}>
+              <dt className="meta">{label}</dt>
+              <dd className="mt-1.5 text-[15px] font-medium">{value}</dd>
+            </motion.div>
+          ))}
+        </motion.dl>
+      </div>
+    </header>
+  );
+}
+
+export function Availability({ available, compact = false }) {
+  const { t } = useI18n();
+  return (
+    <span className={`inline-flex items-center gap-2.5 rounded-full border border-line bg-surface shadow-card ${compact ? 'px-3 py-1.5 text-[12px]' : 'px-4 py-2 text-[13px]'}`}>
+      <span className="relative grid size-2 place-items-center" aria-hidden>
+        {available && <span className="absolute inset-0 animate-ping rounded-full bg-available opacity-50" />}
+        <span className={`relative size-2 rounded-full ${available ? 'bg-available' : 'bg-muted/60'}`} />
+      </span>
+      {t(available ? 'profile.availableLong' : 'profile.busyLong')}
+    </span>
+  );
+}

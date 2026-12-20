@@ -1,0 +1,143 @@
+import { useMemo, useState } from 'react';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import { translate, useI18n } from '../lib/i18n';
+import { CATEGORIES, CITIES, WORKS } from '../data/catalog';
+import { cn } from '../lib/util';
+import { SectionHead } from '../components/Reveal';
+import { useLightbox } from '../components/Lightbox';
+import WorkCard from '../components/WorkCard';
+
+const normalize = s => s.toLocaleLowerCase();
+
+// Bilingual search index: a Georgian query finds English titles and vice versa.
+const HAYSTACK = new Map(
+  WORKS.map(w => {
+    const parts = [w.title.ka, w.title.en, w.creator.name.ka, w.creator.name.en];
+    for (const lang of ['ka', 'en']) {
+      parts.push(translate(lang, `city.${w.city}`));
+      w.categories.forEach(c => parts.push(translate(lang, `cat.${c}`)));
+    }
+    return [w.id, normalize(parts.join(' '))];
+  }),
+);
+
+function matches(w, { cat, city, q }) {
+  if (cat !== 'all' && !w.categories.includes(cat)) return false;
+  if (city !== 'all' && w.city !== city) return false;
+  const tokens = normalize(q).split(/\s+/).filter(Boolean);
+  return tokens.every(tok => HAYSTACK.get(w.id).includes(tok));
+}
+
+export default function Discover() {
+  const { t, L } = useI18n();
+  const open = useLightbox();
+  const [filters, setFilters] = useState({ cat: 'all', city: 'all', q: '' });
+  const visible = useMemo(() => WORKS.filter(w => matches(w, filters)), [filters]);
+  const set = patch => setFilters(f => ({ ...f, ...patch }));
+  const count = (key, value) => WORKS.filter(w => matches(w, { ...filters, [key]: value })).length;
+  const filtered = filters.cat !== 'all' || filters.city !== 'all' || filters.q;
+
+  return (
+    <section id="work" className="relative py-24 md:py-36">
+      <SectionHead index="03" title={t('feed.title')} sub={t('feed.sub')}>
+        <label className="relative block w-full max-w-sm">
+          <span className="sr-only">{t('nav.search')}</span>
+          <svg viewBox="0 0 16 16" className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden>
+            <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+            <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.3" />
+          </svg>
+          <input
+            id="feed-search"
+            type="search"
+            value={filters.q}
+            onChange={e => set({ q: e.target.value })}
+            placeholder={t('feed.searchPh')}
+            autoComplete="off"
+            className="h-12 w-full rounded-full border border-line bg-surface-2 pl-11 pr-4 text-[16px] text-ink outline-none transition-colors placeholder:text-muted focus:border-accent md:text-[14px]"
+          />
+        </label>
+      </SectionHead>
+
+      <div className="container-x">
+        <div className="grid gap-3 border-y border-line py-5">
+          <PillRow
+            id="cat"
+            label={t('filters.category')}
+            values={['all', ...CATEGORIES]}
+            active={filters.cat}
+            text={v => (v === 'all' ? t('filters.allCats') : t(`cat.${v}`))}
+            count={v => count('cat', v)}
+            onPick={v => set({ cat: v })}
+          />
+          <PillRow
+            id="city"
+            small
+            label={t('filters.city')}
+            values={['all', ...CITIES]}
+            active={filters.city}
+            text={v => (v === 'all' ? t('filters.allCities') : t(`city.${v}`))}
+            count={v => count('city', v)}
+            onPick={v => set({ city: v })}
+          />
+        </div>
+
+        <div className="flex h-14 items-center justify-between">
+          <p className="meta" aria-live="polite">{t('feed.count', { n: visible.length })}</p>
+          {filtered && (
+            <button type="button" onClick={() => setFilters({ cat: 'all', city: 'all', q: '' })} className="text-[13px] text-muted underline decoration-line-2 underline-offset-4 transition-colors hover:text-accent">
+              {t('feed.reset')}
+            </button>
+          )}
+        </div>
+
+        <LayoutGroup id="feed">
+          <motion.div layout className="columns-2 gap-3 sm:gap-5 lg:columns-3 xl:columns-4">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {visible.map((w, i) => (
+                <WorkCard key={w.id} work={w} onOpen={() => open(visible, i, { shared: true })} />
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        </LayoutGroup>
+
+        {!visible.length && (
+          <div className="grid justify-items-start gap-4 border-t border-line py-16 text-muted">
+            <p>{t('feed.empty')}</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function PillRow({ id, label, values, active, text, count, onPick, small }) {
+  return (
+    <div className="grid items-center gap-2 md:grid-cols-[120px_1fr] md:gap-4">
+      <span className="meta">{label}</span>
+      <div className="no-scrollbar -mx-[clamp(16px,3.2vw,48px)] flex gap-1.5 overflow-x-auto px-[clamp(16px,3.2vw,48px)] md:mx-0 md:flex-wrap md:overflow-visible md:px-0" data-lenis-prevent-wheel>
+        {values.map(v => {
+          const n = count(v);
+          const on = active === v;
+          return (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={on}
+              disabled={!n && !on}
+              onClick={() => onPick(v)}
+              className={cn(
+                'relative flex shrink-0 items-baseline gap-1.5 rounded-full transition-[color,opacity] duration-300 disabled:opacity-35',
+                small ? 'h-8 px-3.5 text-[12px]' : 'h-10 px-4.5 text-[13px]',
+                on ? 'text-canvas' : 'bg-surface-2 text-ink/80 hover:text-ink',
+              )}
+            >
+              {on && <motion.span layoutId={`pill-${id}`} transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-full bg-ink shadow-btn" />}
+              <span className="relative">{text(v)}</span>
+              <span className={cn('relative font-mono text-[10px]', on ? 'text-canvas/60' : 'text-muted')}>{n}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

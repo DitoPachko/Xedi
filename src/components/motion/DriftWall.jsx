@@ -1,0 +1,123 @@
+import { useEffect, useMemo, useRef } from 'react';
+import {
+  motion,
+  useAnimationFrame,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  useVelocity,
+} from 'framer-motion';
+
+/**
+ * DriftWall — an endless, 3D-tilted wall of photographs.
+ *
+ * - Each column drifts on its own speed, alternating direction, wrapping seamlessly
+ *   (content is rendered twice and the offset is wrapped by one set's height).
+ * - Scroll velocity and pointer velocity both feed a "boost" that speeds the drift,
+ *   then eases back — the wall feels like it has mass.
+ * - The plane tilts toward the pointer (parallax) on a spring.
+ * - Pauses when off-screen; static under prefers-reduced-motion.
+ */
+export default function DriftWall({ items, columns = 6, baseSpeed = 22, tilt = { x: 22, z: -12 }, className }) {
+  const root = useRef(null);
+  const inView = useInView(root, { margin: '20% 0px' });
+  const reduce = useReducedMotion();
+
+  // distribute items round-robin, rotating the start so columns differ
+  const cols = useMemo(() => {
+    const out = Array.from({ length: columns }, () => []);
+    const n = items.length;
+    for (let c = 0; c < columns; c++) {
+      for (let k = 0; k < Math.ceil(n / columns) + 3; k++) out[c].push(items[(c * 5 + k * columns + c) % n]);
+    }
+    return out;
+  }, [items, columns]);
+
+  // --- velocity boost (scroll + pointer)
+  const { scrollY } = useScroll();
+  const scrollVelocity = useVelocity(scrollY);
+  const pointerBoost = useRef(0);
+  const lastPointer = useRef(null);
+  const boost = useRef(0);
+
+  // --- pointer parallax
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const spring = { stiffness: 50, damping: 18, mass: 1 };
+  const rotateX = useSpring(useTransform(py, v => tilt.x - v * 6), spring);
+  const rotateY = useSpring(useTransform(px, v => v * 8), spring);
+  const shiftX = useSpring(useTransform(px, v => v * -30), spring);
+
+  useEffect(() => {
+    if (reduce) return;
+    const onMove = e => {
+      px.set(e.clientX / innerWidth - 0.5);
+      py.set(e.clientY / innerHeight - 0.5);
+      if (lastPointer.current) {
+        const d = Math.hypot(e.clientX - lastPointer.current[0], e.clientY - lastPointer.current[1]);
+        pointerBoost.current = Math.min(pointerBoost.current + d / 220, 2.5);
+      }
+      lastPointer.current = [e.clientX, e.clientY];
+    };
+    addEventListener('pointermove', onMove, { passive: true });
+    return () => removeEventListener('pointermove', onMove);
+  }, [reduce, px, py]);
+
+  // one clock drives every column
+  const offsets = useRef(cols.map(() => 0));
+  const colRefs = useRef([]);
+  const speeds = useMemo(() => cols.map((_, i) => (0.75 + ((i * 37) % 10) / 20) * (i % 2 ? 1 : -1)), [cols]);
+
+  useAnimationFrame((_, delta) => {
+    if (reduce || !inView || document.hidden) return;
+    const dt = Math.min(delta, 50) / 1000;
+    const target = Math.min(Math.abs(scrollVelocity.get()) / 900, 4) + pointerBoost.current;
+    boost.current += (target - boost.current) * Math.min(1, dt * 4);   // ease toward target
+    pointerBoost.current *= Math.pow(0.08, dt);                         // decay
+
+    colRefs.current.forEach((el, i) => {
+      if (!el) return;
+      const half = el.scrollHeight / 2;
+      if (!half) return;
+      let y = offsets.current[i] + speeds[i] * baseSpeed * (1 + boost.current) * dt;
+      y = ((y % half) + half) % half;                 // wrap into [0, half)
+      offsets.current[i] = y;
+      el.style.transform = `translate3d(0, ${-y}px, 0)`;
+    });
+  });
+
+  return (
+    <div ref={root} aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden [perspective:1400px] ${className ?? ''}`}>
+      <motion.div
+        className="absolute left-[-25%] top-[-45%] flex h-[190%] w-[150%] gap-3 sm:gap-4 [transform-style:preserve-3d]"
+        style={{ rotateX, rotateY, rotateZ: tilt.z, x: shiftX }}
+      >
+        {cols.map((col, i) => (
+          <div key={i} className="min-w-0 flex-1 overflow-visible">
+            <div ref={el => (colRefs.current[i] = el)} className="flex flex-col gap-3 will-change-transform sm:gap-4">
+              {[...col, ...col].map((item, k) => (
+                <div
+                  key={k}
+                  className="relative overflow-hidden rounded-[6px] bg-surface-2 shadow-card"
+                  style={{ aspectRatio: `${item.w} / ${item.h}` }}
+                >
+                  <img
+                    src={item.thumb}
+                    alt=""
+                    loading={k < 4 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    draggable="false"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </motion.div>
+    </div>
+  );
+}

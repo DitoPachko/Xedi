@@ -1,0 +1,140 @@
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useI18n } from '../../lib/i18n';
+import { cn } from '../../lib/util';
+import SpecularButton from '../motion/SpecularButton';
+import { InstagramIcon, LinkIcon, MailIcon, PhoneIcon, WhatsAppIcon } from '../Icons';
+import { Availability } from './ProfileHero';
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+
+/**
+ * Direct contact. The phone number stays masked until asked for (keeps
+ * scrapers off creators' numbers); every value is visible as text because
+ * tel: and mailto: links don't open everywhere.
+ */
+export default function ContactCard({ creator: c, onBook, highlight }) {
+  const { t } = useI18n();
+  const [showPhone, setShowPhone] = useState(false);
+  const [copied, setCopied] = useState(null);
+  const { phone, instagram, email } = c.contacts;
+  const digits = phone.replace(/\D/g, '');
+  const masked = phone.replace(/\d{2} \d{2}(?= \d{2}$)/, '•• ••');
+
+  const doCopy = async (key, text) => {
+    if (await copy(text)) { setCopied(key); setTimeout(() => setCopied(null), 1600); }
+  };
+
+  const rows = [
+    {
+      key: 'phone',
+      icon: PhoneIcon,
+      label: t('contact.phone'),
+      value: showPhone ? phone : masked,
+      action: showPhone
+        ? { href: `tel:+${digits}`, text: t('contact.open') }
+        : { onClick: () => setShowPhone(true), text: t('contact.show') },
+    },
+    {
+      key: 'whatsapp',
+      icon: WhatsAppIcon,
+      label: 'WhatsApp',
+      value: showPhone ? phone : masked,
+      action: { href: `https://wa.me/${digits}`, text: t('contact.open'), external: true },
+    },
+    {
+      key: 'instagram',
+      icon: InstagramIcon,
+      label: 'Instagram',
+      value: `@${instagram}`,
+      action: { href: `https://instagram.com/${instagram}`, text: t('contact.open'), external: true },
+    },
+    {
+      key: 'email',
+      icon: MailIcon,
+      label: t('contact.email'),
+      value: email,
+      action: { onClick: () => doCopy('email', email), text: copied === 'email' ? t('profile.copied') : t('contact.copy') },
+    },
+  ];
+
+  return (
+    <motion.aside
+      id="contact"
+      animate={highlight ? { scale: [1, 1.015, 1] } : {}}
+      transition={{ duration: 0.6 }}
+      className={cn(
+        'rounded-[18px] border bg-surface p-5 shadow-lift transition-colors duration-500 md:p-6',
+        highlight ? 'border-accent' : 'border-line',
+      )}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-[20px] font-medium tracking-[-0.02em]">{t('contact.title')}</h2>
+          <p className="mt-1 text-[13px] text-muted">{t('contact.sub')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => doCopy('link', location.href)}
+          aria-label={t('profile.share')}
+          title={t('profile.share')}
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-ink transition-colors hover:text-accent"
+        >
+          <LinkIcon className="size-4" />
+        </button>
+      </div>
+
+      <div className="mt-4"><Availability available={c.available} compact /></div>
+
+      <ul className="mt-5 divide-y divide-line border-y border-line">
+        {rows.map(({ key, icon: Icon, label, value, action }) => (
+          <li key={key} className="flex items-center gap-3 py-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-ink">
+              <Icon className="size-[18px]" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] text-muted">{label}</span>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={value}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2 }}
+                  className="block truncate font-mono text-[13px]"
+                >
+                  {value}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            {action.href ? (
+              <a
+                href={action.href}
+                target={action.external ? '_blank' : undefined}
+                rel={action.external ? 'noreferrer' : undefined}
+                className="shrink-0 rounded-full px-3 py-1.5 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+              >
+                {action.text}
+              </a>
+            ) : (
+              <button type="button" onClick={action.onClick} className="shrink-0 rounded-full px-3 py-1.5 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">
+                {action.text}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <SpecularButton dot className="mt-5 w-full" onClick={onBook}>{t('contact.book')}</SpecularButton>
+      <AnimatePresence>
+        {copied === 'link' && (
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="meta mt-3 text-center">
+            {t('profile.copied')}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </motion.aside>
+  );
+}

@@ -1,0 +1,45 @@
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { useRef } from 'react';
+import { useI18n } from '../lib/i18n';
+import { BRAND } from '../lib/brand';
+import SpecularButton from '../components/motion/SpecularButton';
+import { SplitHeading } from '../components/Reveal';
+
+export default function Footer() {
+  const { t, lang, brand } = useI18n();
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
+  const y = useTransform(scrollYProgress, [0, 1], ['35%', '0%']);
+
+  return (
+    <footer id="join" ref={ref} className="relative overflow-hidden border-t border-line pt-24 md:pt-36">
+      <div className="container-x grid gap-10 md:grid-cols-[1.3fr_1fr] md:items-end">
+        <SplitHeading key={lang} text={t('footer.ask')} className="max-w-[12em] text-[clamp(2.25rem,1.2rem+4vw,5rem)] font-medium leading-[1] tracking-[-0.04em]" />
+        <div>
+          <p className="max-w-[40ch] text-[16px] leading-relaxed text-muted">{t('footer.askSub')}</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <SpecularButton size="lg" dot>{t('nav.join')}</SpecularButton>
+            <SpecularButton size="lg" variant="ghost">{t('nav.login')}</SpecularButton>
+          </div>
+        </div>
+      </div>
+
+      <div className="container-x mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-line py-6 text-[13px] text-muted">
+        <nav className="flex gap-6">
+          <a href="#join" className="transition-colors hover:text-ink">{t('footer.about')}</a>
+          <a href="#join" className="transition-colors hover:text-ink">{t('footer.contact')}</a>
+          <a href="#join" className="transition-colors hover:text-ink">{t('footer.terms')}</a>
+        </nav>
+        <span>{BRAND.email}</span>
+        <span className="meta">{t('footer.made')}</span>
+      </div>
+
+      <div className="pointer-events-none select-none overflow-hidden" aria-hidden>
+        <motion.p style={{ y }} className="whitespace-nowrap text-center text-[clamp(7rem,30vw,30rem)] font-semibold leading-[0.78] tracking-[-0.06em] text-ink/[0.07]">
+          {brand}
+        </motion.p>
+      </div>
+      <p className="meta container-x pb-5 pt-3">{t('footer.sample')}</p>
+    </footer>
+  );
+}

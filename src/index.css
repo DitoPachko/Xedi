@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant lang-en (&:lang(en));
+
+/* ==========================================================================
+   Material tokens
+   Light  — "Warm archival paper"  (Leica / Kinfolk)
+   Dark   — "Darkroom slate"       (cinema, obsidian)
+   ========================================================================== */
+:root {
+  --canvas:    #F4F2EE;
+  --surface:   #FFFFFF;
+  --surface-2: #EAE6DF;
+  --ink:       #141413;
+  --muted:     #6E6A63;
+  --line:      rgba(20, 20, 19, 0.10);
+  --line-2:    rgba(20, 20, 19, 0.18);
+  --accent:    #C84B31;
+  --available: #C84B31;          /* light theme: the one accent does status too */
+  --on-photo:  #F7F5F1;          /* text set over photographs, both themes */
+
+  /* Physical thickness: soft natural drop shadows on paper */
+  --shadow-card:
+    0 1px 1px rgba(20, 20, 19, 0.04),
+    0 4px 10px -2px rgba(20, 20, 19, 0.06),
+    0 18px 40px -16px rgba(20, 20, 19, 0.18);
+  --shadow-lift:
+    0 2px 2px rgba(20, 20, 19, 0.05),
+    0 12px 24px -6px rgba(20, 20, 19, 0.12),
+    0 36px 70px -24px rgba(20, 20, 19, 0.30);
+  --shadow-btn:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(20, 20, 19, 0.18),
+    0 6px 16px -6px rgba(20, 20, 19, 0.35);
+
+  /* Ambient hero light */
+  --glow-a: rgba(226, 178, 120, 0.38);   /* warm window light */
+  --glow-b: rgba(200, 75, 49, 0.10);
+
+  --grain-opacity: 0.03;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --canvas:    #0B0C0E;
+  --surface:   #141619;
+  --surface-2: #1D2024;
+  --ink:       #F2F0EC;
+  --muted:     #8A8D93;
+  --line:      rgba(255, 255, 255, 0.08);
+  --line-2:    rgba(255, 255, 255, 0.14);
+  --accent:    #E05A3F;
+  --available: #2ECC71;          /* emerald, for availability dots only */
+
+  /* Inner top highlight = the lit edge of a physical object */
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 1px rgba(0, 0, 0, 0.5),
+    0 20px 44px -18px rgba(0, 0, 0, 0.75);
+  --shadow-lift:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 2px rgba(0, 0, 0, 0.5),
+    0 40px 80px -24px rgba(0, 0, 0, 0.85);
+  --shadow-btn:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 1px 2px rgba(0, 0, 0, 0.6),
+    0 8px 20px -8px rgba(0, 0, 0, 0.7);
+
+  --glow-a: rgba(92, 112, 140, 0.30);    /* slate-blue */
+  --glow-b: rgba(214, 140, 70, 0.10);    /* faint amber */
+
+  --grain-opacity: 0.05;                 /* grain reads less on dark; nudged up */
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-accent: var(--accent);
+  --color-available: var(--available);
+  --color-on-photo: var(--on-photo);
+
+  --font-sans: "Noto Sans Georgian", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", "Noto Sans Georgian", ui-monospace, monospace;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-btn: var(--shadow-btn);
+
+  --ease-out-expo: var(--ease-out);
+}
+
+/* ---------------------------------------------------------------- base */
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+  ::selection { background: var(--accent); color: #fff; }
+  :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  button { cursor: pointer; }
+  img { user-select: none; -webkit-user-drag: none; }
+}
+
+/* ---------------------------------------------------------- components */
+@layer components {
+  .container-x { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: clamp(16px, 3.2vw, 48px); }
+
+  /* Metadata voice */
+  .meta { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  :lang(en) .meta { text-transform: uppercase; }
+
+  .rec-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .status-dot { width: 6px; height: 6px; border-radius: 999px; }
+}
+
+/* ---------------------------------------------------------- film grain */
+.grain {
+  position: fixed;
+  inset: -100%;
+  z-index: 100;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1s steps(6) infinite;
+  will-change: transform;
+}
+:root[data-theme="dark"] .grain { filter: invert(1); }
+
+@keyframes grain {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(-3%, 2%); }
+  40%  { transform: translate(2%, -4%); }
+  60%  { transform: translate(-4%, -1%); }
+  80%  { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Theme iris (View Transitions) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 2; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .grain { animation: none; }
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}
