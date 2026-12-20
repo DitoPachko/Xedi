@@ -1,5 +1,4 @@
-import { GEAR, PHOTO_PACKAGES, VIDEO_PACKAGES } from '../../data/catalog';
-import { fmtDuration } from './media';
+import { CATEGORIES, PHOTO_PACKAGES, gearFor } from '../../data/catalog';
 
 /**
  * One place that knows how database rows become the objects the public
@@ -7,7 +6,8 @@ import { fmtDuration } from './media';
  * creator starts with and the rules for "ready to submit".
  */
 
-export const ROLES = ['photographer', 'videographer', 'hybrid'];
+/** A photographer's main genre. */
+export const ROLES = CATEGORIES;
 export const LANGS = ['ka', 'en', 'ru', 'tr', 'fr'];
 export const GEAR_TYPES = ['camera', 'lenses', 'film', 'light', 'drone', 'sound', 'support'];
 export const MIN_WORKS = 4;
@@ -31,13 +31,11 @@ export const romanize = s => [...(s || '')].map(ch => TRANSLIT[ch] ?? ch).join('
 /** A bilingual field where a missing side falls back to the other. */
 export const bi = (ka, en) => ({ ka: ka || en || '', en: en || ka || '' });
 
-export function defaultPackages(role, rate = 800) {
-  return (role === 'videographer' ? VIDEO_PACKAGES : PHOTO_PACKAGES)(rate);
-}
+export const defaultPackages = (role, rate = 800) => PHOTO_PACKAGES(rate);
 
-export const defaultGear = role => GEAR[role].map(([type]) => [type, []]);
+export const defaultGear = role => gearFor(role).map(([type]) => [type, []]);
 
-export function newProfile({ id, email, name = '', role = 'photographer' }) {
+export function newProfile({ id, email, name = '', role = 'portrait' }) {
   const ka = /[\u10D0-\u10FF]/.test(name) ? name : '';
   const en = ka ? romanize(name) : name;
   return {
@@ -93,7 +91,7 @@ export const normalizePhone = p => {
 export const cleanInstagram = s => (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '');
 
 /** Database rows → the object the public site renders. */
-export function toCreator(p, works) {
+export function toCreator(p, works, stories = []) {
   const name = bi(p.name_ka, p.name_en);
   const creator = {
     id: p.id,
@@ -119,7 +117,7 @@ export function toCreator(p, works) {
     no: String(200 + i).padStart(3, '0'),
     creator,
     kind: w.kind,
-    categories: w.categories?.length ? w.categories : [w.kind === 'video' ? 'video' : 'portrait'],
+    categories: w.categories?.length ? w.categories : [p.role],
     city: w.city || p.city,
     w: w.width,
     h: w.height,
@@ -127,8 +125,14 @@ export function toCreator(p, works) {
     tone: w.tone || '#808080',
     thumb: w.thumb_url,
     src: w.full_url,
-    video: w.kind === 'video' ? { url: w.video_url, duration: fmtDuration(w.duration_s) } : null,
+    video: null,
+    exif: w.exif ?? null,
   }));
+  const byId = new Map(creator.works.map(w => [w.id, w]));
+  creator.stories = stories.map(s => {
+    const ws = (s.work_ids ?? []).map(id => byId.get(id)).filter(Boolean);
+    return { id: s.id, creator, title: bi(s.title_ka, s.title_en), text: bi(s.text_ka, s.text_en), works: ws, cover: ws[0] };
+  }).filter(s => s.works.length >= 3);
   creator.cover = creator.works.find(w => w.id === p.cover_work_id)
     ?? creator.works.find(w => w.kind === 'photo' && w.w >= w.h)
     ?? creator.works[0]

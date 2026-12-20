@@ -1,14 +1,15 @@
+import { readExif } from './exif';
+
 /**
  * Client-side media processing, shared by both backends.
  * Images: sniff the real file type, decode, resize to a 1600px "full" and a
  * 640px thumbnail (WebP, JPEG where WebP can't be encoded), and measure the
  * photo's average colour — the "tone" that tints the page on hover.
- * Videos: sniff, read duration and size, grab a poster frame.
+ * Camera details (EXIF) are read from JPEGs by exif.js.
  */
 
 export const LIMITS = {
   imageMB: 20,
-  videoMB: 100,
   full: 1600,
   thumb: 640,
   avatar: 480,
@@ -37,7 +38,6 @@ export async function sniff(file) {
 export async function kindOf(file) {
   const type = await sniff(file);
   if (type === 'jpeg' || type === 'png' || type === 'webp') return { kind: 'photo', type };
-  if (type === 'mp4' || type === 'webm') return { kind: 'video', type };
   if (type === 'heic') throw new MediaError('heic');
   throw new MediaError('type');
 }
@@ -112,34 +112,10 @@ export async function processAvatar(file) {
   return toBlob(c, 0.86);
 }
 
-export async function processVideo(file) {
-  if (file.size > LIMITS.videoMB * 1024 * 1024) throw new MediaError('videoSize');
-  const url = URL.createObjectURL(file);
-  try {
-    const v = document.createElement('video');
-    v.muted = true;
-    v.playsInline = true;
-    v.preload = 'auto';
-    v.src = url;
-    await new Promise((res, rej) => {
-      v.onloadeddata = res;
-      v.onerror = () => rej(new MediaError('decode'));
-      setTimeout(() => rej(new MediaError('decode')), 15000);
-    });
-    const { videoWidth: width, videoHeight: height, duration } = v;
-    if (!width || !height) throw new MediaError('decode');
-    v.currentTime = Math.min(1, duration / 3);
-    await new Promise(res => { v.onseeked = res; setTimeout(res, 3000); });
-    const [poster, thumb] = await Promise.all([resize(v, width, height, LIMITS.full), resize(v, width, height, LIMITS.thumb, 0.8)]);
-    return { kind: 'video', video: file, full: poster, thumb, width, height, duration: Math.round(duration), tone: tone(v, width, height) };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
+/** Khedi is photographs only: anything else is refused here. */
 export async function processFile(file) {
-  const { kind } = await kindOf(file);
-  return kind === 'photo' ? processImage(file) : processVideo(file);
+  const { type } = await kindOf(file);
+  const [img, exif] = await Promise.all([processImage(file), type === 'jpeg' ? readExif(file) : null]);
+  return { ...img, exif };
 }
 
-export const fmtDuration = s => (s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);

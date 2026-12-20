@@ -11,12 +11,16 @@ import CreatorProfile from './pages/CreatorProfile';
 import Footer from './sections/Footer';
 import { AuthProvider } from './lib/auth';
 import { CatalogProvider } from './data/store';
+import { ShortlistProvider } from './lib/shortlist';
+import Story from './pages/Story';
 
 // Account pages load on demand: visitors who only browse never download them.
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const Studio = lazy(() => import('./pages/Studio'));
 const Admin = lazy(() => import('./pages/Admin'));
-const PAGE_ROUTES = ['#login', '#signup', '#studio', '#admin'];
+const Shortlist = lazy(() => import('./pages/Shortlist'));
+const Legal = lazy(() => import('./pages/Legal'));
+const PAGE_ROUTES = ['#login', '#signup', '#studio', '#admin', '#shortlist', '#about', '#terms', '#privacy'];
 
 /**
  * ხედი / Khedi
@@ -32,6 +36,7 @@ export default function App() {
         <RouterProvider>
           <AuthProvider>
           <CatalogProvider>
+          <ShortlistProvider>
           <SmoothScroll>
             <MotionConfig reducedMotion="user">
               <LightboxProvider>
@@ -39,6 +44,7 @@ export default function App() {
               </LightboxProvider>
             </MotionConfig>
           </SmoothScroll>
+          </ShortlistProvider>
           </CatalogProvider>
           </AuthProvider>
         </RouterProvider>
@@ -85,13 +91,19 @@ function Shell() {
     else window.scrollTo(0, 0);
   };
 
-  const key = route.name === 'creator' ? `creator-${route.slug}` : route.name;
+  const key = route.name === 'creator' ? `creator-${route.slug}` : route.name === 'story' ? `story-${route.id}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : route.name;
   const page = {
     creator: () => <CreatorProfile slug={route.slug} onHome={goHome} />,
     login: () => <AuthPage mode="login" />,
     signup: () => <AuthPage mode="signup" />,
     studio: () => <Studio />,
     admin: () => <Admin />,
+    story: () => <Story id={route.id} />,
+    shortlist: () => <Shortlist />,
+    sharedList: () => <Shortlist shared={route.slugs} />,
+    about: () => <Legal page="about" />,
+    terms: () => <Legal page="terms" />,
+    privacy: () => <Legal page="privacy" />,
   }[route.name] ?? (() => <Home />);
 
   return (

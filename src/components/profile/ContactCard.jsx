@@ -3,9 +3,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { cn } from '../../lib/util';
 import SpecularButton from '../motion/SpecularButton';
-import { InstagramIcon, LinkIcon, MailIcon, PhoneIcon, WhatsAppIcon } from '../Icons';
+import { InstagramIcon, MailIcon, PhoneIcon, WhatsAppIcon } from '../Icons';
 import { Availability } from './ProfileHero';
 import { useCatalog } from '../../data/store';
+import ShortlistButton from '../ShortlistButton';
+import ShareSheet, { ShareIcon } from '../ShareSheet';
+import { useShareCard } from '../../lib/useShareCard';
 
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
@@ -21,6 +24,8 @@ export default function ContactCard({ creator: c, onBook, highlight }) {
   const { track } = useCatalog();
   const [showPhone, setShowPhone] = useState(false);
   const [copied, setCopied] = useState(null);
+  const [sharing, setSharing] = useState(false);
+  const card = useShareCard(c);
   const { phone = '', instagram = '', email = '' } = c.contacts;
   const digits = phone.replace(/\D/g, '');
   const masked = phone.replace(/\d{2} \d{2}(?= \d{2}$)/, '•• ••');
@@ -79,13 +84,14 @@ export default function ContactCard({ creator: c, onBook, highlight }) {
         </div>
         <button
           type="button"
-          onClick={() => doCopy('link', location.href)}
-          aria-label={t('profile.share')}
-          title={t('profile.share')}
+          onClick={() => setSharing(true)}
+          aria-label={t('share.button')}
+          title={t('share.button')}
           className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-ink transition-colors hover:text-accent"
         >
-          <LinkIcon className="size-4" />
+          <ShareIcon className="size-4" />
         </button>
+        <ShareSheet open={sharing} onClose={() => setSharing(false)} card={card} />
       </div>
 
       <div className="mt-4"><Availability available={c.available} compact /></div>
@@ -130,13 +136,7 @@ export default function ContactCard({ creator: c, onBook, highlight }) {
       </ul>
 
       <SpecularButton dot className="mt-5 w-full" onClick={onBook}>{t('contact.book')}</SpecularButton>
-      <AnimatePresence>
-        {copied === 'link' && (
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="meta mt-3 text-center">
-            {t('profile.copied')}
-          </motion.p>
-        )}
-      </AnimatePresence>
+      {!c.preview && <ShortlistButton creator={c} className="mt-2 w-full justify-center shadow-none" />}
     </motion.aside>
   );
 }

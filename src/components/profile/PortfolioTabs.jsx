@@ -6,9 +6,10 @@ import { useLightbox } from '../Lightbox';
 import WorkCard from '../WorkCard';
 import HoloCard from '../motion/HoloCard';
 import SpecularButton from '../motion/SpecularButton';
-import { CheckIcon, PlayIcon } from '../Icons';
+import { CheckIcon } from '../Icons';
+import { StoryTile } from '../../pages/Story';
 
-export const TABS = ['photos', 'videos', 'packages'];
+export const TABS = ['photos', 'stories', 'packages'];
 
 /** Sticky tab bar; the underline slides between tabs (shared layoutId). */
 export function TabBar({ tab, onChange, counts }) {
@@ -84,59 +85,20 @@ export function PhotosPanel({ creator }) {
   );
 }
 
-export function VideosPanel({ creator }) {
-  const { t, L, lang } = useI18n();
-  const open = useLightbox();
-  const videos = creator.works.filter(w => w.kind === 'video');
-
-  if (!videos.length) {
+export function StoriesPanel({ creator }) {
+  const { t, L } = useI18n();
+  const stories = creator.stories ?? [];
+  if (!stories.length) {
     return (
-      <div className="grid place-items-start gap-2 rounded-[14px] border border-dashed border-line-2 p-8 md:p-12">
-        <span className="rec-dot opacity-50" aria-hidden />
-        <p className="max-w-[46ch] text-[15px] text-muted">{t('videos.empty', { name: L(creator.name) })}</p>
+      <div className="flex min-h-[220px] items-center justify-center py-16 text-center">
+        <p className="max-w-[46ch] text-[15px] text-muted">{t('stories.empty', { name: L(creator.name) })}</p>
       </div>
     );
   }
-
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      {videos.map((v, i) => <VideoTile key={v.id} video={v} onOpen={() => open(videos, i)} />)}
+    <div className="grid gap-x-5 gap-y-10 py-8 sm:grid-cols-2 lg:grid-cols-3">
+      {stories.map(s => <StoryTile key={s.id} story={{ ...s, creator }} />)}
     </div>
-  );
-}
-
-/** Plays a muted preview while hovered; opens the full player on click. */
-function VideoTile({ video: v, onOpen }) {
-  const { t, L, lang } = useI18n();
-  const ref = useRef(null);
-  const play = () => { const el = ref.current; if (el) { el.currentTime = 0; el.play().catch(() => {}); } };
-  const stop = () => ref.current?.pause();
-
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      onPointerEnter={play}
-      onPointerLeave={stop}
-      onFocus={play}
-      onBlur={stop}
-      className="group block text-left"
-    >
-      <div className="relative aspect-video overflow-hidden rounded-[12px] bg-surface-2 shadow-card">
-        <img src={v.thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-        <video ref={ref} src={v.video.url} muted loop playsInline preload="none" className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100" />
-        <span className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
-        <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 font-mono text-[11px] text-on-photo">
-          <span className="rec-dot !size-[6px]" aria-hidden />
-          {v.video.duration}
-        </span>
-        <span className="absolute bottom-4 right-4 grid size-12 place-items-center rounded-full bg-on-photo text-[#141413] shadow-lift transition-transform duration-500 group-hover:scale-110" aria-label={t('films.play')}>
-          <PlayIcon className="ml-0.5 size-3.5" />
-        </span>
-      </div>
-      <p className="mt-3 text-[15px] font-medium tracking-[-0.01em]">{L(v.title)}</p>
-      <p className="mt-0.5 text-[12px] text-muted">{t(`city.${v.city}`)} · {v.categories.map(c => t(`cat.${c}`)).join(', ')}</p>
-    </button>
   );
 }
 

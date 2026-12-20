@@ -31,12 +31,6 @@ const WorkCard = forwardRef(function WorkCard({ work: w, onOpen, showCreator = t
         className="group relative block w-full cursor-zoom-in overflow-hidden bg-surface-2 shadow-card"
       >
         <FadeImage src={w.thumb} className="transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.045]" />
-        {w.video && (
-          <span className="absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 font-mono text-[10px] text-on-photo">
-            <span className="rec-dot !size-[5px]" aria-hidden />
-            {w.video.duration}
-          </span>
-        )}
       </motion.button>
       <div className="mt-3 flex items-start justify-between gap-3">
         <div className="min-w-0">

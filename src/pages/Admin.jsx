@@ -6,7 +6,6 @@ import { useRouter, profileHref } from '../lib/router';
 import { useCatalog } from '../data/store';
 import { cn, initials, money } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
-import { PlayIcon } from '../components/Icons';
 import { Notice, Spinner, TextArea, useErrorText } from '../components/studio/ui';
 
 const ease = [0.16, 1, 0.3, 1];
@@ -143,7 +142,6 @@ function Applicant({ row, open, onToggle, onStatus, onHide, lang }) {
                   {works.map(w => (
                     <li key={w.id} className="group relative aspect-square overflow-hidden rounded-lg bg-surface-2">
                       <img src={w.thumb_url} alt="" className={cn('size-full object-cover transition-[opacity,filter] duration-300', w.hidden && 'opacity-30 grayscale')} />
-                      {w.kind === 'video' && <PlayIcon className="absolute bottom-1.5 left-1.5 size-3 text-white drop-shadow" />}
                       <button type="button" onClick={() => onHide(w.id, !w.hidden)}
                         className="absolute inset-x-1.5 bottom-1.5 rounded-full bg-surface/95 py-1 text-[11px] opacity-0 shadow-card transition-opacity focus:opacity-100 group-hover:opacity-100">
                         {t(w.hidden ? 'admin.show' : 'admin.hide')}

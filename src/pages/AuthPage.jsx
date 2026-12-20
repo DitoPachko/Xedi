@@ -8,7 +8,7 @@ import { ROLES } from '../lib/backend/shape';
 import { glow } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
-import { Input, Notice, Segmented, Spinner, useErrorText } from '../components/studio/ui';
+import { Input, Notice, Segmented, Select, Spinner, useErrorText } from '../components/studio/ui';
 
 const ease = [0.16, 1, 0.3, 1];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -102,7 +102,7 @@ function Panel({ children }) {
 function AuthForm({ mode, backend, onForgot, onSignedUp }) {
   const { t } = useI18n();
   const errorText = useErrorText();
-  const [form, setForm] = useState({ name: '', role: 'photographer', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', role: 'wedding', email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -147,17 +147,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
             className="-m-1 grid gap-5 overflow-hidden p-1"
           >
             <Input label={t('auth.name')} placeholder={t('auth.namePh')} autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} />
-            <div className="grid gap-2">
-              <span className="text-[13px] font-medium text-ink/90">{t('auth.role')}</span>
-              <Segmented
-                value={form.role}
-                onChange={role => setForm(f => ({ ...f, role }))}
-                layoutId="auth-role"
-                size="sm"
-                className="w-fit max-w-full flex-wrap"
-                options={ROLES.map(r => [r, t(`role.${r}`)])}
-              />
-            </div>
+            <Select label={t('auth.role')} value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))} options={ROLES.map(r => [r, t(`role.${r}`)])} />
           </motion.div>
         )}
       </AnimatePresence>

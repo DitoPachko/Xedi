@@ -3,6 +3,7 @@ import { profileHref } from '../lib/router';
 import { initials } from '../lib/util';
 import HoloCard from './motion/HoloCard';
 import Status from './Status';
+import ShortlistButton from './ShortlistButton';
 
 /** Directory card: holo tilt + sheen, greyscale → colour cover reveal. */
 export default function CreatorCard({ creator: c }) {
@@ -16,6 +17,7 @@ export default function CreatorCard({ creator: c }) {
         <span className="absolute left-3 top-3 grid size-9 place-items-center overflow-hidden rounded-full bg-surface text-[12px] font-medium shadow-card">
           {c.avatar ? <img src={c.avatar} alt="" className="size-full object-cover" /> : initials(L(c.name))}
         </span>
+        <ShortlistButton creator={c} compact className="absolute right-3 top-3" />
       </div>
       <div className="px-1.5 pb-1.5 pt-4">
         <div className="flex items-start justify-between gap-2">

@@ -1,5 +1,5 @@
 import Hero from '../sections/Hero';
-import Films from '../sections/Films';
+import Stories from '../sections/Stories';
 import UpClose from '../sections/UpClose';
 import Discover from '../sections/Discover';
 import Spotlight from '../sections/Spotlight';
@@ -9,7 +9,7 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <Films />
+      <Stories />
       <UpClose />
       <Discover />
       <Spotlight />

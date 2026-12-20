@@ -4,6 +4,7 @@ import { useI18n } from '../lib/i18n';
 import { useLenis } from '../lib/smooth';
 import { profileHref, useRouter } from '../lib/router';
 import { pad } from '../lib/util';
+import { exifLine } from '../lib/backend/exif';
 import SpecularButton from './motion/SpecularButton';
 
 const LightboxContext = createContext(() => {});
@@ -117,11 +118,7 @@ function Lightbox({ state, onClose, onStep }) {
             className="relative overflow-hidden rounded-[8px] bg-surface-2 shadow-lift"
             style={{ aspectRatio: `${item.w} / ${item.h}`, width: `min(100%, calc((100svh - 210px) * ${ar}))` }}
           >
-            {item.kind === 'video' ? (
-              <video src={item.video.url} poster={item.src} autoPlay controls playsInline className="h-full w-full bg-black object-contain" />
-            ) : (
-              <img src={item.src} alt={L(item.title)} draggable="false" className="h-full w-full object-cover" />
-            )}
+            <img src={item.src} alt={L(item.title)} draggable="false" className="h-full w-full object-cover" />
           </motion.div>
         </AnimatePresence>
 
@@ -144,12 +141,22 @@ function Lightbox({ state, onClose, onStep }) {
           <p className="mt-1 text-[13px] text-muted">
             {L(item.creator.name)} · {t(`city.${item.city}`)} · {item.categories.map(c => t(`cat.${c}`)).join(', ')}
           </p>
+          {item.exif && <p className="mt-1.5 truncate font-mono text-[11.5px] text-muted/90" title={t('exif.title')}><ApertureIcon />{exifLine(item.exif)}</p>}
         </div>
         <SpecularButton variant="ghost" size="sm" onClick={() => { onClose(); navigate(profileHref(item.creator.slug)); }}>
           {t('lb.profile')} →
         </SpecularButton>
       </motion.div>
     </motion.div>
+  );
+}
+
+function ApertureIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="mr-1.5 inline size-3 -translate-y-px" aria-hidden>
+      <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M8 1.5l2.2 5M14.2 6.3L9 8.6M11.8 13.3L8.6 9M4.6 13.6l1.6-5.3M1.6 7.2l5.5.7" fill="none" stroke="currentColor" strokeWidth="1.1" />
+    </svg>
   );
 }
 

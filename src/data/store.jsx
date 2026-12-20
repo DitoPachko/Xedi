@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { CREATORS, FILMS, WORKS } from './catalog';
+import { CREATORS, STORIES, WORKS } from './catalog';
 import { toCreator } from '../lib/backend/shape';
 import { useAuth } from '../lib/auth';
 
@@ -20,11 +20,11 @@ export function CatalogProvider({ children }) {
     if (!backend) return;
     try {
       const rows = await backend.listPublished();
-      setLive(rows.map(r => toCreator(r.profile, r.works)).filter(c => c.slug));
+      setLive(rows.map(r => toCreator(r.profile, r.works, r.stories)).filter(c => c.slug));
     } catch { /* keep what we have */ }
     try {
       const mine = user ? await backend.getOwnBundle() : null;
-      setOwn(mine && !mine.profile.is_admin ? toCreator(mine.profile, mine.works) : null);
+      setOwn(mine && !mine.profile.is_admin ? toCreator(mine.profile, mine.works, mine.stories) : null);
     } catch { setOwn(null); }
   }, [backend, user]);
 
@@ -37,12 +37,15 @@ export function CatalogProvider({ children }) {
     const newWorks = listed.flatMap(c => c.works);
     const works = [...newWorks, ...WORKS];
     const bySlug = new Map(creators.map(c => [c.slug, c]));
-    if (own && !bySlug.has(own.slug)) bySlug.set(own.slug, { ...own, preview: true });
+    if (own && !bySlug.has(own.slug)) { own.preview = true; bySlug.set(own.slug, own); }
+    const stories = [...listed.flatMap(c => c.stories), ...STORIES];
+    const storyById = new Map([...stories, ...(own?.stories ?? [])].map(s => [s.id, s]));
     return {
       creators,
       works,
-      films: [...FILMS, ...newWorks.filter(w => w.kind === 'video')],
+      stories,
       creatorBySlug: slug => bySlug.get(slug),
+      storyById: id => storyById.get(id),
       reload: load,
       track: (creator, kind) => { if (creator.fromDb && backend) backend.track(creator.id, kind).catch(() => {}); },
     };

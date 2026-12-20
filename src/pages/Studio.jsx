@@ -12,9 +12,10 @@ import { Card, Notice, Spinner, useErrorText } from '../components/studio/ui';
 import ProfileForm from '../components/studio/ProfileForm';
 import Portfolio from '../components/studio/Portfolio';
 import PackagesForm from '../components/studio/PackagesForm';
+import StoriesEditor from '../components/studio/StoriesEditor';
 
 const ease = [0.16, 1, 0.3, 1];
-const TABS = ['overview', 'profile', 'portfolio', 'packages'];
+const TABS = ['overview', 'profile', 'portfolio', 'stories', 'packages'];
 
 /** #studio — where a creator builds their page and sends it for review. */
 export default function Studio() {
@@ -99,6 +100,7 @@ export default function Studio() {
             {tab === 'overview' && <Overview backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={setTab} />}
             {tab === 'profile' && <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />}
             {tab === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
+            {tab === 'stories' && <StoriesEditor backend={backend} works={works} onChanged={reload} />}
             {tab === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
           </motion.div>
         </AnimatePresence>

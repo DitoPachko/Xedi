@@ -3,12 +3,12 @@ import { AnimatePresence, Reorder, motion, useDragControls } from 'framer-motion
 import { useI18n } from '../../lib/i18n';
 import { CATEGORIES } from '../../data/catalog';
 import { MIN_WORKS } from '../../lib/backend/shape';
-import { fmtDuration } from '../../lib/backend/media';
+import { exifLine } from '../../lib/backend/exif';
 import { cn } from '../../lib/util';
-import { CheckIcon, PlayIcon } from '../Icons';
+import { CheckIcon } from '../Icons';
 import { Card, Chip, Spinner, useErrorText } from './ui';
 
-const ACCEPT = 'image/jpeg,image/png,image/webp,video/mp4,video/webm';
+const ACCEPT = 'image/jpeg,image/png,image/webp';
 const ease = [0.16, 1, 0.3, 1];
 
 /**
@@ -92,7 +92,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
                 <motion.li key={q.key} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 20 }}
                   className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5">
                   <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-2">
-                    {q.preview ? <img src={q.preview} alt="" className="size-full object-cover" /> : <PlayIcon className="size-3.5" />}
+                    {q.preview ? <img src={q.preview} alt="" className="size-full object-cover" /> : null}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px]">{q.name}</span>
@@ -165,11 +165,6 @@ function WorkRow({ work: w, index, isCover, backend, onChange, onDelete, onCover
 
       <div className="relative aspect-square overflow-hidden rounded-lg bg-surface-2" style={{ backgroundColor: w.tone }}>
         {w.thumb_url && <img src={w.thumb_url} alt="" draggable="false" className={cn('size-full object-cover', w.hidden && 'opacity-40 grayscale')} />}
-        {w.kind === 'video' && (
-          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white">
-            <PlayIcon className="size-2" />{fmtDuration(w.duration_s)}
-          </span>
-        )}
         <span className="absolute left-1.5 top-1.5 rounded-full bg-surface/90 px-1.5 font-mono text-[10px] text-ink">{String(index + 1).padStart(2, '0')}</span>
       </div>
 
@@ -193,6 +188,9 @@ function WorkRow({ work: w, index, isCover, backend, onChange, onDelete, onCover
           {CATEGORIES.map(c => <Chip key={c} active={w.categories.includes(c)} onClick={() => toggleCat(c)}>{t(`cat.${c}`)}</Chip>)}
           {saving && <Spinner className="ml-1 size-3.5 text-muted" />}
         </div>
+        <p className="truncate font-mono text-[11px] text-muted" title={exifLine(w.exif) || undefined}>
+          <span className="text-ink/70">{t('exif.title')}:</span> {exifLine(w.exif) || t('exif.none')}
+        </p>
         {w.hidden && <p className="text-[12px] text-accent">{t('studio.w.hidden')}</p>}
       </div>
 

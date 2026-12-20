@@ -81,9 +81,9 @@ let db = load();
 function load() {
   try {
     const d = JSON.parse(store.get(DB_KEY));
-    if (d?.users && d.profiles && d.works) return d;
+    if (d?.users && d.profiles && d.works) return { stories: {}, ...d };
   } catch { /* fresh */ }
-  return { users: [], profiles: {}, works: {} };
+  return { users: [], profiles: {}, works: {}, stories: {} };
 }
 function save() {
   store.set(DB_KEY, JSON.stringify(db));
@@ -152,11 +152,12 @@ async function withUrls(profile) {
   return { ...profile, avatar_url: await urlFor(profile.avatar_path) };
 }
 async function workWithUrls(w) {
-  const [thumb_url, full_url, video_url] = await Promise.all([urlFor(w.thumb_path), urlFor(w.full_path), urlFor(w.video_path)]);
-  return { ...w, thumb_url, full_url, video_url };
+  const [thumb_url, full_url] = await Promise.all([urlFor(w.thumb_path), urlFor(w.full_path)]);
+  return { ...w, thumb_url, full_url };
 }
+const storiesOf = id => Object.values(db.stories).filter(s => s.creator_id === id).sort((a, b) => a.position - b.position);
 async function bundle(profile) {
-  return { profile: await withUrls(profile), works: await Promise.all(worksOf(profile.id).map(workWithUrls)) };
+  return { profile: await withUrls(profile), works: await Promise.all(worksOf(profile.id).map(workWithUrls)), stories: storiesOf(profile.id) };
 }
 
 function uniqueSlug(base, selfId) {
@@ -276,22 +277,20 @@ export const local = {
       kind: m.kind,
       title_ka: meta.title_ka ?? '',
       title_en: meta.title_en ?? '',
-      categories: meta.categories ?? (m.kind === 'video' ? ['video'] : []),
+      categories: meta.categories ?? [db.profiles[u.id].role],
       city: meta.city ?? db.profiles[u.id].city,
       width: m.width,
       height: m.height,
       tone: m.tone,
       full_path: `${dir}/full`,
       thumb_path: `${dir}/thumb`,
-      video_path: m.video ? `${dir}/video` : null,
-      duration_s: m.duration ?? null,
+      exif: m.exif ?? null,
       position: worksOf(u.id).length,
       hidden: false,
       created_at: now(),
     };
     await putBlob(w.full_path, m.full);
     await putBlob(w.thumb_path, m.thumb);
-    if (m.video) await putBlob(w.video_path, m.video);
     db.works[id] = w;
     save();
     onStage('done');
@@ -311,8 +310,9 @@ export const local = {
     const u = requireUser();
     const w = db.works[id];
     if (!w || w.creator_id !== u.id) throw new AuthError('forbidden');
-    await Promise.all([w.full_path, w.thumb_path, w.video_path].filter(Boolean).map(delBlob));
+    await Promise.all([w.full_path, w.thumb_path].map(delBlob));
     delete db.works[id];
+    storiesOf(u.id).forEach(s => { s.work_ids = s.work_ids.filter(x => x !== id); });
     const p = db.profiles[u.id];
     if (p.cover_work_id === id) p.cover_work_id = null;
     worksOf(u.id).forEach((x, i) => { x.position = i; });
@@ -322,6 +322,42 @@ export const local = {
   async reorderWorks(ids) {
     const u = requireUser();
     ids.forEach((id, i) => { if (db.works[id]?.creator_id === u.id) db.works[id].position = i; });
+    save();
+  },
+
+  /* ------------------------------------------------------------ stories */
+
+  async listMyStories() {
+    const u = requireUser();
+    return storiesOf(u.id);
+  },
+
+  /** Create (no id) or update a story. Only the creator's own works, 3–20 of them. */
+  async saveStory(input) {
+    const u = requireUser();
+    const ids = (input.work_ids ?? []).filter(id => db.works[id]?.creator_id === u.id).slice(0, 20);
+    if (!(input.title_ka || input.title_en)) throw new AuthError('storyTitle');
+    if (ids.length < 3) throw new AuthError('storyWorks');
+    const existing = input.id && db.stories[input.id];
+    if (existing && existing.creator_id !== u.id) throw new AuthError('forbidden');
+    const s = existing ?? { id: uid(), creator_id: u.id, position: storiesOf(u.id).length, created_at: now() };
+    Object.assign(s, {
+      title_ka: (input.title_ka ?? '').slice(0, 120),
+      title_en: (input.title_en ?? '').slice(0, 120),
+      text_ka: (input.text_ka ?? '').slice(0, 1200),
+      text_en: (input.text_en ?? '').slice(0, 1200),
+      work_ids: ids,
+      updated_at: now(),
+    });
+    db.stories[s.id] = s;
+    save();
+    return s;
+  },
+
+  async deleteStory(id) {
+    const u = requireUser();
+    if (db.stories[id]?.creator_id !== u.id) throw new AuthError('forbidden');
+    delete db.stories[id];
     save();
   },
 

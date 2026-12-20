@@ -36,10 +36,14 @@ export function createSupabaseBackend(url, key) {
   const publicUrl = path => (path ? sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null);
 
   const withUrls = p => ({ ...p, avatar_url: publicUrl(p.avatar_path) });
-  const workWithUrls = w => ({ ...w, thumb_url: publicUrl(w.thumb_path), full_url: publicUrl(w.full_path), video_url: publicUrl(w.video_path) });
+  const workWithUrls = w => ({ ...w, thumb_url: publicUrl(w.thumb_path), full_url: publicUrl(w.full_path) });
   const bundle = row => {
-    const { works = [], ...profile } = row;
-    return { profile: withUrls(profile), works: [...works].sort((a, b) => a.position - b.position).map(workWithUrls) };
+    const { works = [], stories = [], ...profile } = row;
+    return {
+      profile: withUrls(profile),
+      works: [...works].sort((a, b) => a.position - b.position).map(workWithUrls),
+      stories: [...stories].sort((a, b) => a.position - b.position),
+    };
   };
 
   async function user() {
@@ -55,7 +59,7 @@ export function createSupabaseBackend(url, key) {
 
   async function upload(path, blob) {
     const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
-    if (error) fail(error, /exceed|too large|size/i.test(error.message) ? 'videoSize' : 'upload');
+    if (error) fail(error, /exceed|too large|size/i.test(error.message) ? 'imageSize' : 'upload');
   }
 
   /** Slugs are unique; on a clash try name-2, name-3… */
@@ -166,12 +170,10 @@ export function createSupabaseBackend(url, key) {
       const paths = {
         full_path: `${dir}/full.${ext(m.full)}`,
         thumb_path: `${dir}/thumb.${ext(m.thumb)}`,
-        video_path: m.video ? `${dir}/video.${m.video.type === 'video/webm' ? 'webm' : 'mp4'}` : null,
       };
       try {
         await upload(paths.full_path, m.full);
         await upload(paths.thumb_path, m.thumb);
-        if (m.video) await upload(paths.video_path, m.video);
         const { count } = await sb.from('works').select('id', { count: 'exact', head: true }).eq('creator_id', u.id);
         const { data, error } = await sb.from('works').insert({
           id,
@@ -179,12 +181,12 @@ export function createSupabaseBackend(url, key) {
           kind: m.kind,
           title_ka: meta.title_ka ?? '',
           title_en: meta.title_en ?? '',
-          categories: meta.categories ?? (m.kind === 'video' ? ['video'] : []),
+          categories: meta.categories ?? [],
           city: meta.city ?? null,
           width: m.width,
           height: m.height,
           tone: m.tone,
-          duration_s: m.duration ?? null,
+          exif: m.exif ?? null,
           position: count ?? 0,
           ...paths,
         }).select().single();
@@ -210,7 +212,7 @@ export function createSupabaseBackend(url, key) {
     async deleteWork(id) {
       const { data: w, error } = await sb.from('works').delete().eq('id', id).select().single();
       if (error) fail(error);
-      await sb.storage.from(BUCKET).remove([w.full_path, w.thumb_path, w.video_path].filter(Boolean));
+      await sb.storage.from(BUCKET).remove([w.full_path, w.thumb_path]);
       emit();
     },
 
@@ -220,9 +222,40 @@ export function createSupabaseBackend(url, key) {
       emit();
     },
 
+    async listMyStories() {
+      const u = await requireUser();
+      const { data, error } = await sb.from('stories').select('*').eq('creator_id', u.id).order('position');
+      if (error) fail(error);
+      return data;
+    },
+
+    async saveStory(input) {
+      const u = await requireUser();
+      if (!(input.title_ka || input.title_en)) throw new BackendError('storyTitle');
+      if ((input.work_ids ?? []).length < 3) throw new BackendError('storyWorks');
+      const row = {
+        title_ka: input.title_ka ?? '', title_en: input.title_en ?? '',
+        text_ka: input.text_ka ?? '', text_en: input.text_en ?? '',
+        work_ids: input.work_ids.slice(0, 20),
+      };
+      const q = input.id
+        ? sb.from('stories').update(row).eq('id', input.id)
+        : sb.from('stories').insert({ ...row, creator_id: u.id, position: (await this.listMyStories()).length });
+      const { data, error } = await q.select().single();
+      if (error) fail(error, error.code === '23514' ? 'storyWorks' : undefined);
+      emit();
+      return data;
+    },
+
+    async deleteStory(id) {
+      const { error } = await sb.from('stories').delete().eq('id', id);
+      if (error) fail(error);
+      emit();
+    },
+
     async listPublished() {
       const { data, error } = await sb.from('profiles')
-        .select('*, works(*)')
+        .select('*, works(*), stories(*)')
         .eq('status', 'approved')
         .order('reviewed_at', { ascending: false });
       if (error) fail(error);
@@ -232,7 +265,7 @@ export function createSupabaseBackend(url, key) {
     async getOwnBundle() {
       const u = await user();
       if (!u) return null;
-      const { data, error } = await sb.from('profiles').select('*, works(*)').eq('id', u.id).maybeSingle();
+      const { data, error } = await sb.from('profiles').select('*, works(*), stories(*)').eq('id', u.id).maybeSingle();
       if (error) fail(error);
       return data && bundle(data);
     },
@@ -243,7 +276,7 @@ export function createSupabaseBackend(url, key) {
 
     async listForReview() {
       const { data, error } = await sb.from('profiles')
-        .select('*, works(*)')
+        .select('*, works(*), stories(*)')
         .eq('is_admin', false)
         .order('submitted_at', { ascending: false, nullsFirst: false });
       if (error) fail(error);

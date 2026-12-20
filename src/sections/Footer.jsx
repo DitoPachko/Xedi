@@ -26,11 +26,11 @@ export default function Footer() {
 
       <div className="container-x mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-line py-6 text-[13px] text-muted">
         <nav className="flex gap-6">
-          <a href="#join" className="transition-colors hover:text-ink">{t('footer.about')}</a>
-          <a href="#join" className="transition-colors hover:text-ink">{t('footer.contact')}</a>
-          <a href="#join" className="transition-colors hover:text-ink">{t('footer.terms')}</a>
+          <a href="#about" className="transition-colors hover:text-ink">{t('footer.about')}</a>
+          <a href="#terms" className="transition-colors hover:text-ink">{t('footer.terms')}</a>
+          <a href="#privacy" className="transition-colors hover:text-ink">{t('footer.privacy')}</a>
         </nav>
-        <span>{BRAND.email}</span>
+        <a href={`mailto:${BRAND.email}`} className="transition-colors hover:text-ink">{BRAND.email}</a>
         <span className="meta">{t('footer.made')}</span>
       </div>
 

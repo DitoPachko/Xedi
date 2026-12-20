@@ -36,10 +36,7 @@ export default function ProfileForm({ backend, profile, onSaved }) {
         <div className="grid gap-5 md:grid-cols-2">
           <Input label={t('studio.f.nameKa')} value={d.name_ka} onChange={e => set('name_ka', e.target.value)} lang="ka" maxLength={80} />
           <Input label={t('studio.f.nameEn')} value={d.name_en} onChange={e => set('name_en', e.target.value)} lang="en" maxLength={80} />
-          <div className="grid gap-2">
-            <span className="text-[13px] font-medium text-ink/90">{t('studio.f.role')}</span>
-            <Segmented value={d.role} onChange={v => set('role', v)} layoutId="pf-role" size="sm" className="w-fit max-w-full flex-wrap" options={ROLES.map(r => [r, t(`role.${r}`)])} />
-          </div>
+          <Select label={t('studio.f.role')} value={d.role} onChange={e => set('role', e.target.value)} options={ROLES.map(r => [r, t(`role.${r}`)])} />
           <Select label={t('studio.f.city')} value={d.city} onChange={e => set('city', e.target.value)} options={CITIES.map(c => [c, t(`city.${c}`)])} />
           <BioField label={t('studio.f.bioKa')} value={d.bio_ka} onChange={v => set('bio_ka', v)} lang="ka" />
           <BioField label={t('studio.f.bioEn')} value={d.bio_en} onChange={v => set('bio_en', v)} lang="en" />

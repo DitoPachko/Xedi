@@ -3,5 +3,5 @@ export const BRAND = {
   ka: 'ხედი',
   en: 'Khedi',
   domain: 'khedi.ge',
-  email: 'hello@khedi.ge',
+  email: 'ditopachko@gmail.com',
 };

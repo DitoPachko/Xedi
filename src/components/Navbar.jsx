@@ -7,9 +7,11 @@ import { cn } from '../lib/util';
 import SpecularButton from './motion/SpecularButton';
 import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
+import { useShortlist } from '../lib/shortlist';
+import { Heart } from './ShortlistButton';
 
 const LINKS = [
-  ['#films', 'nav.films'],
+  ['#stories', 'nav.stories'],
   ['#work', 'nav.work'],
   ['#creators', 'nav.creators'],
 ];
@@ -96,6 +98,7 @@ export default function Navbar({ onSearch, onSection }) {
                 <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.3" />
               </svg>
             </IconButton>
+            <ShortlistLink />
             <div className="hidden sm:block"><LangToggle /></div>
             <ThemeToggle />
             <span className="hidden sm:block"><AccountButton /></span>
@@ -106,6 +109,32 @@ export default function Navbar({ onSearch, onSection }) {
 
       <BubbleMenu open={menuOpen} onNavigate={go} onClose={() => setMenuOpen(false)} />
     </>
+  );
+}
+
+/** Heart with a live count; the number pops when it changes. */
+function ShortlistLink() {
+  const { t } = useI18n();
+  const { slugs } = useShortlist();
+  const { navigate } = useRouter();
+  return (
+    <button type="button" onClick={() => navigate('#shortlist')} aria-label={`${t('nav.shortlist')} (${slugs.length})`} className="relative grid size-9 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2">
+      <Heart filled={slugs.length > 0} className={slugs.length ? 'size-[18px] text-accent' : 'size-[18px]'} />
+      <AnimatePresence>
+        {slugs.length > 0 && (
+          <motion.span
+            key={slugs.length}
+            initial={{ scale: 0.3, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.3, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 600, damping: 20 }}
+            className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 font-mono text-[9.5px] text-canvas"
+          >
+            {slugs.length}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </button>
   );
 }
 
