@@ -4,7 +4,7 @@ import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
 import { img } from '../data/catalog';
-import { ROLES } from '../lib/backend/shape';
+import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../lib/role';
 import { glow } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
@@ -102,7 +102,7 @@ function Panel({ children }) {
 function AuthForm({ mode, backend, onForgot, onSignedUp }) {
   const { t } = useI18n();
   const errorText = useErrorText();
-  const [form, setForm] = useState({ name: '', role: 'wedding', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', role: 'wedding', roleCustom: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -114,6 +114,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
     e.preventDefault();
     const errs = {};
     if (signup && !form.name.trim()) errs.name = t('err.name');
+    if (signup && form.role === 'other' && !cleanRoleCustom(form.roleCustom)) errs.roleCustom = t('err.roleCustom');
     if (!EMAIL.test(form.email.trim())) errs.email = t('err.email');
     if (form.password.length < 8) errs.password = t('err.password');
     setErrors(errs);
@@ -122,7 +123,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
     setError(null);
     try {
       if (signup) {
-        const res = await backend.signUp(form);
+        const res = await backend.signUp({ ...form, roleCustom: form.role === 'other' ? cleanRoleCustom(form.roleCustom) : '' });
         onSignedUp({ ...res, email: form.email.trim() });
       } else {
         await backend.signIn(form);
@@ -147,7 +148,14 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
             className="-m-1 grid gap-5 overflow-hidden p-1"
           >
             <Input label={t('auth.name')} placeholder={t('auth.namePh')} autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} />
-            <Select label={t('auth.role')} value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))} options={ROLES.map(r => [r, t(`role.${r}`)])} />
+            <Select label={t('auth.role')} value={form.role} onChange={e => { setForm(f => ({ ...f, role: e.target.value })); setErrors(x => ({ ...x, roleCustom: null })); }} options={ROLES.map(r => [r, t(r === 'other' ? 'auth.roleOther' : `role.${r}`)])} />
+            <AnimatePresence initial={false}>
+              {form.role === 'other' && (
+                <motion.div key="role-custom" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3, ease }} className="-m-1 overflow-hidden p-1">
+                  <Input label={t('auth.roleCustom')} hint={t('auth.roleCustomHint')} placeholder={t('auth.roleCustomPh')} maxLength={ROLE_CUSTOM_MAX} autoFocus value={form.roleCustom} onChange={set('roleCustom')} error={errors.roleCustom} />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>

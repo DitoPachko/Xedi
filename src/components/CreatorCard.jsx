@@ -4,6 +4,7 @@ import { initials } from '../lib/util';
 import HoloCard from './motion/HoloCard';
 import Status from './Status';
 import ShortlistButton from './ShortlistButton';
+import { roleLabel } from '../lib/role';
 
 /** Directory card: holo tilt + sheen, greyscale → colour cover reveal. */
 export default function CreatorCard({ creator: c }) {
@@ -24,7 +25,7 @@ export default function CreatorCard({ creator: c }) {
           <h3 className="font-display text-[16px] leading-tight">{L(c.name)}</h3>
           <span className="text-muted transition-[color,transform] duration-300 group-hover/holo:translate-x-0.5 group-hover/holo:text-accent" aria-hidden>→</span>
         </div>
-        <p className="mt-1 text-[12px] text-muted">{t(`role.${c.role}`)} · {t(`city.${c.city}`)}</p>
+        <p className="mt-1 text-[12px] text-muted">{roleLabel(t, c)} · {t(`city.${c.city}`)}</p>
         <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
           <Status available={c.available} />
           <span className="meta">{t('creators.works', { n: c.works.length })}</span>

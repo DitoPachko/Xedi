@@ -463,6 +463,13 @@ export const DICT = {
     'admin.paidFirst': "გადამხდელები განხილვისას პირველები არიან.",
     'studio.w.offPlan': "ახლა არ ჩანს — გეგმის ლიმიტს მიღმაა",
     'studio.plan.worksMax': "ფოტოების ლიმიტი შევსებულია ({max}). ახლის ასატვირთად ძველი წაშალე.",
+    'role.other': "სხვა ჟანრი",
+    'cat.other': "სხვა",
+    'auth.roleOther': "სხვა — ჩავწერ თავად",
+    'auth.roleCustom': "შენი ჟანრი",
+    'auth.roleCustomPh': "მაგ. ცხოველების ფოტოგრაფი",
+    'auth.roleCustomHint': "ასე გამოჩნდება შენს სახელთან",
+    'err.roleCustom': "ჩაწერე შენი ჟანრი",
 
   },
 
@@ -924,6 +931,13 @@ export const DICT = {
     'admin.paidFirst': "Paying photographers come first in review.",
     'studio.w.offPlan': "Not shown — over your plan’s limit",
     'studio.plan.worksMax': "You’ve reached the {max}-photo limit. Delete one to add another.",
+    'role.other': "Other genre",
+    'cat.other': "Other",
+    'auth.roleOther': "Other — I’ll write my own",
+    'auth.roleCustom': "Your genre",
+    'auth.roleCustomPh': "e.g. Pet photographer",
+    'auth.roleCustomHint': "Shown next to your name",
+    'err.roleCustom': "Write your genre",
 
   },
 };

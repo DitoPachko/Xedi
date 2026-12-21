@@ -11,6 +11,7 @@ import CreatorCard from '../components/CreatorCard';
 import SpecularButton from '../components/motion/SpecularButton';
 import { SectionHead } from '../components/Reveal';
 import { money } from '../lib/util';
+import { roleLabel } from '../lib/role';
 
 /**
  * /#creator-<slug> — a creator's own page.
@@ -34,7 +35,7 @@ export default function CreatorProfile({ slug, onHome }) {
 
   useEffect(() => {
     if (!creator) return;
-    document.title = `${L(creator.name)} — ${t(`role.${creator.role}`)} · ${t('meta.title').split(' — ')[0]}`;
+    document.title = `${L(creator.name)} — ${roleLabel(t, creator)} · ${t('meta.title').split(' — ')[0]}`;
   }, [creator, L, t]);
 
   const similar = useMemo(() => {

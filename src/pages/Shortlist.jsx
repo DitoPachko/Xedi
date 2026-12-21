@@ -8,6 +8,7 @@ import { initials, money } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
 import Status from '../components/Status';
 import { CheckIcon, LinkIcon } from '../components/Icons';
+import { roleLabel } from '../lib/role';
 
 const ease = [0.16, 1, 0.3, 1];
 
@@ -97,7 +98,7 @@ export default function Shortlist({ shared = null }) {
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-[16px] font-medium transition-colors group-hover:text-accent">{c.name[lang]}</span>
-                      <span className="block truncate text-[13px] text-muted">{t(`role.${c.role}`)}</span>
+                      <span className="block truncate text-[13px] text-muted">{roleLabel(t, c)}</span>
                       <span className="mt-1 block"><Status available={c.available} /></span>
                     </span>
                   </a>

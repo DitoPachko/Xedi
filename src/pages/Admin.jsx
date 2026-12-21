@@ -8,6 +8,7 @@ import { cn, fmtDay, initials, money } from '../lib/util';
 import { INTRO, PLANS, addTime, planOf, today } from '../lib/plans';
 import SpecularButton from '../components/motion/SpecularButton';
 import { Notice, Segmented, Spinner, TextArea, useErrorText } from '../components/studio/ui';
+import { roleLabel } from '../lib/role';
 
 const ease = [0.16, 1, 0.3, 1];
 const FILTERS = ['pending', 'approved', 'rejected', 'draft', 'paid'];
@@ -134,7 +135,7 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 truncate text-[16px] font-medium">{name}<PlanChip profile={p} lang={lang} /></span>
-          <span className="block truncate text-[12.5px] text-muted">{t(`role.${p.role}`)} · {t(`city.${p.city}`)} · {t(p.submitted_at ? 'admin.submitted' : 'admin.created', { date })}</span>
+          <span className="block truncate text-[12.5px] text-muted">{roleLabel(t, p)} · {t(`city.${p.city}`)} · {t(p.submitted_at ? 'admin.submitted' : 'admin.created', { date })}</span>
         </span>
         <span className="hidden gap-1 sm:flex">
           {works.slice(0, 4).map(w => <img key={w.id} src={w.thumb_url} alt="" className="size-10 rounded-md object-cover" />)}

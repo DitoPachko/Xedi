@@ -2,11 +2,12 @@ import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { CITIES } from '../../data/catalog';
-import { LANGS, ROLES, THIS_YEAR, cleanInstagram, normalizePhone, slugify, validPhone } from '../../lib/backend/shape';
+import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../../lib/role';
+import { LANGS, THIS_YEAR, cleanInstagram, normalizePhone, slugify, validPhone } from '../../lib/backend/shape';
 import { initials } from '../../lib/util';
 import { Card, CardTitle, Chip, Input, SaveBar, Segmented, Select, Spinner, TextArea, Toggle, useDraft, useErrorText } from './ui';
 
-const FIELDS = ['name_ka', 'name_en', 'role', 'city', 'bio_ka', 'bio_en', 'since', 'rate', 'response_hours', 'languages', 'available', 'phone', 'instagram', 'contact_email', 'slug'];
+const FIELDS = ['name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'since', 'rate', 'response_hours', 'languages', 'available', 'phone', 'instagram', 'contact_email', 'slug'];
 const BIO_MAX = 600;
 
 export default function ProfileForm({ backend, profile, onSaved }) {
@@ -19,6 +20,8 @@ export default function ProfileForm({ backend, profile, onSaved }) {
     if (!validPhone(d.phone)) { setPhoneError(t('err.phone')); throw Object.assign(new Error('phone'), { code: 'phone' }); }
     const patch = {};
     for (const k of FIELDS) if (JSON.stringify(d[k]) !== JSON.stringify(source[k])) patch[k] = d[k];
+    if (d.role === 'other' && !cleanRoleCustom(d.role_custom)) throw Object.assign(new Error('roleCustom'), { code: 'roleCustom' });
+    if ('role_custom' in patch || 'role' in patch) patch.role_custom = d.role === 'other' ? cleanRoleCustom(d.role_custom) : '';
     if ('phone' in patch) patch.phone = normalizePhone(patch.phone);
     if ('instagram' in patch) patch.instagram = cleanInstagram(patch.instagram);
     for (const k of ['since', 'rate', 'response_hours']) if (k in patch) patch[k] = Math.max(0, Math.round(Number(patch[k]) || 0));
@@ -36,7 +39,12 @@ export default function ProfileForm({ backend, profile, onSaved }) {
         <div className="grid gap-5 md:grid-cols-2">
           <Input label={t('studio.f.nameKa')} value={d.name_ka} onChange={e => set('name_ka', e.target.value)} lang="ka" maxLength={80} />
           <Input label={t('studio.f.nameEn')} value={d.name_en} onChange={e => set('name_en', e.target.value)} lang="en" maxLength={80} />
-          <Select label={t('studio.f.role')} value={d.role} onChange={e => set('role', e.target.value)} options={ROLES.map(r => [r, t(`role.${r}`)])} />
+          <div className="grid gap-3">
+            <Select label={t('studio.f.role')} value={d.role} onChange={e => set('role', e.target.value)} options={ROLES.map(r => [r, t(r === 'other' ? 'auth.roleOther' : `role.${r}`)])} />
+            {d.role === 'other' && (
+              <Input aria-label={t('auth.roleCustom')} placeholder={t('auth.roleCustomPh')} maxLength={ROLE_CUSTOM_MAX} value={d.role_custom ?? ''} onChange={e => set('role_custom', e.target.value)} error={!cleanRoleCustom(d.role_custom) ? t('err.roleCustom') : null} />
+            )}
+          </div>
           <Select label={t('studio.f.city')} value={d.city} onChange={e => set('city', e.target.value)} options={CITIES.map(c => [c, t(`city.${c}`)])} />
           <BioField label={t('studio.f.bioKa')} value={d.bio_ka} onChange={v => set('bio_ka', v)} lang="ka" />
           <BioField label={t('studio.f.bioEn')} value={d.bio_en} onChange={v => set('bio_en', v)} lang="en" />

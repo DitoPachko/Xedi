@@ -1,4 +1,4 @@
-import { CATEGORIES } from '../../data/catalog';
+import { cleanRoleCustom } from '../role';
 import { limitsOf } from '../plans';
 
 /**
@@ -8,7 +8,7 @@ import { limitsOf } from '../plans';
  */
 
 /** A photographer's main genre. */
-export const ROLES = CATEGORIES;
+export { ROLES } from '../role';
 export const LANGS = ['ka', 'en', 'ru', 'tr', 'fr'];
 export const MAX_PACKAGES = 4;
 export const GEAR_MAX = 2000;
@@ -39,7 +39,7 @@ export const blankPackage = (id = `pkg-${Date.now().toString(36)}${Math.random()
   ({ id, name: empty(), time: empty(), delivery: empty(), items: [], price: 0, featured: false });
 
 
-export function newProfile({ id, email, name = '', role = 'portrait' }) {
+export function newProfile({ id, email, name = '', role = 'portrait', roleCustom = '' }) {
   const ka = /[\u10D0-\u10FF]/.test(name) ? name : '';
   const en = ka ? romanize(name) : name;
   return {
@@ -49,6 +49,7 @@ export function newProfile({ id, email, name = '', role = 'portrait' }) {
     name_ka: ka,
     name_en: en,
     role,
+    role_custom: role === 'other' ? cleanRoleCustom(roleCustom) : '',
     city: 'tbilisi',
     bio_ka: '',
     bio_en: '',
@@ -133,6 +134,7 @@ export function toCreator(p, works) {
     status: p.status,
     name,
     role: p.role,
+    roleCustom: p.role === 'other' ? (p.role_custom ?? '') : '',
     city: p.city,
     available: p.available,
     rate: p.rate,

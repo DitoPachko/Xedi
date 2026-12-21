@@ -13,7 +13,9 @@ const ROLE = {
   wedding: 'ქორწილის ფოტოგრაფი', portrait: 'პორტრეტის ფოტოგრაფი', family: 'საოჯახო ფოტოგრაფი',
   commercial: 'სარეკლამო ფოტოგრაფი', fashion: 'მოდის ფოტოგრაფი', food: 'კვების ფოტოგრაფი',
   architecture: 'არქიტექტურის ფოტოგრაფი', street: 'ქუჩის ფოტოგრაფი', drone: 'აეროფოტოგრაფი',
+  other: 'ფოტოგრაფი',
 };
+const roleOf = r => (r.role === 'other' && r.role_custom ? r.role_custom : ROLE[r.role] ?? '');
 const CITY = {
   tbilisi: 'თბილისი', batumi: 'ბათუმი', kutaisi: 'ქუთაისი', telavi: 'თელავი',
   mestia: 'მესტია', stepantsminda: 'სტეფანწმინდა', borjomi: 'ბორჯომი',
@@ -39,12 +41,12 @@ const fileUrl = p => (p ? `${SB_URL}/storage/v1/object/public/media/${p.split('/
 const firstWork = ws => (ws ?? []).filter(w => !w.hidden).sort((a, b) => a.position - b.position)[0];
 
 async function profileMeta(slug, origin) {
-  const row = await sb(`profiles?slug=eq.${encodeURIComponent(slug)}&status=eq.approved&select=slug,name_ka,name_en,role,city,bio_ka,bio_en,cover_work_id,works(id,full_path,position,hidden)`);
+  const row = await sb(`profiles?slug=eq.${encodeURIComponent(slug)}&status=eq.approved&select=slug,name_ka,name_en,role,role_custom,city,bio_ka,bio_en,cover_work_id,works(id,full_path,position,hidden)`);
   if (row) {
     const w = row.works?.find(x => x.id === row.cover_work_id && !x.hidden) ?? firstWork(row.works);
     return {
-      title: `${pick(row.name_ka, row.name_en)} — ${ROLE[row.role] ?? ''}`,
-      description: clip(pick(row.bio_ka, row.bio_en) || `${ROLE[row.role] ?? ''} · ${CITY[row.city] ?? ''}`, 200),
+      title: `${pick(row.name_ka, row.name_en)} — ${roleOf(row)}`,
+      description: clip(pick(row.bio_ka, row.bio_en) || `${roleOf(row)} · ${CITY[row.city] ?? ''}`, 200),
       image: fileUrl(w?.full_path),
       to: `/#creator-${row.slug}`,
     };

@@ -3,6 +3,7 @@ import { useI18n } from '../../lib/i18n';
 import { glow, initials, money } from '../../lib/util';
 import { ArrowLeftIcon } from '../Icons';
 import { SplitHeading } from '../Reveal';
+import { roleLabel } from '../../lib/role';
 
 const ease = [0.16, 1, 0.3, 1];
 const YEAR = 2026;
@@ -74,7 +75,7 @@ export default function ProfileHero({ creator: c, onBack }) {
           </motion.span>
           <div className="min-w-0">
             <motion.p className="meta mb-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
-              {t(`role.${c.role}`)} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}
+              {roleLabel(t, c)} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}
             </motion.p>
             <SplitHeading
               key={lang}

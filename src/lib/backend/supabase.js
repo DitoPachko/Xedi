@@ -94,11 +94,11 @@ export function createSupabaseBackend(url, key) {
     },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
-    async signUp({ email, password, name, role }) {
+    async signUp({ email, password, name, role, roleCustom = '' }) {
       const { data, error } = await sb.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { name: name.trim(), role }, emailRedirectTo: location.origin + location.pathname + '#studio' },
+        options: { data: { name: name.trim(), role, role_custom: role === 'other' ? roleCustom.trim().slice(0, 40) : '' }, emailRedirectTo: location.origin + location.pathname + '#studio' },
       });
       if (error) fail(error, authCode(error));
       // With email confirmation on, there is no session until the link is clicked.

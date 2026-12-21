@@ -15,7 +15,7 @@ const normalize = s => s.toLocaleLowerCase();
 // Bilingual search index: a Georgian query finds English titles and vice versa.
 const haystack = works => new Map(
   works.map(w => {
-    const parts = [w.title.ka, w.title.en, w.creator.name.ka, w.creator.name.en];
+    const parts = [w.title.ka, w.title.en, w.creator.name.ka, w.creator.name.en, w.creator.roleCustom ?? ''];
     for (const lang of ['ka', 'en']) {
       parts.push(translate(lang, `city.${w.city}`));
       w.categories.forEach(c => parts.push(translate(lang, `cat.${c}`)));
@@ -63,6 +63,7 @@ export default function Discover() {
       : lo <= 0 ? t('filters.upTo', { n: money(hi, lang) })
         : t('filters.range', { a: money(lo, lang), b: money(hi, lang) });
   const priced = useMemo(() => WORKS.filter(w => matches(w, { ...filters, budget: ANY_BUDGET }, index)), [WORKS, index, filters]);
+  const hasOther = useMemo(() => WORKS.some(w => w.categories.includes('other')), [WORKS]);
   // When a filter changes deep in the feed, glide back so the new results start in view.
   const set = patch => {
     setFilters(f => ({ ...f, ...patch }));
@@ -108,7 +109,7 @@ export default function Discover() {
           groups={[
             {
               id: 'cat', primary: true, label: t('filters.category'),
-              values: ['all', ...CATEGORIES], active: filters.cat,
+              values: ['all', ...CATEGORIES, ...(hasOther || filters.cat === 'other' ? ['other'] : [])], active: filters.cat,
               text: v => (v === 'all' ? t('filters.allCats') : t(`cat.${v}`)),
               count: v => count('cat', v), onPick: v => set({ cat: v }),
             },

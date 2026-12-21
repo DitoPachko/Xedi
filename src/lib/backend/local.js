@@ -171,7 +171,7 @@ function uniqueSlug(base, selfId) {
 }
 
 /** The columns an owner may change. status, is_admin, counters: not. */
-const OWNER_FIELDS = new Set(['name_ka', 'name_en', 'role', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
+const OWNER_FIELDS = new Set(['name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
   'languages', 'phone', 'instagram', 'contact_email', 'cover_work_id', 'packages', 'gear', 'slug']);
 const WORK_FIELDS = new Set(['title_ka', 'title_en', 'categories', 'city']);
 
@@ -189,7 +189,7 @@ export const local = {
   onAuthChange(fn) { authListeners.add(fn); return () => authListeners.delete(fn); },
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
-  async signUp({ email, password, name, role }) {
+  async signUp({ email, password, name, role, roleCustom }) {
     await ready; await wait();
     email = email.trim().toLowerCase();
     if (!EMAIL.test(email)) throw new AuthError('email');
@@ -198,7 +198,7 @@ export const local = {
     const id = uid();
     const salt = uid();
     db.users.push({ id, email, salt, hash: await hash(password, salt), created_at: now() });
-    const p = newProfile({ id, email, name: name.trim(), role });
+    const p = newProfile({ id, email, name: name.trim(), role, roleCustom });
     p.slug = uniqueSlug(slugify(p.name_en || p.name_ka), id);
     p.created_at = p.updated_at = now();
     db.profiles[id] = p;

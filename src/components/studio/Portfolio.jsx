@@ -215,7 +215,7 @@ function WorkRow({ work: w, index, offPlan, isCover, backend, onChange, onDelete
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {CATEGORIES.map(c => <Chip key={c} active={w.categories.includes(c)} onClick={() => toggleCat(c)}>{t(`cat.${c}`)}</Chip>)}
+          {[...CATEGORIES, 'other'].map(c => <Chip key={c} active={w.categories.includes(c)} onClick={() => toggleCat(c)}>{t(`cat.${c}`)}</Chip>)}
           {saving && <Spinner className="ml-1 size-3.5 text-muted" />}
         </div>
         <p className="truncate font-mono text-[11px] text-muted" title={exifLine(w.exif) || undefined}>

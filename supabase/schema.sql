@@ -10,7 +10,7 @@ create table if not exists public.profiles (
   slug            text unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   name_ka         text not null default '' check (length(name_ka) <= 80),
   name_en         text not null default '' check (length(name_en) <= 80),
-  role            text not null default 'portrait' check (role in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone')),
+  role            text not null default 'portrait' check (role in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone', 'other')),
   city            text not null default 'tbilisi' check (length(city) <= 40),
   bio_ka          text not null default '' check (length(bio_ka) <= 600),
   bio_en          text not null default '' check (length(bio_en) <= 600),
@@ -66,9 +66,13 @@ delete from public.works where kind <> 'photo';
 alter table public.works drop constraint if exists works_kind_check;
 alter table public.works add constraint works_kind_check check (kind = 'photo');
 alter table public.profiles drop constraint if exists profiles_role_check;
-update public.profiles set role = 'portrait' where role not in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone');
+update public.profiles set role = 'portrait' where role not in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone', 'other');
 alter table public.profiles alter column role set default 'portrait';
-alter table public.profiles add constraint profiles_role_check check (role in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone'));
+alter table public.profiles add constraint profiles_role_check check (role in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone', 'other'));
+-- 'other' = the photographer's own genre, written in role_custom.
+alter table public.profiles add column if not exists role_custom text not null default '';
+alter table public.profiles drop constraint if exists profiles_role_custom_check;
+alter table public.profiles add constraint profiles_role_custom_check check (char_length(role_custom) <= 40);
 
 -- Photo stories were tried and removed: clean up if an earlier run made them.
 drop trigger if exists forget_work on public.works;
@@ -131,15 +135,18 @@ language plpgsql security definer set search_path = public as $$
 declare
   n text := left(coalesce(new.raw_user_meta_data ->> 'name', ''), 80);
   r text := coalesce(new.raw_user_meta_data ->> 'role', 'portrait');
+  rc text := left(btrim(regexp_replace(coalesce(new.raw_user_meta_data ->> 'role_custom', ''), '\s+', ' ', 'g')), 40);
 begin
-  if r not in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone') then r := 'portrait'; end if;
-  insert into profiles (id, slug, name_ka, name_en, role, contact_email)
+  if r not in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone', 'other') then r := 'portrait'; end if;
+  if r <> 'other' then rc := ''; end if;
+  insert into profiles (id, slug, name_ka, name_en, role, role_custom, contact_email)
   values (
     new.id,
     'u-' || left(replace(new.id::text, '-', ''), 10),     -- replaced by a name slug on first sign-in
     case when n ~ '[ა-ჰ]' then n else '' end,
     case when n ~ '[ა-ჰ]' then '' else n end,
     r,
+    rc,
     coalesce(new.email, '')
   )
   on conflict (id) do nothing;
