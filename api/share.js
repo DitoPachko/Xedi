@@ -56,7 +56,7 @@ async function profileMeta(slug, origin) {
   return {
     title: `${c.name.ka} — ${ROLE[c.role] ?? ''}`,
     description: clip(`${c.bio.ka} ${CITY[c.city] ?? ''}`, 200),
-    image: `${origin}${(c.cover ?? c.works[0]).src}`,
+    image: `${origin}${(c.cover ?? c.works[0]).src.replace(/\.webp$/, '.jpg')}`,
     to: `/#creator-${c.slug}`,
   };
 }

@@ -5,7 +5,9 @@
  */
 // Optional chaining lets the share-preview function (api/share.js) import this file in Node.
 const base = import.meta.env?.BASE_URL ?? '/';
-export const img = (id, size = 'lg') => `${base}media/${size === 'sm' ? 'sm/' : ''}${id}.jpg`;
+// WebP for the site (about 40% lighter than JPEG). The large JPEGs stay only for link previews,
+// which some chat apps can't show as WebP: see api/share.js.
+export const img = (id, size = 'lg') => `${base}media/${size === 'sm' ? 'sm/' : ''}${id}.webp`;
 
 /** Genres; a photographer's main one doubles as their speciality (role). */
 export const CATEGORIES = ['wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone'];
