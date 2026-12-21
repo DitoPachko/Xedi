@@ -111,7 +111,7 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select is_admin from profiles where id = auth.uid()), false);
 $$;
 
--- What a plan allows today. Free: 50 photos, 1 package, 2 albums.
+-- What a plan allows today. Free: 50 photos, 2 packages, 2 albums.
 -- Pro and Studio: 500, 4, 10. Max: 1500, 4, 100. Same as src/lib/plans.js.
 create or replace function public.plan_works_limit(p_plan text, p_until date) returns integer
 language sql stable as $$
@@ -121,7 +121,7 @@ language sql stable as $$
 $$;
 create or replace function public.plan_packages_limit(p_plan text, p_until date) returns integer
 language sql stable as $$
-  select case when p_plan in ('pro', 'max', 'studio') and p_until >= current_date then 4 else 1 end;
+  select case when p_plan in ('pro', 'max', 'studio') and p_until >= current_date then 4 else 2 end;
 $$;
 create or replace function public.plan_albums_limit(p_plan text, p_until date) returns integer
 language sql stable as $$

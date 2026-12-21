@@ -41,7 +41,7 @@ export default function Pricing() {
   const n = (key, plan, field) => [key, { n: PLANS[plan][field] }];
   const rows = [
     [n('pricing.f.works', 'free', 'works'), n('pricing.f.works', 'pro', 'works'), n('pricing.f.works', 'max', 'works')],
-    [['pricing.f.packages1'], n('pricing.f.packages', 'pro', 'packages'), n('pricing.f.packages', 'max', 'packages')],
+    [n('pricing.f.packages', 'free', 'packages'), n('pricing.f.packages', 'pro', 'packages'), n('pricing.f.packages', 'max', 'packages')],
     [n('pricing.f.albums', 'free', 'albums'), n('pricing.f.albums', 'pro', 'albums'), ['pricing.f.albumsAll']],
     [['pricing.f.page'], ['pricing.f.page'], ['pricing.f.page']],
     [['pricing.f.counts'], ['pricing.f.counts'], ['pricing.f.counts']],

@@ -15,7 +15,7 @@
 // (the database caps it at 100). first: shown first in the feed and the list.
 // stats: the daily statistics in Studio. requests: clients can send a request from the profile.
 export const PLANS = {
-  free: { id: 'free', works: 50, packages: 1, albums: 2, seats: 1, price: { month: 0, year: 0 } },
+  free: { id: 'free', works: 50, packages: 2, albums: 2, seats: 1, price: { month: 0, year: 0 } },
   pro: { id: 'pro', works: 500, packages: 4, albums: 10, seats: 1, stats: true, requests: true, price: { month: 19, year: 190 } },
   max: { id: 'max', works: 1500, packages: 4, albums: 100, seats: 1, stats: true, requests: true, first: true, badge: true, price: { month: 49, year: 490 } },
   studio: { id: 'studio', works: 500, packages: 4, albums: 10, seats: 3, stats: true, requests: true, price: { month: 49, year: 490 } },
