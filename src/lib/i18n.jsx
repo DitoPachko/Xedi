@@ -479,6 +479,7 @@ export const DICT = {
     'studio.noProfile': "პროფილი ვერ მოიძებნა.",
     'studio.noProfileSub': "ანგარიში შექმნილია, მაგრამ პროფილი ჯერ არ არსებობს. სცადე თავიდან რამდენიმე წამში. თუ არ გამოვიდა, მოგვწერე.",
     'studio.retry': "თავიდან ცდა",
+    'studio.pct.extra': "კიდევ შეგიძლია დაამატო",
 
   },
 
@@ -956,6 +957,7 @@ export const DICT = {
     'studio.noProfile': "We couldn’t find your profile.",
     'studio.noProfileSub': "Your account exists, but its profile hasn’t been created yet. Try again in a few seconds. If that doesn’t help, write to us.",
     'studio.retry': "Try again",
+    'studio.pct.extra': "You could also add",
 
   },
 };

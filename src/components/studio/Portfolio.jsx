@@ -275,7 +275,7 @@ export function Usage({ n, max, className }) {
       <span className="relative h-1 overflow-hidden rounded-full bg-line">
         <motion.span className={cn('absolute inset-y-0 left-0 rounded-full', pct >= 100 ? 'bg-accent' : 'bg-ink')} initial={false} animate={{ width: `${pct}%` }} transition={{ duration: 0.6, ease }} />
       </span>
-      <span className="meta text-center">{t('studio.plan.usage', { n, max })}</span>
+      <span className="meta">{t('studio.plan.usage', { n, max })}</span>
     </span>
   );
 }

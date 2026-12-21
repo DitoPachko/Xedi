@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion';
+import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useRouter, profileHref } from '../lib/router';
@@ -131,18 +131,6 @@ function StatusDot({ status }) {
 
 function Overview({ backend, profile, works, todo, onSaved, go }) {
   const { t } = useI18n();
-  const errorText = useErrorText();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const s = profile.status;
-  const canSubmit = (s === 'draft' || s === 'rejected') && !todo.length;
-
-  const submit = async () => {
-    setBusy(true);
-    setError(null);
-    try { onSaved(await backend.submitForReview()); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
-  };
-
   const stats = [
     [profile.views, 'studio.stat.views'],
     [profile.phone_reveals, 'studio.stat.phone'],
@@ -150,34 +138,15 @@ function Overview({ backend, profile, works, todo, onSaved, go }) {
   ];
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <Card className="relative overflow-hidden">
-        <div aria-hidden className={cn('absolute -right-24 -top-24 size-72 rounded-full opacity-60 blur-3xl', { draft: 'bg-surface-2', pending: 'bg-[#d9a441]/25', approved: 'bg-available/20', rejected: 'bg-accent/15' }[s])} />
-        <div className="relative">
-          <p className="meta flex items-center gap-2"><StatusDot status={s} />{t(`st.${s}`)}</p>
-          <h2 className="mt-4 text-[clamp(1.5rem,1.2rem+1.2vw,2.2rem)] font-medium leading-[1.08] tracking-[-0.03em]">{t(`studio.st.${s}.title`)}</h2>
-          <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-muted">{t(`studio.st.${s}.body`)}</p>
-          {s === 'rejected' && profile.review_note && (
-            <Notice className="mt-5 max-w-lg"><span className="meta mb-1 block">{t('studio.note')}</span>{profile.review_note}</Notice>
-          )}
-          {error && <Notice tone="error" className="mt-5 max-w-lg">{error}</Notice>}
-          {(s === 'draft' || s === 'rejected') && (
-            <SpecularButton className="mt-7" size="lg" dot disabled={!canSubmit || busy} onClick={submit} aria-disabled={!canSubmit}>
-              {busy ? <Spinner /> : t(s === 'rejected' ? 'studio.resubmit' : 'studio.submit')}
-            </SpecularButton>
-          )}
-        </div>
-      </Card>
-
-      <Completeness profile={profile} works={works} go={go} />
+    <div className="grid gap-5 lg:grid-cols-2">
+      <ProfileCard backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={go} />
       <PlanCard profile={profile} works={works} go={go} />
-
       <Card>
         <dl className="grid grid-cols-3 gap-4">
           {stats.map(([n, key]) => (
-            <div key={key}>
+            <div key={key} className="flex flex-col justify-between gap-2">
               <dt className="meta">{t(key)}</dt>
-              <dd className="mt-2 text-[clamp(1.8rem,1.3rem+2vw,3rem)] font-medium leading-none tracking-[-0.04em]">{n}</dd>
+              <dd className="text-[clamp(1.8rem,1.3rem+2vw,2.6rem)] font-medium leading-none tracking-[-0.04em]">{n}</dd>
             </div>
           ))}
         </dl>
@@ -187,67 +156,70 @@ function Overview({ backend, profile, works, todo, onSaved, go }) {
   );
 }
 
-/** Profile strength: an animated ring with the percentage and what's left. */
-function Completeness({ profile, works, go }) {
+/** Profile: one number, one bar, what's left, and the send button. */
+function ProfileCard({ backend, profile, works, todo, onSaved, go }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const s = profile.status;
+  const canSubmit = (s === 'draft' || s === 'rejected') && !todo.length;
   const { percent, items } = completeness(profile, works);
-  const left = items.filter(i => !i.done).sort((a, b) => Number(b.required) - Number(a.required) || b.weight - a.weight);
+  const left = items.filter(i => !i.done);
+  const required = left.filter(i => i.required);
+  const list = required.length ? required : left;
+
   const value = useMotionValue(0);
-  const shown = useTransform(value, v => Math.round(v));
-  const dash = useTransform(value, v => `${(v / 100) * 289} 289`);
-  const [label, setLabel] = useState(0);
-  useEffect(() => shown.on('change', setLabel), [shown]);
-  useEffect(() => { const c = animate(value, percent, { duration: 1.4, ease }); return () => c.stop(); }, [percent, value]);
-  const tone = percent >= 100 ? 'text-available' : percent >= 60 ? 'text-ink' : 'text-accent';
+  const [shown, setShown] = useState(0);
+  useEffect(() => value.on('change', v => setShown(Math.round(v))), [value]);
+  useEffect(() => { const c = animate(value, percent, { duration: 1.2, ease }); return () => c.stop(); }, [percent, value]);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try { onSaved(await backend.submitForReview()); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+  };
 
   return (
-    <Card className="relative overflow-hidden">
-      <div className="flex items-center gap-5">
-        <div className="relative size-[112px] shrink-0">
-          <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden>
-            <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="6" className="text-surface-2" />
-            <motion.circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" className={cn('transition-colors duration-700', tone)} style={{ strokeDasharray: dash }} />
-          </svg>
-          <span className="absolute inset-0 grid place-items-center">
-            <span className="font-mono text-[26px] font-medium leading-none tracking-[-0.04em]">{label}<span className="text-[13px] text-muted">%</span></span>
-          </span>
-        </div>
-        <div className="min-w-0">
-          <h2 className="meta">{t('studio.pct.title')}</h2>
-          <p className="mt-2 text-[17px] font-medium leading-snug tracking-[-0.01em]">
-            {percent >= 100 ? t('studio.pct.done') : percent >= 60 ? t('studio.pct.good') : t('studio.pct.start')}
-          </p>
+    <Card className="grid content-start gap-6 lg:row-span-2">
+      <div>
+        <p className="meta">{t('studio.tab.profile')}</p>
+        <p className="mt-4 font-mono text-[clamp(3rem,2.2rem+3vw,4.5rem)] font-medium leading-none tracking-[-0.05em]">
+          {shown}<span className="text-[0.4em] text-muted">%</span>
+        </p>
+        <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+          <motion.div className={cn('h-full rounded-full', percent >= 100 ? 'bg-available' : 'bg-ink')} initial={{ width: 0 }} animate={{ width: `${percent}%` }} transition={{ duration: 1.2, ease }} />
         </div>
       </div>
 
-      <div className="mt-6 flex h-1.5 gap-1" aria-hidden>
-        {items.map((i, k) => (
-          <span key={i.key} className="relative flex-1 overflow-hidden rounded-full bg-surface-2" style={{ flexGrow: i.weight }}>
-            <motion.span className="absolute inset-y-0 left-0 rounded-full bg-ink" initial={{ width: 0 }} animate={{ width: `${i.progress * 100}%` }} transition={{ duration: 0.9, delay: 0.25 + k * 0.05, ease }} />
-          </span>
-        ))}
-      </div>
-
-      {left.length > 0 && (
-        <>
-          <p className="meta mt-6">{t('studio.pct.next')}</p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {left.map((i, k) => (
-              <motion.li key={i.key} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + 0.04 * k, duration: 0.4, ease }}>
-                <button type="button" onClick={() => go(i.tab)}
-                  className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] transition-colors hover:border-ink">
-                  {i.required && <span className="size-1.5 rounded-full bg-accent" aria-label={t('studio.pct.required')} />}
-                  {t(`studio.pct.${i.key}`, { n: MIN_WORKS })}
-                  {i.key === 'works' && <span className="font-mono text-[11px] text-muted">{works.filter(w => !w.hidden).length}/{MIN_WORKS}</span>}
-                  <span className="font-mono text-[11px] text-muted transition-colors group-hover:text-accent">+{Math.round(i.weight * (1 - i.progress))}%</span>
+      {list.length > 0 && (
+        <div>
+          <p className="meta">{t(required.length ? 'studio.pct.next' : 'studio.pct.extra')}</p>
+          <ul className="mt-2 divide-y divide-line">
+            {list.map(i => (
+              <li key={i.key}>
+                <button type="button" onClick={() => go(i.tab)} className="group flex w-full items-center justify-between gap-3 py-2.5 text-left text-[14px] transition-colors hover:text-accent">
+                  <span>
+                    {t(`studio.pct.${i.key}`, { n: MIN_WORKS })}
+                    {i.key === 'works' && <span className="ml-2 font-mono text-[11px] text-muted">{works.filter(w => !w.hidden).length}/{MIN_WORKS}</span>}
+                  </span>
+                  <span aria-hidden className="text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent">→</span>
                 </button>
-              </motion.li>
+              </li>
             ))}
           </ul>
-          {left.some(i => i.required) && (
-            <p className="mt-4 flex items-center gap-2 text-[12.5px] text-muted"><span className="size-1.5 rounded-full bg-accent" aria-hidden />{t('studio.pct.required')}</p>
-          )}
-        </>
+        </div>
+      )}
+
+      {(s === 'pending' || s === 'rejected') && <p className="text-[13.5px] leading-relaxed text-muted">{t(`studio.st.${s}.body`)}</p>}
+      {s === 'rejected' && profile.review_note && (
+        <Notice><span className="meta mb-1 block">{t('studio.note')}</span>{profile.review_note}</Notice>
+      )}
+      {error && <Notice tone="error">{error}</Notice>}
+      {(s === 'draft' || s === 'rejected') && (
+        <SpecularButton className="justify-self-start" dot disabled={!canSubmit || busy} onClick={submit} aria-disabled={!canSubmit}>
+          {busy ? <Spinner /> : t(s === 'rejected' ? 'studio.resubmit' : 'studio.submit')}
+        </SpecularButton>
       )}
     </Card>
   );
