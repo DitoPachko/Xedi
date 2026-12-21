@@ -10,6 +10,11 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  /* The font ships with a tall ascender, which sits capitals low in their line.
+     These overrides centre the 700-unit cap height in the line box. */
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
 }
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

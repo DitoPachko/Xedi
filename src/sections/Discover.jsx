@@ -154,14 +154,16 @@ function PillRow({ id, label, values, active, text, count, onPick, small }) {
               disabled={!n && !on}
               onClick={() => onPick(v)}
               className={cn(
-                'relative flex shrink-0 items-baseline gap-1.5 rounded-full transition-[color,opacity] duration-300 disabled:opacity-35',
+                'relative flex shrink-0 items-center justify-center rounded-full transition-[color,opacity] duration-300 disabled:opacity-35',
                 small ? 'h-8 px-3.5 text-[12px]' : 'h-10 px-4.5 text-[13px]',
                 on ? 'text-canvas' : 'bg-surface-2 text-ink/80 hover:text-ink',
               )}
             >
               {on && <motion.span layoutId={`pill-${id}`} transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-full bg-ink shadow-btn" />}
-              <span className="relative">{text(v)}</span>
-              <span className={cn('relative font-mono text-[10px]', on ? 'text-canvas/60' : 'text-muted')}>{n}</span>
+              <span className="relative flex items-baseline gap-1.5">
+                <span>{text(v)}</span>
+                <span className={cn('font-mono text-[10px]', on ? 'text-canvas/60' : 'text-muted')}>{n}</span>
+              </span>
             </button>
           );
         })}
