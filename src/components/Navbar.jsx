@@ -58,7 +58,7 @@ export default function Navbar({ onSearch, onSection }) {
           style={{ borderRadius: compact ? 999 : 14 }}
           className={cn(
             'pointer-events-auto relative flex w-full items-center justify-between gap-3',
-            compact ? 'max-w-[860px] py-2 pl-5 pr-2' : 'max-w-[1600px] px-[clamp(4px,2.6vw,40px)] py-3',
+            compact ? 'max-w-[940px] py-2 pl-5 pr-2' : 'max-w-[1600px] px-[clamp(4px,2.6vw,40px)] py-3',
           )}
         >
           {/* surface fades in as the bar becomes a pill */}
@@ -77,14 +77,14 @@ export default function Navbar({ onSearch, onSection }) {
             <span className="font-display text-[19px] leading-none">{brand}</span>
           </motion.a>
 
-          <motion.ul layout="position" transition={morph} className="hidden items-center md:flex" onPointerLeave={() => setHovered(null)}>
+          <motion.ul layout="position" transition={morph} className="hidden items-center lg:flex" onPointerLeave={() => setHovered(null)}>
             {LINKS.map(([href, key]) => (
               <li key={href} className="relative">
                 <a
                   href={href}
                   onClick={e => go(href, e)}
                   onPointerEnter={() => setHovered(href)}
-                  className="relative z-10 block px-4 py-2 text-[14px] text-ink/80 transition-colors hover:text-ink"
+                  className={cn('relative z-10 block py-2 text-[14px] text-ink/80 transition-[color,padding] hover:text-ink', compact ? 'px-3' : 'px-4')}
                 >
                   {t(key)}
                 </a>
@@ -215,7 +215,7 @@ export function ThemeToggle() {
 
 function MenuButton({ open, label, onClick }) {
   return (
-    <button type="button" aria-label={label} aria-expanded={open} onClick={onClick} className="grid size-9 place-items-center rounded-full bg-ink text-canvas md:hidden">
+    <button type="button" aria-label={label} aria-expanded={open} onClick={onClick} className="grid size-9 place-items-center rounded-full bg-ink text-canvas lg:hidden">
       <span className="relative block h-[9px] w-[16px]">
         <motion.span className="absolute left-0 top-0 h-[1.5px] w-full rounded bg-current" animate={open ? { y: 4, rotate: 45 } : { y: 0, rotate: 0 }} />
         <motion.span className="absolute bottom-0 left-0 h-[1.5px] w-full rounded bg-current" animate={open ? { y: -3.5, rotate: -45 } : { y: 0, rotate: 0 }} />
@@ -254,7 +254,7 @@ function BubbleMenu({ open, onNavigate, onClose }) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-40 flex flex-col bg-canvas px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-24 md:hidden"
+          className="fixed inset-0 z-40 flex flex-col bg-canvas px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-24 lg:hidden"
           initial={{ clipPath: 'inset(0 0 100% 0)' }}
           animate={{ clipPath: 'inset(0 0 0% 0)', transition: { duration: 0.55, ease: [0.76, 0, 0.24, 1] } }}
           exit={{ clipPath: 'inset(0 0 100% 0)', transition: { duration: 0.45, delay: 0.12, ease: [0.76, 0, 0.24, 1] } }}
