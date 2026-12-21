@@ -20,7 +20,7 @@ const Admin = lazy(() => import('./pages/Admin'));
 const Shortlist = lazy(() => import('./pages/Shortlist'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Pricing = lazy(() => import('./pages/Pricing'));
-const PAGE_ROUTES = ['#login', '#signup', '#studio', '#admin', '#shortlist', '#about', '#terms', '#privacy'];
+const PAGE_ROUTES = ['#login', '#signup', '#studio', '#admin', '#shortlist', '#about', '#terms', '#privacy', '#pricing'];
 
 /**
  * photohub.ge
@@ -91,7 +91,7 @@ function Shell() {
     else window.scrollTo(0, 0);
   };
 
-  const key = route.name === 'creator' ? `creator-${route.slug}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : route.name;
+  const key = route.name === 'creator' ? `creator-${route.slug}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : route.name === 'login' || route.name === 'signup' ? 'auth' : route.name;
   const page = {
     creator: () => <CreatorProfile slug={route.slug} onHome={goHome} />,
     login: () => <AuthPage mode="login" />,

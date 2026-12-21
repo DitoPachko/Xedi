@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
 import { img } from '../data/catalog';
 import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../lib/role';
-import { glow } from '../lib/util';
+import { cn, glow } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
 import { Input, Notice, Segmented, Select, Spinner, useErrorText } from '../components/studio/ui';
@@ -37,10 +37,11 @@ export default function AuthPage({ mode: initial }) {
   };
 
   return (
-    <div className="container-x grid min-h-[100svh] gap-10 pb-20 pt-28 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-32">
+    <div className="container-x grid min-h-[100svh] gap-10 pb-20 pt-28 lg:grid-cols-[1.05fr_1fr] lg:items-start lg:gap-16 lg:pt-32">
       <Showcase mode={mode} />
 
-      <div className="flex flex-col justify-center">
+      {/* Top-aligned, not centred: the form grows when you switch to sign-up and nothing above it may move. */}
+      <div className="flex flex-col lg:pt-2">
         <div className="mx-auto w-full max-w-[460px]">
           <AnimatePresence mode="wait" initial={false}>
             {confirmFor ? (
@@ -59,14 +60,26 @@ export default function AuthPage({ mode: initial }) {
                   layoutId="auth-mode"
                   options={[['login', t('auth.tabLogin')], ['signup', t('auth.tabSignup')]]}
                 />
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div key={mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.3, ease }}>
-                    <h1 className="mt-8 text-[clamp(1.9rem,1.4rem+1.6vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.035em]">
-                      {t(mode === 'login' ? 'auth.loginTitle' : 'auth.signupTitle')}
-                    </h1>
-                    <p className="mt-3 text-[15px] leading-relaxed text-muted">{t(mode === 'login' ? 'auth.loginSub' : 'auth.signupSub')}</p>
-                  </motion.div>
-                </AnimatePresence>
+                {/* Both headings share one grid cell, so the block keeps the taller one's height and only cross-fades. */}
+                <div className="mt-8 grid">
+                  {['login', 'signup'].map(m => (
+                    <motion.div
+                      key={m}
+                      aria-hidden={m !== mode}
+                      initial={false}
+                      animate={m === mode ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: m === 'login' ? -8 : 8, filter: 'blur(4px)' }}
+                      transition={{ duration: 0.45, ease }}
+                      className={cn('[grid-area:1/1]', m !== mode && 'pointer-events-none')}
+                    >
+                      {m === mode ? (
+                        <h1 className="text-[clamp(1.9rem,1.4rem+1.6vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.035em]">{t(m === 'login' ? 'auth.loginTitle' : 'auth.signupTitle')}</h1>
+                      ) : (
+                        <p className="text-[clamp(1.9rem,1.4rem+1.6vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.035em]">{t(m === 'login' ? 'auth.loginTitle' : 'auth.signupTitle')}</p>
+                      )}
+                      <p className="mt-3 text-[15px] leading-relaxed text-muted">{t(m === 'login' ? 'auth.loginSub' : 'auth.signupSub')}</p>
+                    </motion.div>
+                  ))}
+                </div>
                 <AuthForm
                   mode={mode}
                   backend={backend}
@@ -240,7 +253,7 @@ function Showcase({ mode }) {
   const shot = mode === 'signup' ? { id: 'w25', tone: '#ceccd1' } : { id: 'w01', tone: '#505346' };
   const perks = ['auth.perk1', 'auth.perk2', 'auth.perk3'];
   return (
-    <div className="relative hidden min-h-[560px] overflow-hidden rounded-[22px] border border-line shadow-lift lg:block">
+    <div className="relative hidden h-[min(780px,calc(100svh-10rem))] min-h-[520px] overflow-hidden rounded-[22px] border border-line shadow-lift lg:sticky lg:top-28 lg:block">
       <AnimatePresence initial={false}>
         <motion.img
           key={shot.id}

@@ -31,47 +31,32 @@ export default function Pricing() {
   const mail = plan => {
     const name = t(`plan.${plan}`);
     const subject = t('pricing.mailSubject', { plan: name });
-    const body = t('pricing.mailBody', { plan: name, period: t(period === 'year' ? 'pricing.yearly' : 'pricing.monthly'), who });
+    const body = t(plan === 'studio' ? 'pricing.mailBodyStudio' : 'pricing.mailBody', { plan: name, period: t(period === 'year' ? 'pricing.yearly' : 'pricing.monthly'), who });
     return `mailto:${BRAND.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
+  // One list of rows for both cards, so they line up and the difference reads at a glance.
+  // [label key, vars, free?, pro?, soon?]
+  const rows = [
+    [['pricing.f.works', { n: PLANS.free.works }], ['pricing.f.works', { n: PLANS.pro.works }]],
+    [['pricing.f.packages1'], ['pricing.f.packages', { n: PLANS.pro.packages }]],
+    [['pricing.f.page'], ['pricing.f.page']],
+    [['pricing.f.counts'], ['pricing.f.counts']],
+    [null, ['pricing.f.review']],
+    [null, ['pricing.f.stats'], true],
+    [null, ['pricing.f.requests'], true],
+  ];
   const cards = [
     {
       id: 'free',
-      features: [
-        ['pricing.f.works', { n: PLANS.free.works }],
-        ['pricing.f.packages1'],
-        ['pricing.f.page'],
-        ['pricing.f.counts'],
-      ],
+      rows: rows.map(([free, pro]) => (free ? { label: free, on: true } : { label: pro, on: false })),
       cta: user ? { href: '#studio', label: t('pricing.cta.studio') } : { href: '#signup', label: t('pricing.cta.free') },
     },
     {
       id: 'pro',
       featured: true,
-      features: [
-        ['pricing.f.works', { n: PLANS.pro.works }],
-        ['pricing.f.packages', { n: PLANS.pro.packages }],
-        ['pricing.f.page'],
-        ['pricing.f.counts'],
-        ['pricing.f.review'],
-        ['pricing.f.stats', null, true],
-        ['pricing.f.requests', null, true],
-        ['pricing.f.calendar', null, true],
-        ['pricing.f.link', null, true],
-      ],
+      rows: rows.map(([, pro, soon]) => ({ label: pro, on: true, soon })),
       cta: { href: mail('pro'), label: t('pricing.cta.pro') },
-    },
-    {
-      id: 'studio',
-      features: [
-        ['pricing.f.seats'],
-        ['pricing.f.allPro'],
-        ['pricing.f.worksEach', { n: PLANS.studio.works }],
-        ['pricing.f.review'],
-        ['pricing.f.studioPage', null, true],
-      ],
-      cta: { href: mail('studio'), label: t('pricing.cta.team') },
     },
   ];
 
@@ -96,12 +81,14 @@ export default function Pricing() {
       <IntroBanner left={left} />
 
       <LayoutGroup>
-        <div className="mt-8 grid gap-4 lg:grid-cols-3">
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
           {cards.map((c, i) => (
             <PlanCard key={c.id} {...c} period={period} index={i} current={mine?.id === c.id} lang={lang} />
           ))}
         </div>
       </LayoutGroup>
+
+      <StudioAddon period={period} lang={lang} href={mail('studio')} current={mine?.id === 'studio'} />
 
       <section className="mt-24 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
         <h2 className="text-[clamp(1.6rem,1.2rem+1.4vw,2.4rem)] font-medium leading-[1.05]">{t('pricing.how')}</h2>
@@ -189,7 +176,7 @@ function IntroBanner({ left }) {
   );
 }
 
-function PlanCard({ id, features, cta, featured, period, index, current, lang }) {
+function PlanCard({ id, rows, cta, featured, period, index, current, lang }) {
   const { t } = useI18n();
   const plan = PLANS[id];
   const price = plan.price[period];
@@ -226,15 +213,19 @@ function PlanCard({ id, features, cta, featured, period, index, current, lang })
         </span>
       </div>
 
-      <ul className="mt-8 grid gap-3 text-[14.5px]">
-        {features.map(([key, vars, soon]) => (
-          <li key={key} className={cn('flex items-start gap-3', soon && (featured ? 'text-canvas/55' : 'text-muted'))}>
-            <span className={cn('mt-[3px] grid size-4 shrink-0 place-items-center rounded-full', soon ? 'border border-current opacity-60' : featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>
-              {!soon && <CheckIcon className="size-2.5" />}
-            </span>
+      <ul className="mt-8 grid gap-3.5 text-[14.5px]">
+        {rows.map(({ label: [key, vars], on, soon }, i) => (
+          <li key={i} className={cn('flex items-start gap-3', !on && 'text-muted')}>
+            {on ? (
+              <span className={cn('mt-[3px] grid size-4 shrink-0 place-items-center rounded-full', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>
+                <CheckIcon className="size-2.5" />
+              </span>
+            ) : (
+              <Cross delay={0.35 + i * 0.06} />
+            )}
             <span className="flex flex-wrap items-baseline gap-x-2">
               {t(key, vars ?? undefined)}
-              {soon && <span className="font-mono text-[10px] uppercase tracking-[0.08em]">{t('pricing.soon')}</span>}
+              {soon && <span className={cn('rounded-full px-1.5 py-px font-mono text-[10px] uppercase tracking-[0.08em]', featured ? 'bg-canvas/12 text-canvas/70' : 'bg-surface-2 text-muted')}>{t('pricing.soon')}</span>}
             </span>
           </li>
         ))}
@@ -254,6 +245,75 @@ function PlanCard({ id, features, cta, featured, period, index, current, lang })
         </a>
       </div>
     </motion.article>
+  );
+}
+
+/** "Not included": a red cross that draws itself in when the card appears. */
+function Cross({ delay = 0 }) {
+  const stroke = i => ({
+    initial: { pathLength: 0 },
+    whileInView: { pathLength: 1 },
+    viewport: { once: true },
+    transition: { duration: 0.35, delay: delay + i * 0.12, ease },
+  });
+  return (
+    <span className="mt-[3px] grid size-4 shrink-0 place-items-center rounded-full bg-accent/15 text-accent" role="img" aria-label="✕">
+      <svg viewBox="0 0 10 10" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
+        <motion.path d="M2 2L8 8" {...stroke(0)} />
+        <motion.path d="M8 2L2 8" {...stroke(1)} />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * Studio is not a third plan to compare but an add-on: Pro for a team of up to three,
+ * each keeping their own page, on one payment.
+ */
+function StudioAddon({ period, lang, href, current }) {
+  const { t } = useI18n();
+  const price = PLANS.studio.price[period];
+  const each = Math.round(price / PLANS.studio.seats);
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.7, ease }}
+      className="mt-4 grid grid-cols-1 gap-6 rounded-[26px] border border-dashed border-line p-6 md:p-7 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-10"
+    >
+      <div className="flex flex-col items-start gap-4 sm:flex-row">
+        <span className="flex shrink-0 -space-x-2 pt-1" aria-hidden>
+          {[0, 1, 2].map(i => (
+            <span key={i} className={cn('size-7 rounded-full border-2 border-canvas', ['bg-ink', 'bg-muted', 'bg-line'][i])} />
+          ))}
+        </span>
+        <div>
+          <p className="meta mb-1.5 flex items-center gap-2">
+            {t('pricing.studio.kicker')}
+            {current && <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] text-canvas">{t('pricing.current')}</span>}
+          </p>
+          <h2 className="text-[19px] font-medium leading-snug">{t('pricing.studio.title')}</h2>
+          <p className="mt-1.5 max-w-[46ch] text-[14px] leading-relaxed text-muted">{t('pricing.studio.body')}</p>
+        </div>
+      </div>
+
+      <ol className="grid gap-2 text-[13.5px] text-muted">
+        {[1, 2, 3].map(n => (
+          <li key={n} className="flex items-baseline gap-3"><span className="font-mono text-[11px] text-ink/60">0{n}</span>{t(`pricing.studio.step${n}`)}</li>
+        ))}
+      </ol>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line pt-5 lg:block lg:border-0 lg:pt-0 lg:text-right">
+        <div>
+          <p className="font-mono text-[26px] leading-none tracking-[-0.03em] tabular-nums">
+            {money(price, lang)}<span className="ml-1 font-sans text-[18px]">₾</span><span className="ml-1.5 font-sans text-[13px] tracking-normal text-muted">{t(period === 'year' ? 'pricing.perYear' : 'pricing.perMonth')}</span>
+          </p>
+          <p className="mt-1.5 whitespace-nowrap text-[12.5px] text-muted">{t('pricing.studio.each', { n: money(each, lang) })}</p>
+        </div>
+        <a href={href} rel="noopener" className="group inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line px-5 text-[13.5px] font-medium transition-colors hover:border-ink lg:mt-4">
+          {t('pricing.cta.team')}
+          <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
+        </a>
+      </div>
+    </motion.section>
   );
 }
 
