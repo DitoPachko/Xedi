@@ -11,10 +11,13 @@
  * photographer can't upload past them or change their own plan.
  */
 
+// albums: how many albums a photographer can make. Max has no practical limit
+// (the database caps it at 100). first: shown first in the feed and the list.
 export const PLANS = {
-  free: { id: 'free', works: 8, packages: 1, seats: 1, price: { month: 0, year: 0 } },
-  pro: { id: 'pro', works: 100, packages: 4, seats: 1, price: { month: 19, year: 190 } },
-  studio: { id: 'studio', works: 100, packages: 4, seats: 3, price: { month: 49, year: 490 } },
+  free: { id: 'free', works: 50, packages: 1, albums: 2, seats: 1, price: { month: 0, year: 0 } },
+  pro: { id: 'pro', works: 500, packages: 4, albums: 10, seats: 1, price: { month: 19, year: 190 } },
+  max: { id: 'max', works: 1500, packages: 4, albums: 100, seats: 1, first: true, badge: true, price: { month: 49, year: 490 } },
+  studio: { id: 'studio', works: 500, packages: 4, albums: 10, seats: 3, price: { month: 49, year: 490 } },
 };
 export const PLAN_IDS = Object.keys(PLANS);
 

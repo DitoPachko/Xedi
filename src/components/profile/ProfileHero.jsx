@@ -5,6 +5,7 @@ import { ArrowLeftIcon } from '../Icons';
 import { SplitHeading } from '../Reveal';
 import { roleLabel } from '../../lib/role';
 import ShortlistButton from '../ShortlistButton';
+import PlanBadge from '../PlanBadge';
 
 const ease = [0.16, 1, 0.3, 1];
 const YEAR = 2026;
@@ -75,8 +76,9 @@ export default function ProfileHero({ creator: c, onBack }) {
             {c.avatar ? <img src={c.avatar} alt="" className="size-full object-cover" /> : initials(L(c.name))}
           </motion.span>
           <div className="min-w-0">
-            <motion.p className="meta mb-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
-              {roleLabel(t, c)} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}
+            <motion.p className="meta mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
+              <PlanBadge plan={c.plan} />
+              <span>{roleLabel(t, c)} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}</span>
             </motion.p>
             <SplitHeading
               key={lang}

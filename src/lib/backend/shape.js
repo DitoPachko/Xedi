@@ -1,5 +1,5 @@
 import { cleanRoleCustom } from '../role';
-import { limitsOf } from '../plans';
+import { limitsOf, planOf } from '../plans';
 
 /**
  * One place that knows how database rows become the objects the public
@@ -123,7 +123,7 @@ export const normalizePhone = p => {
 export const cleanInstagram = s => (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '');
 
 /** Albums: [{ id, title }] kept on the profile; each photo points at one with album_id. */
-export const ALBUMS_MAX = 30;
+export const ALBUMS_MAX = 100;
 export const ALBUM_TITLE_MAX = 60;
 export const cleanAlbums = a => (Array.isArray(a) ? a : [])
   .filter(x => x && typeof x.id === 'string' && typeof x.title === 'string' && x.title.trim())
@@ -155,6 +155,7 @@ export function toCreator(p, works) {
     response: p.response_hours,
     avatar: p.avatar_url ?? null,
     albums: cleanAlbums(p.albums).map(a => ({ id: a.id, title: { ka: a.title, en: a.title } })),
+    plan: planOf(p).id,
   };
   creator.works = works.filter(w => !w.hidden).slice(0, limit.works).map((w, i) => ({
     id: w.id,

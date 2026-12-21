@@ -101,18 +101,18 @@ export const LEGAL = {
         h: { ka: '5. ფასიანი გეგმები', en: '5. Paid plans' },
         p: {
           ka: [
-            `კლიენტებისთვის ${BRAND.ka} უფასოა. ფოტოგრაფებს აქვთ სამი გეგმა: „უფასო“ (8 ფოტო, 1 პაკეტი), „Pro“ (19 ₾ თვეში ან 190 ₾ წელიწადში; 100 ფოტო, 4 პაკეტი) და „Studio“ (49 ₾ თვეში ან 490 ₾ წელიწადში; 3 ფოტოგრაფამდე, თითოეულს Pro-ს ლიმიტებით). ფასები მოცემულია ლარში. მიმდინარე ფასები და შესაძლებლობები ყოველთვის ჩანს გვერდზე „ფასები“.`,
+            `კლიენტებისთვის ${BRAND.ka} უფასოა. ფოტოგრაფებს აქვთ ოთხი გეგმა: „უფასო“ (50 ფოტო, 1 პაკეტი, 2 ალბომი), „Pro“ (19 ₾ თვეში ან 190 ₾ წელიწადში; 500 ფოტო, 4 პაკეტი, 10 ალბომი), „Max“ (49 ₾ თვეში ან 490 ₾ წელიწადში; 1500 ფოტო, ულიმიტო ალბომები, პირველი ადგილები სიაში და ლენტაში, Max-ის ნიშანი) და „Studio“ (49 ₾ თვეში ან 490 ₾ წელიწადში; 3 ფოტოგრაფამდე, თითოეულს Pro-ს ლიმიტებით). ფასები მოცემულია ლარში. მიმდინარე ფასები და შესაძლებლობები ყოველთვის ჩანს გვერდზე „ფასები“.`,
             'გადახდა ხდება საბანკო გადარიცხვით. გეგმას ჩავრთავთ თანხის მიღების დღეს და განვსაზღვრავთ მის ბოლო დღეს, რომელსაც სტუდიაში დაინახავ. გეგმა ავტომატურად არ განახლდება და ბარათიდან თანხა არ ჩამოიჭრება. ვადის ამოწურვამდე ერთი კვირით ადრე სტუდიაში შეგახსენებთ.',
-            'ბოლო დღის შემდეგ პროფილი უფასო გეგმაზე გადადის. არაფერი იშლება: ჩანს პირველი 8 ფოტო და 1 პაკეტი, დანარჩენი შენახულია და გეგმის განახლებისთანავე ისევ გამოჩნდება.',
+            'ბოლო დღის შემდეგ პროფილი უფასო გეგმაზე გადადის. არაფერი იშლება: ჩანს პირველი 50 ფოტო და 1 პაკეტი, დანარჩენი შენახულია და გეგმის განახლებისთანავე ისევ გამოჩნდება.',
             'პირველ 50 ფოტოგრაფს შეუძლია Pro-ს პირველი თვე 5 ₾-ად აიღოს — ერთხელ, მხოლოდ ინდივიდუალურ Pro გეგმაზე. მომდევნო თვიდან მოქმედებს ჩვეულებრივი ფასი, ან გეგმა უბრალოდ არ გრძელდება.',
             'გეგმა არ ცვლის ფოტოგრაფის ადგილს საიტზე — რიგი ერთნაირია ყველასთვის. ის აძლევს მეტ ადგილს ნამუშევრებისთვის და დამატებით ინსტრუმენტებს.',
             'დაწყებული პერიოდის თანხა არ ბრუნდება, გარდა იმ შემთხვევისა, როცა სერვისი ჩვენი მიზეზით ვერ მიიღე ან ჩვენ დავარღვიეთ ეს წესები. წლიური გეგმის შეწყვეტის შემთხვევაში დაგვიკავშირდი და სამართლიან გამოსავალს ვიპოვით. პროფილის მოხსნისას წესების დარღვევის გამო თანხა არ ბრუნდება.',
             'ფასები შეიძლება შეიცვალოს. ცვლილება არ ეხება უკვე გადახდილ პერიოდს და ძალაში შედის მხოლოდ მომდევნო გადახდიდან; წინასწარ შეგატყობინებთ ელფოსტით.',
           ],
           en: [
-            `${BRAND.en} is free for clients. Photographers have three plans: Free (8 photos, 1 package), Pro (19 ₾ a month or 190 ₾ a year; 100 photos, 4 packages) and Studio (49 ₾ a month or 490 ₾ a year; up to 3 photographers, each with Pro limits). Prices are in Georgian lari. Current prices and features are always on the Pricing page.`,
+            `${BRAND.en} is free for clients. Photographers have four plans: Free (50 photos, 1 package, 2 albums), Pro (19 ₾ a month or 190 ₾ a year; 500 photos, 4 packages, 10 albums), Max (49 ₾ a month or 490 ₾ a year; 1,500 photos, unlimited albums, shown first in the list and the feed, a Max badge) and Studio (49 ₾ a month or 490 ₾ a year; up to 3 photographers, each with Pro limits). Prices are in Georgian lari. Current prices and features are always on the Pricing page.`,
             'Payment is by bank transfer. We switch the plan on the day the money arrives and set its last day, which you can see in your studio. Plans do not renew automatically and no card is charged. Your studio reminds you a week before the plan ends.',
-            'After the last day the profile moves to Free. Nothing is deleted: the first 8 photos and 1 package stay visible, and the rest are kept and shown again as soon as the plan is renewed.',
+            'After the last day the profile moves to Free. Nothing is deleted: the first 50 photos and 1 package stay visible, and the rest are kept and shown again as soon as the plan is renewed.',
             'The first 50 photographers can take their first month of Pro for 5 ₾ — once, on the individual Pro plan only. From the next month the normal price applies, or the plan simply ends.',
             'A plan never changes where a photographer appears on the site — the order is the same for everyone. It gives more room for work and extra tools.',
             'Money for a period that has started is not refunded, unless you could not use the service because of us or we broke these terms. If you want to end a yearly plan early, write to us and we will find a fair solution. There is no refund when a profile is removed for breaking these terms.',

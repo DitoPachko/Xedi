@@ -5,6 +5,7 @@ import HoloCard from './motion/HoloCard';
 import Status from './Status';
 import ShortlistButton from './ShortlistButton';
 import { roleLabel } from '../lib/role';
+import PlanBadge from './PlanBadge';
 
 /** Directory card: holo tilt + sheen, greyscale → colour cover reveal. */
 export default function CreatorCard({ creator: c }) {
@@ -22,7 +23,7 @@ export default function CreatorCard({ creator: c }) {
       </div>
       <div className="px-1.5 pb-1.5 pt-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-display text-[16px] leading-tight">{L(c.name)}</h3>
+          <h3 className="flex flex-wrap items-center gap-2 font-display text-[16px] leading-tight">{L(c.name)}<PlanBadge plan={c.plan} /></h3>
           <span className="text-muted transition-[color,transform] duration-300 group-hover/holo:translate-x-0.5 group-hover/holo:text-accent" aria-hidden>→</span>
         </div>
         <p className="mt-1 text-[12px] text-muted">{roleLabel(t, c)} · {t(`city.${c.city}`)}</p>

@@ -7,7 +7,8 @@ import { SectionHead } from '../components/Reveal';
 export default function Creators() {
   const { t, L, lang } = useI18n();
   const { creators: CREATORS } = useCatalog();
-  const sorted = [...CREATORS].sort((a, b) => L(a.name).localeCompare(L(b.name), lang));
+  // Max photographers first, then by name.
+  const sorted = [...CREATORS].sort((a, b) => (a.plan === 'max' ? 0 : 1) - (b.plan === 'max' ? 0 : 1) || L(a.name).localeCompare(L(b.name), lang));
 
   return (
     <section id="creators" className="relative py-24 md:py-36">

@@ -90,7 +90,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
 
   return (
     <div className="grid gap-5 pb-24">
-      <AlbumBar albums={albums} works={works} active={album} onPick={setAlbum} onSave={saveAlbums}
+      <AlbumBar albums={albums} max={limitsOf(profile).albums} works={works} active={album} onPick={setAlbum} onSave={saveAlbums}
         onDelete={async id => {
           await Promise.all(works.filter(w => w.album_id === id).map(w => backend.updateWork(w.id, { album_id: null })));
           setWorks(ws => ws.map(w => (w.album_id === id ? { ...w, album_id: null } : w)));
@@ -280,7 +280,7 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
 }
 
 /** All · each album · + new album. With an album picked: rename or delete it. */
-function AlbumBar({ albums, works, active, onPick, onSave, onDelete }) {
+function AlbumBar({ albums, max, works, active, onPick, onSave, onDelete }) {
   const { t } = useI18n();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -323,7 +323,9 @@ function AlbumBar({ albums, works, active, onPick, onSave, onDelete }) {
             <button type="submit" className="h-8 rounded-full bg-ink px-3 text-[12.5px] text-canvas">{t('album.create')}</button>
             <button type="button" onClick={() => setAdding(false)} className="h-8 rounded-full px-2 text-[12.5px] text-muted hover:text-ink">✕</button>
           </form>
-        ) : albums.length < ALBUMS_MAX && (
+        ) : albums.length >= Math.min(max, ALBUMS_MAX) ? (
+          <a href="#pricing" className="text-[12.5px] text-muted underline decoration-line underline-offset-4 hover:text-ink">{t('album.limit', { n: max })}</a>
+        ) : (
           <button type="button" onClick={() => setAdding(true)} className="h-8 rounded-full border border-dashed border-line-2 px-3 text-[12.5px] text-muted transition-colors hover:border-ink hover:text-ink">
             + {t('album.new')}
           </button>

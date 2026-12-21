@@ -12,8 +12,8 @@ const ease = [0.16, 1, 0.3, 1];
 const spring = { type: 'spring', stiffness: 420, damping: 36 };
 
 /**
- * #pricing — three plans for photographers. Payment is manual for now:
- * the Pro and Studio buttons open an email to us; an admin switches the plan on.
+ * #pricing — Free, Pro and Max, plus Studio for teams. Payment is manual for now:
+ * the paid plans' buttons open an email to us; an admin switches the plan on.
  */
 export default function Pricing() {
   const { t, lang } = useI18n();
@@ -36,29 +36,31 @@ export default function Pricing() {
     return `mailto:${BRAND.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
-  // One list of rows for both cards, so they line up and the difference reads at a glance.
-  // [label key, vars, free?, pro?, soon?]
+  // One list of rows for all cards, so they line up and the difference reads at a glance.
+  // [free, pro, max] labels (null = not included), soon?
+  const n = (key, plan, field) => [key, { n: PLANS[plan][field] }];
   const rows = [
-    [['pricing.f.works', { n: PLANS.free.works }], ['pricing.f.works', { n: PLANS.pro.works }]],
-    [['pricing.f.packages1'], ['pricing.f.packages', { n: PLANS.pro.packages }]],
-    [['pricing.f.page'], ['pricing.f.page']],
-    [['pricing.f.counts'], ['pricing.f.counts']],
-    [null, ['pricing.f.review']],
-    [null, ['pricing.f.stats'], true],
-    [null, ['pricing.f.requests'], true],
+    [n('pricing.f.works', 'free', 'works'), n('pricing.f.works', 'pro', 'works'), n('pricing.f.works', 'max', 'works')],
+    [['pricing.f.packages1'], n('pricing.f.packages', 'pro', 'packages'), n('pricing.f.packages', 'max', 'packages')],
+    [n('pricing.f.albums', 'free', 'albums'), n('pricing.f.albums', 'pro', 'albums'), ['pricing.f.albumsAll']],
+    [['pricing.f.page'], ['pricing.f.page'], ['pricing.f.page']],
+    [['pricing.f.counts'], ['pricing.f.counts'], ['pricing.f.counts']],
+    [null, ['pricing.f.review'], ['pricing.f.review']],
+    [null, ['pricing.f.stats'], ['pricing.f.stats'], true],
+    [null, ['pricing.f.requests'], ['pricing.f.requests'], true],
+    [null, null, ['pricing.f.first']],
+    [null, null, ['pricing.f.badge']],
   ];
+  // A missing row shows the next plan's wording with a red cross.
+  const col = i => rows.map(r => (r[i] ? { label: r[i], on: true, soon: i > 0 && r[3] } : { label: r.slice(i + 1, 3).find(Boolean), on: false }));
   const cards = [
     {
       id: 'free',
-      rows: rows.map(([free, pro]) => (free ? { label: free, on: true } : { label: pro, on: false })),
+      rows: col(0),
       cta: user ? { href: '#studio', label: t('pricing.cta.studio') } : { href: '#signup', label: t('pricing.cta.free') },
     },
-    {
-      id: 'pro',
-      featured: true,
-      rows: rows.map(([, pro, soon]) => ({ label: pro, on: true, soon })),
-      cta: { href: mail('pro'), label: t('pricing.cta.pro') },
-    },
+    { id: 'pro', featured: true, rows: col(1), cta: { href: mail('pro'), label: t('pricing.cta.pro') } },
+    { id: 'max', rows: col(2), cta: { href: mail('max'), label: t('pricing.cta.max') } },
   ];
 
   return (
@@ -82,7 +84,7 @@ export default function Pricing() {
       <IntroBanner left={left} />
 
       <LayoutGroup>
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <div className="mt-8 grid gap-4 lg:grid-cols-3">
           {cards.map((c, i) => (
             <PlanCard key={c.id} {...c} period={period} index={i} current={mine?.id === c.id} lang={lang} />
           ))}

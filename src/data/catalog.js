@@ -145,6 +145,9 @@ export const WORKS = ROWS.map(([id, creator, kind, categories, city, w, h, ka, e
 
 CREATORS.forEach(c => { c.works = WORKS.filter(w => w.creator === c); c.albums = []; });
 
+// A sample photographer on Max, to show the badge and the boost.
+bySlug.get('nino-beridze').plan = 'max';
+
 // Sample albums: [id, title ka, title en, the genre that fills it].
 const SAMPLE_ALBUMS = {
   'nino-beridze': [['weddings', 'ქორწილები', 'Weddings', 'wedding'], ['portraits', 'პორტრეტები', 'Portraits', 'portrait']],

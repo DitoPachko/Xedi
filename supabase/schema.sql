@@ -100,7 +100,7 @@ alter table public.profiles add column if not exists plan_until date;
 alter table public.profiles add column if not exists intro_offer boolean not null default false;
 alter table public.profiles add column if not exists studio_lead uuid references public.profiles (id) on delete set null;
 alter table public.profiles drop constraint if exists profiles_plan_check;
-alter table public.profiles add constraint profiles_plan_check check (plan in ('free', 'pro', 'studio'));
+alter table public.profiles add constraint profiles_plan_check check (plan in ('free', 'pro', 'max', 'studio'));
 
 -- ───────────────────────────────────────────────────────────── helpers
 
@@ -111,14 +111,23 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select is_admin from profiles where id = auth.uid()), false);
 $$;
 
--- What a plan allows today. Free: 8 photos, 1 package. Pro and Studio: 100 and 4.
+-- What a plan allows today. Free: 50 photos, 1 package, 2 albums.
+-- Pro and Studio: 500, 4, 10. Max: 1500, 4, 100. Same as src/lib/plans.js.
 create or replace function public.plan_works_limit(p_plan text, p_until date) returns integer
 language sql stable as $$
-  select case when p_plan in ('pro', 'studio') and p_until >= current_date then 100 else 8 end;
+  select case when p_until >= current_date then
+    case p_plan when 'max' then 1500 when 'pro' then 500 when 'studio' then 500 else 50 end
+  else 50 end;
 $$;
 create or replace function public.plan_packages_limit(p_plan text, p_until date) returns integer
 language sql stable as $$
-  select case when p_plan in ('pro', 'studio') and p_until >= current_date then 4 else 1 end;
+  select case when p_plan in ('pro', 'max', 'studio') and p_until >= current_date then 4 else 1 end;
+$$;
+create or replace function public.plan_albums_limit(p_plan text, p_until date) returns integer
+language sql stable as $$
+  select case when p_until >= current_date then
+    case p_plan when 'max' then 100 when 'pro' then 10 when 'studio' then 10 else 2 end
+  else 2 end;
 $$;
 
 -- Public: how many of the 50 first-month-for-5-₾ offers are left (for the pricing page).
@@ -134,7 +143,7 @@ grant execute on function public.intro_offers_left() to anon, authenticated;
 alter table public.profiles add column if not exists albums jsonb not null default '[]';
 alter table public.profiles drop constraint if exists profiles_albums_check;
 alter table public.profiles add constraint profiles_albums_check
-  check (jsonb_typeof(albums) = 'array' and jsonb_array_length(albums) <= 30 and length(albums::text) <= 8000);
+  check (jsonb_typeof(albums) = 'array' and jsonb_array_length(albums) <= 100 and length(albums::text) <= 20000);
 alter table public.works add column if not exists album_id text;
 alter table public.works drop constraint if exists works_album_id_check;
 alter table public.works add constraint works_album_id_check check (length(album_id) <= 40);
@@ -244,6 +253,13 @@ begin
      and jsonb_array_length(new.packages) > coalesce(case when jsonb_typeof(old.packages) = 'array' then jsonb_array_length(old.packages) end, 0) then
     raise exception 'plan_limit' using errcode = 'P0001';
   end if;
+  -- Albums: same rule.
+  if new.albums is distinct from old.albums
+     and jsonb_typeof(new.albums) = 'array'
+     and jsonb_array_length(new.albums) > public.plan_albums_limit(new.plan, new.plan_until)
+     and jsonb_array_length(new.albums) > coalesce(case when jsonb_typeof(old.albums) = 'array' then jsonb_array_length(old.albums) end, 0) then
+    raise exception 'plan_limit' using errcode = 'P0001';
+  end if;
 
   if new.status is distinct from old.status then
     if new.status = 'pending' and old.status in ('draft', 'rejected') then
@@ -284,7 +300,7 @@ declare lim integer;
 begin
   if current_user not in ('anon', 'authenticated') or public.is_admin() then return new; end if;
   select public.plan_works_limit(plan, plan_until) into lim from profiles where id = new.creator_id;
-  if (select count(*) from works where creator_id = new.creator_id) >= coalesce(lim, 8) then
+  if (select count(*) from works where creator_id = new.creator_id) >= coalesce(lim, 50) then
     raise exception 'plan_limit' using errcode = 'P0001';
   end if;
   return new;

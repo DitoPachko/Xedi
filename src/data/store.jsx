@@ -33,9 +33,13 @@ export function CatalogProvider({ children }) {
 
   const value = useMemo(() => {
     const listed = live.filter(c => c.cover);           // a creator needs at least one visible work
-    const creators = [...CREATORS, ...listed];
-    const newWorks = listed.flatMap(c => c.works);
-    const works = [...newWorks, ...WORKS];
+    const all = [...CREATORS, ...listed];
+    // Max photographers come first in the list, and a few of their photos lead the feed.
+    const first = c => (c.plan === 'max' ? 0 : 1);
+    const creators = all.map((c, i) => [c, i]).sort((a, b) => first(a[0]) - first(b[0]) || a[1] - b[1]).map(([c]) => c);
+    const lead = roundRobin(creators.filter(c => c.plan === 'max').map(c => c.works.slice(0, BOOSTED)));
+    const leadIds = new Set(lead.map(w => w.id));
+    const works = [...lead, ...[...listed.flatMap(c => c.works), ...WORKS].filter(w => !leadIds.has(w.id))];
     const bySlug = new Map(creators.map(c => [c.slug, c]));
     if (own && !bySlug.has(own.slug)) { own.preview = true; bySlug.set(own.slug, own); }
     return {
@@ -48,6 +52,15 @@ export function CatalogProvider({ children }) {
   }, [live, own, load, backend]);
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
+}
+
+/** How many photos of each Max photographer lead the feed. */
+const BOOSTED = 4;
+/** [[a1, a2], [b1]] → [a1, b1, a2]: so no single photographer fills the top. */
+function roundRobin(lists) {
+  const out = [];
+  for (let i = 0; lists.some(l => i < l.length); i++) lists.forEach(l => { if (i < l.length) out.push(l[i]); });
+  return out;
 }
 
 export const useCatalog = () => useContext(CatalogContext);

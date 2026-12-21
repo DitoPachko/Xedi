@@ -244,6 +244,8 @@ export const local = {
     // is always fine, so a photographer whose Pro ended can still tidy up.
     const n = patch.packages?.length ?? 0;
     if ('packages' in patch && n > limitsOf(p).packages && n > (p.packages?.length ?? 0)) throw new AuthError('planLimit');
+    const na = patch.albums?.length ?? 0;
+    if ('albums' in patch && na > limitsOf(p).albums && na > (p.albums?.length ?? 0)) throw new AuthError('planLimit');
     if ('slug' in patch && patch.slug !== p.slug) {
       const slug = cleanUsername(patch.slug);
       if (usernameProblem(slug)) throw new AuthError('username');
