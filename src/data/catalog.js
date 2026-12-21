@@ -199,7 +199,7 @@ const GEAR_WORDS = { camera: 'კამერები', lenses: 'ობიე�
 const gearText = role => gearFor(role).map(([type, items]) => `${GEAR_WORDS[type]}: ${items.join(', ')}`).join('\n');
 
 CREATORS.forEach((c, i) => {
-  c.contacts = { ...CONTACTS[c.slug], email: `${c.slug.split('-')[0]}@khedi.ge` };
+  c.contacts = { ...CONTACTS[c.slug], email: `${c.slug.split('-')[0]}@photohub.ge` };
   c.languages = LANGUAGES[c.slug] ?? LANGUAGES.default;
   c.packages = PHOTO_PACKAGES(c.rate);
   c.gear = gearText(c.role);

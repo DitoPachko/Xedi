@@ -1,7 +1,7 @@
 // The brand lives here only. Rename the platform by editing this file.
 export const BRAND = {
-  ka: 'ხედი',
-  en: 'Khedi',
-  domain: 'khedi.ge',
+  ka: 'photohub.ge',
+  en: 'photohub.ge',
+  domain: 'photohub.ge',
   email: 'ditopachko@gmail.com',
 };

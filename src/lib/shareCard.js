@@ -63,7 +63,7 @@ export async function renderShareCard(c) {
   await Promise.all([
     document.fonts?.load(`700 80px ${DISPLAY}`, c.title),
     document.fonts?.load(`400 30px ${SANS}`, c.line),
-    document.fonts?.load(`500 24px ${MONO}`, 'KHEDI 0123'),
+    document.fonts?.load(`500 24px ${MONO}`, 'photohub 0123'),
   ].filter(Boolean)).catch(() => {});
 
   const canvas = document.createElement('canvas');

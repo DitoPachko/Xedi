@@ -1,4 +1,4 @@
-# ხედი / Khedi
+# photohub.ge
 
 A curated portfolio platform for photographers in Georgia: portfolios, camera
 details, client shortlists and share cards.
@@ -15,7 +15,7 @@ npm run dev
 - **Demo (default).** With no Supabase keys, accounts, profiles and uploads are
   stored in the browser (localStorage + IndexedDB). Everything works, but
   nothing leaves that browser. A moderator account is built in:
-  `admin@khedi.ge` / `khedi-admin`.
+  `admin@photohub.ge` / `photohub-admin`.
 - **Supabase.** Add the keys below and the same screens use the real backend.
 
 ## Connect Supabase
@@ -40,13 +40,13 @@ roles to `portrait`, and turns equipment into a single text field).
 
 ## Put it online without a domain
 
-Vercel's free plan gives you an address like `khedi.vercel.app`; a domain can
+Vercel's free plan gives you an address like `photohub.vercel.app`; a domain can
 be added later in the same place.
 
 1. Push this folder to GitHub, then on vercel.com → Add New → Project → import
    the repository. Vercel detects Vite; keep the defaults.
 2. Environment Variables: add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and
-   `VITE_SITE_URL` (the address Vercel gave you, e.g. `https://khedi.vercel.app`).
+   `VITE_SITE_URL` (the address Vercel gave you, e.g. `https://photohub.vercel.app`).
 3. Deploy. Then set the same address as the Site URL in Supabase
    (Authentication → URL Configuration).
 

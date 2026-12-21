@@ -1,4 +1,4 @@
--- ხედი / Khedi — database schema, security rules and storage.
+-- photohub.ge — database schema, security rules and storage.
 -- Run once in the Supabase dashboard: SQL Editor → New query → paste → Run.
 -- Safe to re-run: every statement replaces what it creates.
 

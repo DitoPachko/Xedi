@@ -78,7 +78,7 @@ export default function ProfileForm({ backend, profile, onSaved }) {
             label={t('studio.f.slug')}
             value={d.slug ?? ''}
             onChange={e => set('slug', slugify(e.target.value.replace(/\s/g, '-')) + (e.target.value.endsWith('-') ? '-' : ''))}
-            hint={<span className="font-mono">khedi.ge/#creator-{slugify(d.slug ?? '') || '…'}</span>}
+            hint={<span className="font-mono">photohub.ge/#creator-{slugify(d.slug ?? '') || '…'}</span>}
             className="max-w-md"
           />
         </div>

@@ -11,7 +11,7 @@ import { CREATORS } from '../../data/catalog';
 
 const DB_KEY = 'khedi:demo-db';
 const SESSION_KEY = 'khedi:demo-session';
-const ADMIN = { email: 'admin@khedi.ge', password: 'khedi-admin' };
+const ADMIN = { email: 'admin@photohub.ge', password: 'photohub-admin' };
 
 /* ---------------------------------------------------------------- storage */
 
@@ -118,7 +118,7 @@ async function seedAdmin() {
   const id = uid();
   const salt = uid();
   db.users.push({ id, email: ADMIN.email, salt, hash: await hash(ADMIN.password, salt), created_at: now() });
-  db.profiles[id] = { ...newProfile({ id, email: ADMIN.email, name: 'Khedi' }), is_admin: true, account: 'admin' };
+  db.profiles[id] = { ...newProfile({ id, email: ADMIN.email, name: 'photohub.ge' }), is_admin: true, account: 'admin' };
   save();
 }
 const ready = seedAdmin();

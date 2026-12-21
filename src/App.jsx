@@ -22,7 +22,7 @@ const Legal = lazy(() => import('./pages/Legal'));
 const PAGE_ROUTES = ['#login', '#signup', '#studio', '#admin', '#shortlist', '#about', '#terms', '#privacy'];
 
 /**
- * ხედი / Khedi
+ * photohub.ge
  * Providers: theme → language → router → auth → catalogue → Lenis smooth
  * scroll → lightbox.
  * MotionConfig reducedMotion="user" turns transform animations off for

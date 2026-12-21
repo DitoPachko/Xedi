@@ -8,7 +8,7 @@
 // app at /#creator-<slug>. See vercel.json for the rewrites.
 import { CREATORS } from '../src/data/catalog.js';
 
-const BRAND = { ka: 'ხედი', en: 'Khedi' };
+const BRAND = { ka: 'photohub.ge', en: 'photohub.ge' };
 const ROLE = {
   wedding: 'ქორწილის ფოტოგრაფი', portrait: 'პორტრეტის ფოტოგრაფი', family: 'საოჯახო ფოტოგრაფი',
   commercial: 'სარეკლამო ფოტოგრაფი', fashion: 'მოდის ფოტოგრაფი', food: 'კვების ფოტოგრაფი',
@@ -82,7 +82,7 @@ export default async function handler(req, res) {
 <title>${esc(meta.title)}</title>
 <meta name="description" content="${esc(meta.description)}">
 <meta property="og:type" content="profile">
-<meta property="og:site_name" content="${BRAND.ka} · ${BRAND.en}">
+<meta property="og:site_name" content="${BRAND.en}">
 <meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.description)}">
 <meta property="og:url" content="${url}">

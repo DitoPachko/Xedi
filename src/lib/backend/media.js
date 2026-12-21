@@ -112,7 +112,7 @@ export async function processAvatar(file) {
   return toBlob(c, 0.86);
 }
 
-/** Khedi is photographs only: anything else is refused here. */
+/** photohub.ge is photographs only: anything else is refused here. */
 export async function processFile(file) {
   const { type } = await kindOf(file);
   const [img, exif] = await Promise.all([processImage(file), type === 'jpeg' ? readExif(file) : null]);

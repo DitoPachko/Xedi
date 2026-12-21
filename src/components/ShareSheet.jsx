@@ -57,7 +57,7 @@ export default function ShareSheet({ open, onClose, card }) {
     return () => { window.removeEventListener('keydown', onKey); document.documentElement.style.overflow = prev; };
   }, [open, onClose]);
 
-  const fileName = `${card?.slug ?? 'khedi'}.jpg`;
+  const fileName = `${card?.slug ?? 'photohub'}.jpg`;
   const file = blob && typeof File !== 'undefined' ? new File([blob], fileName, { type: 'image/jpeg' }) : null;
   const canShareFile = !!(file && navigator.canShare?.({ files: [file] }));
   const canShare = !!navigator.share;
