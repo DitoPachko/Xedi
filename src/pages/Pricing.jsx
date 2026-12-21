@@ -46,8 +46,8 @@ export default function Pricing() {
     [['pricing.f.page'], ['pricing.f.page'], ['pricing.f.page']],
     [['pricing.f.counts'], ['pricing.f.counts'], ['pricing.f.counts']],
     [null, ['pricing.f.review'], ['pricing.f.review']],
-    [null, ['pricing.f.stats'], ['pricing.f.stats'], true],
-    [null, ['pricing.f.requests'], ['pricing.f.requests'], true],
+    [null, ['pricing.f.stats'], ['pricing.f.stats']],
+    [null, ['pricing.f.requests'], ['pricing.f.requests']],
     [null, null, ['pricing.f.first']],
     [null, null, ['pricing.f.badge']],
   ];

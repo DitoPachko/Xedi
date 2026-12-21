@@ -40,6 +40,8 @@ const dbCode = error => {
   if (/plan_limit/.test(m)) return 'planLimit';
   if (/intro_full/.test(m)) return 'introFull';
   if (/intro_plan/.test(m)) return 'introPlan';
+  if (/request_closed/.test(m)) return 'requestClosed';
+  if (/\brate\b/.test(m)) return 'rate';
   return undefined;
 };
 const fail = (error, code) => { throw new BackendError(code ?? dbCode(error) ?? 'network', error); };
@@ -314,6 +316,38 @@ export function createSupabaseBackend(url, key) {
 
     async track(profileId, kind) {
       await sb.rpc('track_profile', { p_id: profileId, p_kind: kind });
+    },
+
+    /** [{ day, kind, n }] for the signed-in photographer, from `from` (YYYY-MM-DD). */
+    async getStats(from) {
+      const u = await requireUser();
+      const { data, error } = await sb.from('profile_daily').select('day, kind, n').eq('profile_id', u.id).gte('day', from);
+      if (error) fail(error);
+      return data;
+    },
+
+    async sendRequest(creatorId, f) {
+      const { error } = await sb.rpc('send_request', {
+        p_creator: creatorId, p_name: f.name, p_contact: f.contact, p_date: f.date || null, p_package: f.package || '', p_message: f.message || '',
+      });
+      if (error) fail(error);
+    },
+
+    async listRequests() {
+      const u = await requireUser();
+      const { data, error } = await sb.from('requests').select('*').eq('creator_id', u.id).order('created_at', { ascending: false });
+      if (error) fail(error);
+      return data;
+    },
+
+    async setRequestStatus(id, status) {
+      const { error } = await sb.from('requests').update({ status }).eq('id', id);
+      if (error) fail(error);
+    },
+
+    async deleteRequest(id) {
+      const { error } = await sb.from('requests').delete().eq('id', id);
+      if (error) fail(error);
     },
 
     async listForReview() {

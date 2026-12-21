@@ -18,7 +18,7 @@ async function copy(text) {
  * scrapers off creators' numbers); every value is visible as text because
  * tel: and mailto: links don't open everywhere.
  */
-export default function ContactCard({ creator: c, onBook, highlight }) {
+export default function ContactCard({ creator: c, onBook, onRequest, highlight }) {
   const { t } = useI18n();
   const { track } = useCatalog();
   const [showPhone, setShowPhone] = useState(false);
@@ -48,21 +48,21 @@ export default function ContactCard({ creator: c, onBook, highlight }) {
       icon: WhatsAppIcon,
       label: 'WhatsApp',
       value: showPhone ? phone : masked,
-      action: { href: `https://wa.me/${digits}`, text: t('contact.open'), external: true },
+      action: { href: `https://wa.me/${digits}`, text: t('contact.open'), external: true, onClick: () => track(c, 'whatsapp') },
     },
     {
       key: 'instagram',
       icon: InstagramIcon,
       label: 'Instagram',
       value: `@${instagram}`,
-      action: { href: `https://instagram.com/${instagram}`, text: t('contact.open'), external: true },
+      action: { href: `https://instagram.com/${instagram}`, text: t('contact.open'), external: true, onClick: () => track(c, 'instagram') },
     },
     {
       key: 'email',
       icon: MailIcon,
       label: t('contact.email'),
       value: email,
-      action: { onClick: () => doCopy('email', email), text: copied === 'email' ? t('profile.copied') : t('contact.copy') },
+      action: { onClick: () => { doCopy('email', email); track(c, 'email'); }, text: copied === 'email' ? t('profile.copied') : t('contact.copy') },
     },
   ].filter(r => (r.key === 'phone' || r.key === 'whatsapp' ? phone : r.key === 'instagram' ? instagram : email));
 
@@ -121,6 +121,7 @@ export default function ContactCard({ creator: c, onBook, highlight }) {
                 href={action.href}
                 target={action.external ? '_blank' : undefined}
                 rel={action.external ? 'noreferrer' : undefined}
+                onClick={action.onClick}
                 className="shrink-0 rounded-full px-3 py-1.5 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-ink"
               >
                 {action.text}
@@ -134,7 +135,14 @@ export default function ContactCard({ creator: c, onBook, highlight }) {
         ))}
       </ul>
 
-      <SpecularButton dot className="mt-5 w-full" onClick={onBook}>{t('contact.book')}</SpecularButton>
+      {onRequest ? (
+        <>
+          <SpecularButton dot className="mt-5 w-full" onClick={() => onRequest()}>{t('req.button')}</SpecularButton>
+          <button type="button" onClick={onBook} className="mt-2 w-full rounded-full py-2 text-[13px] text-muted transition-colors hover:text-ink">{t('contact.book')}</button>
+        </>
+      ) : (
+        <SpecularButton dot className="mt-5 w-full" onClick={onBook}>{t('contact.book')}</SpecularButton>
+      )}
     </motion.aside>
   );
 }

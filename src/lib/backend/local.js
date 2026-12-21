@@ -1,6 +1,6 @@
 import { newProfile, missing } from './shape';
 import { cleanUsername, usernameProblem } from '../username';
-import { INTRO, PLANS, limitsOf } from '../plans';
+import { INTRO, PLANS, limitsOf, today } from '../plans';
 import { processAvatar, processFile } from './media';
 import { CREATORS } from '../../data/catalog';
 
@@ -83,9 +83,9 @@ let db = load();
 function load() {
   try {
     const d = JSON.parse(store.get(DB_KEY));
-    if (d?.users && d.profiles && d.works) { delete d.stories; return d; }
+    if (d?.users && d.profiles && d.works) { delete d.stories; d.daily ??= []; d.requests ??= []; return d; }
   } catch { /* fresh */ }
-  return { users: [], profiles: {}, works: {} };
+  return { users: [], profiles: {}, works: {}, daily: [], requests: [] };
 }
 function save() {
   store.set(DB_KEY, JSON.stringify(db));
@@ -159,6 +159,13 @@ async function workWithUrls(w) {
 }
 async function bundle(profile) {
   return { profile: await withUrls(profile), works: await Promise.all(worksOf(profile.id).map(workWithUrls)) };
+}
+
+/** One more of `kind` today for a profile's daily statistics. */
+function count(profileId, kind) {
+  const day = today();
+  const row = db.daily.find(r => r.profile_id === profileId && r.day === day && r.kind === kind);
+  if (row) row.n += 1; else db.daily.push({ profile_id: profileId, day, kind, n: 1 });
 }
 
 const takenSlugs = selfId => new Set([
@@ -366,9 +373,46 @@ export const local = {
   async track(profileId, kind) {
     const p = db.profiles[profileId];
     if (!p || p.status !== 'approved' || currentUser()?.id === profileId) return;
+    if (!['view', 'phone', 'whatsapp', 'instagram', 'email'].includes(kind)) return;
     if (kind === 'view') p.views += 1;
     if (kind === 'phone') p.phone_reveals += 1;
+    count(profileId, kind);
     store.set(DB_KEY, JSON.stringify(db));      // no re-render for counters
+  },
+
+  async getStats(from) {
+    const u = requireUser();
+    return db.daily.filter(r => r.profile_id === u.id && r.day >= from).map(({ day, kind, n }) => ({ day, kind, n }));
+  },
+
+  async sendRequest(creatorId, f) {
+    await wait();
+    const p = db.profiles[creatorId];
+    if (!p || p.status !== 'approved' || !limitsOf(p).requests) throw new AuthError('requestClosed');
+    db.requests.push({
+      id: uid(), creator_id: creatorId, name: f.name.trim().slice(0, 80), contact: f.contact.trim().slice(0, 120),
+      event_date: f.date || null, package: (f.package || '').slice(0, 120), message: (f.message || '').trim().slice(0, 1500),
+      status: 'new', created_at: now(),
+    });
+    count(creatorId, 'request');
+    save();
+  },
+
+  async listRequests() {
+    const u = requireUser();
+    return db.requests.filter(r => r.creator_id === u.id).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+
+  async setRequestStatus(id, status) {
+    const u = requireUser();
+    const r = db.requests.find(x => x.id === id && x.creator_id === u.id);
+    if (r) { r.status = status; save(); }
+  },
+
+  async deleteRequest(id) {
+    const u = requireUser();
+    db.requests = db.requests.filter(x => !(x.id === id && x.creator_id === u.id));
+    save();
   },
 
   /* -------------------------------------------------------------- admin */

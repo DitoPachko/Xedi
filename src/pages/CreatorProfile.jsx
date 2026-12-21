@@ -8,6 +8,8 @@ import ProfileHero, { Availability } from '../components/profile/ProfileHero';
 import ContactCard from '../components/profile/ContactCard';
 import { PackagesPanel, PhotosPanel, TabBar, TabPanel } from '../components/profile/PortfolioTabs';
 import CreatorCard from '../components/CreatorCard';
+import RequestForm from '../components/profile/RequestForm';
+import { PLANS } from '../lib/plans';
 import SpecularButton from '../components/motion/SpecularButton';
 import { SectionHead } from '../components/Reveal';
 import { money } from '../lib/util';
@@ -28,6 +30,7 @@ export default function CreatorProfile({ slug, onHome }) {
   const [tab, setTab] = useState('photos');
   const [highlight, setHighlight] = useState(false);
   const [showBar, setShowBar] = useState(false);
+  const [request, setRequest] = useState({ open: false, pkg: null });
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, 'change', v => setShowBar(v > 900));
 
@@ -61,7 +64,12 @@ export default function CreatorProfile({ slug, onHome }) {
     photos: creator.works.filter(w => w.kind === 'photo').length,
   };
 
-  const book = () => {
+  // Pro and Max photographers take requests through a form; the rest by phone and messages.
+  const canRequest = creator.fromDb && !creator.preview && !!PLANS[creator.plan]?.requests;
+  const openRequest = pkg => setRequest({ open: true, pkg: pkg ?? null });
+
+  const book = pkg => {
+    if (canRequest) { openRequest(pkg?.id ? pkg : null); return; }
     scrollTo('#contact', -110);
     setHighlight(true);
     setTimeout(() => setHighlight(false), 1800);
@@ -87,7 +95,7 @@ export default function CreatorProfile({ slug, onHome }) {
       <div className="container-x mt-10 grid gap-10 pb-24 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
         <div className="lg:col-start-2 lg:row-start-1">
           <div className="lg:sticky lg:top-24">
-            <ContactCard creator={creator} onBook={choosePackages} highlight={highlight} />
+            <ContactCard creator={creator} onBook={choosePackages} onRequest={canRequest ? () => openRequest() : null} highlight={highlight} />
           </div>
         </div>
 
@@ -107,6 +115,8 @@ export default function CreatorProfile({ slug, onHome }) {
         </ul>
       </section>
 
+      {canRequest && <RequestForm open={request.open} pkg={request.pkg} creator={creator} onClose={() => setRequest(r => ({ ...r, open: false }))} />}
+
       {/* phone booking bar */}
       <AnimatePresence>
         {showBar && !creator.preview && (
@@ -121,7 +131,7 @@ export default function CreatorProfile({ slug, onHome }) {
               <span className="block truncate text-[14px] font-medium">{L(creator.name)}</span>
               <span className="block text-[11px] text-muted">{t('spot.rate', { n: money(creator.rate, lang) })}</span>
             </span>
-            <SpecularButton size="sm" dot onClick={book}>{t('contact.title')}</SpecularButton>
+            <SpecularButton size="sm" dot onClick={() => book()}>{t(canRequest ? 'req.button' : 'contact.title')}</SpecularButton>
           </motion.div>
         )}
       </AnimatePresence>

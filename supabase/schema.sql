@@ -312,16 +312,68 @@ create trigger guard_work_limit before insert on public.works
 
 -- Views and phone-number reveals, counted only for live profiles and
 -- never for the creator looking at their own page.
+-- Daily counts per profile, for the Pro statistics. Written only by track_profile()
+-- and send_request(); the photographer reads their own rows.
+create table if not exists public.profile_daily (
+  profile_id uuid not null references public.profiles (id) on delete cascade,
+  day        date not null default current_date,
+  kind       text not null check (kind in ('view', 'phone', 'whatsapp', 'instagram', 'email', 'request')),
+  n          integer not null default 0,
+  primary key (profile_id, day, kind)
+);
+
 create or replace function public.track_profile(p_id uuid, p_kind text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is not distinct from p_id then return; end if;
+  if p_kind not in ('view', 'phone', 'whatsapp', 'instagram', 'email') then return; end if;
+  if not exists (select 1 from profiles where id = p_id and status = 'approved') then return; end if;
   if p_kind = 'view' then
-    update profiles set views = views + 1 where id = p_id and status = 'approved';
+    update profiles set views = views + 1 where id = p_id;
   elsif p_kind = 'phone' then
-    update profiles set phone_reveals = phone_reveals + 1 where id = p_id and status = 'approved';
+    update profiles set phone_reveals = phone_reveals + 1 where id = p_id;
   end if;
+  insert into profile_daily (profile_id, day, kind, n) values (p_id, current_date, p_kind, 1)
+  on conflict (profile_id, day, kind) do update set n = profile_daily.n + 1;
 end $$;
+
+-- Client requests (Pro, Max and Studio). Clients send them through send_request();
+-- the photographer reads, marks and deletes their own.
+create table if not exists public.requests (
+  id          uuid primary key default gen_random_uuid(),
+  creator_id  uuid not null references public.profiles (id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 80),
+  contact     text not null check (char_length(contact) between 3 and 120),
+  event_date  date,
+  package     text not null default '' check (char_length(package) <= 120),
+  message     text not null default '' check (char_length(message) <= 1500),
+  status      text not null default 'new' check (status in ('new', 'read', 'done')),
+  created_at  timestamptz not null default now()
+);
+create index if not exists requests_creator_idx on public.requests (creator_id, created_at desc);
+
+create or replace function public.plan_has_requests(p_plan text, p_until date) returns boolean
+language sql stable as $$
+  select p_plan in ('pro', 'max', 'studio') and p_until >= current_date;
+$$;
+
+create or replace function public.send_request(p_creator uuid, p_name text, p_contact text, p_date date, p_package text, p_message text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles where id = p_creator and status = 'approved' and public.plan_has_requests(plan, plan_until)) then
+    raise exception 'request_closed' using errcode = 'P0001';
+  end if;
+  -- A light brake on floods: at most 30 requests an hour per photographer.
+  if (select count(*) from requests where creator_id = p_creator and created_at > now() - interval '1 hour') >= 30 then
+    raise exception 'rate' using errcode = 'P0001';
+  end if;
+  insert into requests (creator_id, name, contact, event_date, package, message)
+  values (p_creator, btrim(left(p_name, 80)), btrim(left(p_contact, 120)), p_date, btrim(left(coalesce(p_package, ''), 120)), btrim(left(coalesce(p_message, ''), 1500)));
+  insert into profile_daily (profile_id, day, kind, n) values (p_creator, current_date, 'request', 1)
+  on conflict (profile_id, day, kind) do update set n = profile_daily.n + 1;
+end $$;
+revoke all on function public.send_request(uuid, text, text, date, text, text) from public;
+grant execute on function public.send_request(uuid, text, text, date, text, text) to anon, authenticated;
 
 -- Drag-to-reorder: positions follow the order of ids; only the caller's works move.
 create or replace function public.reorder_works(ids uuid[]) returns void
@@ -392,6 +444,23 @@ drop policy if exists "media: owner or admin deletes" on storage.objects;
 create policy "media: owner or admin deletes" on storage.objects for delete to authenticated
   using (bucket_id = 'media' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
 
+-- Statistics and requests: each photographer sees only their own.
+alter table public.profile_daily enable row level security;
+drop policy if exists "daily: owner reads" on public.profile_daily;
+create policy "daily: owner reads" on public.profile_daily for select
+  using (profile_id = auth.uid() or public.is_admin());
+
+alter table public.requests enable row level security;
+drop policy if exists "requests: owner reads" on public.requests;
+create policy "requests: owner reads" on public.requests for select
+  using (creator_id = auth.uid() or public.is_admin());
+drop policy if exists "requests: owner updates" on public.requests;
+create policy "requests: owner updates" on public.requests for update
+  using (creator_id = auth.uid()) with check (creator_id = auth.uid());
+drop policy if exists "requests: owner deletes" on public.requests;
+create policy "requests: owner deletes" on public.requests for delete
+  using (creator_id = auth.uid() or public.is_admin());
+
 -- ───────────────────────────────────────────────────────────── API access
 -- Newer Supabase projects don't give the website's roles access to tables made
 -- in SQL. Row-level security above still decides which rows each person sees.
@@ -400,6 +469,11 @@ grant select on public.profiles, public.works to anon, authenticated;
 grant update on public.profiles to authenticated;
 grant select, insert, update, delete on public.works to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
+-- Supabase grants everything on new tables by default; narrow these two.
+revoke all on public.profile_daily, public.requests from anon, authenticated;
+grant select on public.profile_daily to authenticated;
+grant select, delete on public.requests to authenticated;
+grant update (status) on public.requests to authenticated;
 
 -- ───────────────────────────────────────────────────────────── first admin
 -- After you sign up with your own email, make that account an admin:

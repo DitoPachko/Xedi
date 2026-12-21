@@ -13,9 +13,11 @@ import { Card, Notice, Spinner, useErrorText } from '../components/studio/ui';
 import ProfileForm from '../components/studio/ProfileForm';
 import Portfolio from '../components/studio/Portfolio';
 import PackagesForm from '../components/studio/PackagesForm';
+import Stats from '../components/studio/Stats';
+import Requests from '../components/studio/Requests';
 
 const ease = [0.16, 1, 0.3, 1];
-const TABS = ['overview', 'profile', 'portfolio', 'packages'];
+const TABS = ['overview', 'profile', 'portfolio', 'packages', 'requests'];
 
 /** #studio — where a creator builds their page and sends it for review. */
 export default function Studio() {
@@ -31,6 +33,22 @@ export default function Studio() {
     try { setWorks(await backend.listMyWorks()); } catch { setWorks([]); }
   }, [backend, user]);
   useEffect(() => { loadWorks(); }, [loadWorks]);
+
+  // Client requests: loaded once for the unread count; opening the tab marks new ones read
+  // in the database, and the dots clear on the way out so they can still be seen.
+  const [requests, setRequests] = useState([]);
+  useEffect(() => {
+    if (!backend?.listRequests || !user) return;
+    backend.listRequests().then(setRequests).catch(() => setRequests([]));
+  }, [backend, user]);
+  useEffect(() => {
+    if (tab !== 'requests') return undefined;
+    const fresh = requests.filter(r => r.status === 'new').map(r => r.id);
+    fresh.forEach(id => backend.setRequestStatus(id, 'read').catch(() => {}));
+    return () => { if (fresh.length) setRequests(xs => xs.map(x => (fresh.includes(x.id) && x.status === 'new' ? { ...x, status: 'read' } : x))); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+  const unread = requests.filter(r => r.status === 'new').length;
 
   useEffect(() => { if (profile?.is_admin) navigate('#admin'); }, [profile, navigate]);
 
@@ -104,6 +122,7 @@ export default function Studio() {
               className={cn('relative shrink-0 px-3 py-4 text-[14px] transition-colors md:px-4', tab === k ? 'text-ink' : 'text-muted hover:text-ink')}>
               {t(`studio.tab.${k}`)}
               {k === 'portfolio' && <span className="ml-1.5 font-mono text-[11px] text-muted">{works.length}</span>}
+              {k === 'requests' && unread > 0 && <span className="ml-1.5 inline-grid min-w-[18px] place-items-center rounded-full bg-accent px-1 font-mono text-[10.5px] leading-[18px] text-white">{unread}</span>}
               {tab === k && <motion.span layoutId="studio-tab" transition={{ type: 'spring', stiffness: 420, damping: 36 }} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-accent" />}
             </button>
           ))}
@@ -117,6 +136,7 @@ export default function Studio() {
             {tab === 'profile' && <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />}
             {tab === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
             {tab === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
+            {tab === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} />}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -152,6 +172,7 @@ function Overview({ backend, profile, works, todo, onSaved, go }) {
         </dl>
         <p className="mt-5 border-t border-line pt-4 text-[12.5px] text-muted">{t('studio.stat.note')}</p>
       </Card>
+      <Stats backend={backend} profile={profile} />
     </div>
   );
 }
