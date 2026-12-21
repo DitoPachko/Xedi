@@ -33,7 +33,7 @@ export default function Spotlight() {
                 <div className="flex flex-col justify-between gap-6 p-6 md:p-10">
                   <div>
                     <p className="meta">{t(`role.${c.role}`)} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}</p>
-                    <h3 className="mt-4 text-[clamp(2rem,1.2rem+2.6vw,3.75rem)] font-medium leading-[1] tracking-[-0.035em]">{L(c.name)}</h3>
+                    <h3 className="font-display mt-4 text-[clamp(2rem,1.2rem+2.6vw,3.75rem)] font-medium leading-[1] tracking-[-0.035em]">{L(c.name)}</h3>
                     <p className="mt-5 max-w-[38ch] text-[15px] leading-relaxed text-muted">{L(c.bio)}</p>
                   </div>
 

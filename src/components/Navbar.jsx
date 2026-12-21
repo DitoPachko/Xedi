@@ -73,7 +73,7 @@ export default function Navbar({ onSearch, onSection }) {
 
           <motion.a layout="position" transition={morph} href="#top" onClick={e => go('#top', e)} className="flex items-center gap-2.5" aria-label={brand}>
             <Mark />
-            <span className="text-[19px] font-semibold leading-none tracking-[-0.02em]">{brand}</span>
+            <span className="font-display text-[19px] leading-none">{brand}</span>
           </motion.a>
 
           <motion.ul layout="position" transition={morph} className="hidden items-center md:flex" onPointerLeave={() => setHovered(null)}>
@@ -273,7 +273,7 @@ function BubbleMenu({ open, onNavigate, onClose }) {
                     className="group flex items-center gap-4 py-4 active:opacity-60"
                   >
                     <span className="meta w-6 shrink-0">{String(i + 1).padStart(2, '0')}</span>
-                    <span className={cn('flex-1 text-[clamp(1.9rem,8.5vw,2.6rem)] font-medium leading-[1.1] tracking-[-0.035em]', accent(href) && 'text-accent')}>
+                    <span className={cn('flex-1 font-display text-[clamp(1.6rem,7.4vw,2.3rem)] leading-[1.15]', accent(href) && 'text-accent')}>
                       {t(key)}
                     </span>
                     {badge && <span className="grid h-7 min-w-7 place-items-center rounded-full bg-accent px-2 font-mono text-[12px] text-white">{badge}</span>}

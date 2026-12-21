@@ -111,7 +111,7 @@ export function PackagesPanel({ creator, onBook }) {
                 )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                  <h3 className="text-[17px] font-medium">{L(p.name)}</h3>
+                  <h3 className="font-display text-[17px]">{L(p.name)}</h3>
                   {p.featured && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas/10 px-2.5 py-1 text-[11px]">
                       <span className="rec-dot !size-[5px]" aria-hidden />

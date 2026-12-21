@@ -21,7 +21,7 @@ export default function CreatorCard({ creator: c }) {
       </div>
       <div className="px-1.5 pb-1.5 pt-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-[16px] font-medium leading-tight tracking-[-0.01em]">{L(c.name)}</h3>
+          <h3 className="font-display text-[16px] leading-tight">{L(c.name)}</h3>
           <span className="text-muted transition-[color,transform] duration-300 group-hover/holo:translate-x-0.5 group-hover/holo:text-accent" aria-hidden>→</span>
         </div>
         <p className="mt-1 text-[12px] text-muted">{t(`role.${c.role}`)} · {t(`city.${c.city}`)}</p>

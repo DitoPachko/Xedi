@@ -28,7 +28,7 @@ export default function UpClose() {
                 <p className="font-mono text-[11px] tracking-[0.06em] text-on-photo/70">
                   № {w.no} · {t(`city.${w.city}`)} · {w.categories.map(c => t(`cat.${c}`)).join(', ')}
                 </p>
-                <h3 className="mt-3 text-[clamp(1.5rem,1rem+2vw,2.75rem)] font-medium leading-[1.05] tracking-[-0.03em]">{L(w.title)}</h3>
+                <h3 className="font-display mt-3 text-[clamp(1.5rem,1rem+2vw,2.75rem)] font-medium leading-[1.05] tracking-[-0.03em]">{L(w.title)}</h3>
                 <div className="mt-3 flex items-center gap-4">
                   <span className="text-[14px] text-on-photo/90">{L(w.creator.name)}</span>
                   <Status available={w.creator.available} onPhoto />

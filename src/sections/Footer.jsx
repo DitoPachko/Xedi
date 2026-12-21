@@ -35,7 +35,7 @@ export default function Footer() {
       </div>
 
       <div className="pointer-events-none select-none overflow-hidden" aria-hidden>
-        <motion.p style={{ y }} className="whitespace-nowrap text-center text-[clamp(7rem,30vw,30rem)] font-semibold leading-[0.78] tracking-[-0.06em] text-ink/[0.07]">
+        <motion.p style={{ y }} className="font-display whitespace-nowrap text-center text-[clamp(6rem,26vw,26rem)] leading-[0.9] text-ink/[0.07]">
           {brand}
         </motion.p>
       </div>

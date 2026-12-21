@@ -23,6 +23,7 @@ const PHOTO_H = 990;
 const C = { paper: '#F4F2EE', ink: '#141413', muted: '#6E6A63', accent: '#C84B31', line: 'rgba(20,20,19,0.12)' };
 const SANS = '"Noto Sans Georgian", "Helvetica Neue", Arial, sans-serif';
 const MONO = '"IBM Plex Mono", "Noto Sans Georgian", monospace';
+const DISPLAY = '"Mark GEO CAPS", "Noto Sans Georgian", sans-serif';
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -60,7 +61,7 @@ function fit(ctx, text, weight, size, family, max, min = 36) {
  */
 export async function renderShareCard(c) {
   await Promise.all([
-    document.fonts?.load(`500 80px ${SANS}`, c.title),
+    document.fonts?.load(`700 80px ${DISPLAY}`, c.title),
     document.fonts?.load(`400 30px ${SANS}`, c.line),
     document.fonts?.load(`500 24px ${MONO}`, 'KHEDI 0123'),
   ].filter(Boolean)).catch(() => {});
@@ -84,7 +85,7 @@ export async function renderShareCard(c) {
 
   // Brand tag on the photo.
   const brand = BRAND[c.lang] ?? BRAND.ka;
-  ctx.font = `500 26px ${SANS}`;
+  ctx.font = `700 24px ${DISPLAY}`;
   const bw = ctx.measureText(brand).width + 64;
   ctx.fillStyle = 'rgba(20,20,19,0.62)';
   ctx.beginPath();
@@ -114,7 +115,7 @@ export async function renderShareCard(c) {
   }
 
   ctx.fillStyle = C.ink;
-  const title = fit(ctx, c.title, 500, 76, SANS, inner - priceW);
+  const title = fit(ctx, c.title, 700, 68, DISPLAY, inner - priceW);
   ctx.fillText(title, x - 3, PHOTO_H + 160);
 
   ctx.fillStyle = C.muted;
