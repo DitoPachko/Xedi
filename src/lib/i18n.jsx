@@ -22,7 +22,7 @@ export const DICT = {
     'nav.language': 'ენა',
 
     'hero.eyebrow': 'კურირებული პლატფორმა · 2026',
-    'hero.title': "საქართველოს ფოტოგრაფები.",
+    'hero.title': "საქართველოს ფოტოგრაფების პლატფორმა.",
     'hero.lede': 'ფოტოგრაფები, რომლებსაც ნამუშევრებით ვარჩევთ. თითოეულს აქვს საკუთარი გვერდი, ფასები და პირდაპირი კონტაქტი — შუამავლის გარეშე.',
     'hero.explore': 'ნამუშევრების ნახვა',
     'hero.live': 'ახლა ჯავშნისთვის თავისუფალია {n} ფოტოგრაფი',
@@ -498,7 +498,7 @@ export const DICT = {
     'nav.language': 'Language',
 
     'hero.eyebrow': 'A curated platform · 2026',
-    'hero.title': "The photographers of Georgia.",
+    'hero.title': "The platform for Georgia’s photographers.",
     'hero.lede': 'Photographers we select by their work. Each has their own page, rates and direct contact — no middlemen.',
     'hero.explore': 'Explore the work',
     'hero.live': '{n} photographers available to book now',
