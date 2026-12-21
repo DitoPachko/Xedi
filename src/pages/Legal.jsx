@@ -40,11 +40,21 @@ export default function Legal({ page }) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease }}
-        className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20"
       >
+        {/* The title spans the full width so long words like კონფიდენციალურობა stay large;
+            the size only shrinks when the longest word would not fit (~0.82em per bold capital). */}
+        <div className="[container-type:inline-size]">
+          <h1
+            className="pb-[0.12em] font-medium leading-[1]"
+            style={{ fontSize: `min(clamp(2.4rem, 1.4rem + 3.6vw, 4.5rem), calc(100cqi / ${(longestWord(L(doc.title)) * 0.82).toFixed(2)}))` }}
+          >
+            {L(doc.title)}
+          </h1>
+        </div>
+
+        <div className="mt-8 grid gap-12 lg:mt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
         <header className="lg:sticky lg:top-32 lg:self-start">
-          <h1 className="pb-[0.12em] text-[clamp(2.4rem,1.4rem+3.6vw,4.5rem)] font-medium leading-[1] tracking-[-0.04em]">{L(doc.title)}</h1>
-          <p className="mt-6 max-w-[38ch] text-[17px] leading-relaxed text-muted">{L(doc.lede)}</p>
+          <p className="max-w-[38ch] text-[17px] leading-relaxed text-muted">{L(doc.lede)}</p>
           <p className="meta mt-8">{t('legal.updated', { date: fmtDate(LEGAL_UPDATED, lang) })}</p>
           {page !== 'about' && <p className="mt-3 max-w-[40ch] text-[12.5px] leading-relaxed text-muted/80">{t('legal.draft')}</p>}
         </header>
@@ -61,7 +71,10 @@ export default function Legal({ page }) {
             <a href={`mailto:${BRAND.email}`} className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent">{BRAND.email}</a>
           </p>
         </div>
+        </div>
       </motion.article>
     </div>
   );
 }
+
+const longestWord = s => Math.max(4, ...String(s).split(/\s+/).map(w => [...w].length));
