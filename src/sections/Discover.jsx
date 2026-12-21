@@ -24,9 +24,9 @@ const haystack = works => new Map(
   }),
 );
 
-// Budget caps in ₾. A photographer fits a budget if their cheapest offer does.
-// Caps that match nothing, or wouldn't narrow the current results, are hidden so the row stays short.
-const BUDGETS = [300, 500, 1000, 2000, 3000];
+// Budget range in ₾. The top of the slider means "and above".
+const BUDGET_MAX = 10000;
+const ANY_BUDGET = [0, BUDGET_MAX];
 
 /** The lowest price a photographer offers: their starting rate or any priced package. */
 const fromPrice = c => {
@@ -37,15 +37,17 @@ const fromPrice = c => {
 function matches(w, { cat, city, budget, q }, index) {
   if (cat !== 'all' && !w.categories.includes(cat)) return false;
   if (city !== 'all' && w.city !== city) return false;
-  if (budget !== 'all') {
+  const [lo, hi] = budget;
+  if (lo > 0 || hi < BUDGET_MAX) {
+    // A photographer fits when their lowest price lies inside the range.
     const from = fromPrice(w.creator);
-    if (from == null || from > budget) return false;
+    if (from == null || from < lo || (hi < BUDGET_MAX && from > hi)) return false;
   }
   const tokens = normalize(q).split(/\s+/).filter(Boolean);
   return tokens.every(tok => index.get(w.id).includes(tok));
 }
 
-const NO_FILTERS = { cat: 'all', city: 'all', budget: 'all', q: '' };
+const NO_FILTERS = { cat: 'all', city: 'all', budget: ANY_BUDGET, q: '' };
 
 export default function Discover() {
   const { t, lang } = useI18n();
@@ -55,11 +57,17 @@ export default function Discover() {
   const index = useMemo(() => haystack(WORKS), [WORKS]);
   const visible = useMemo(() => WORKS.filter(w => matches(w, filters, index)), [WORKS, index, filters]);
   const scrollTo = useScrollTo();
-  const budgetLabel = v => t('filters.upTo', { n: money(v, lang) });
+  const budgetOn = filters.budget[0] > 0 || filters.budget[1] < BUDGET_MAX;
+  const budgetLabel = ([lo, hi]) =>
+    hi >= BUDGET_MAX ? t('filters.from', { n: money(lo, lang) })
+      : lo <= 0 ? t('filters.upTo', { n: money(hi, lang) })
+        : t('filters.range', { a: money(lo, lang), b: money(hi, lang) });
+  const priced = useMemo(() => WORKS.filter(w => matches(w, { ...filters, budget: ANY_BUDGET }, index)), [WORKS, index, filters]);
   // When a filter changes deep in the feed, glide back so the new results start in view.
   const set = patch => {
     setFilters(f => ({ ...f, ...patch }));
-    if ('q' in patch && Object.keys(patch).length === 1) return;
+    // Typing and dragging the budget slider happen in place; no scrolling under the user's hand.
+    if ('q' in patch || 'budget' in patch) return;
     const top = document.getElementById('feed-top')?.getBoundingClientRect().top ?? 0;
     if (top < 0) scrollTo('#feed-top', -100);
   };
@@ -111,17 +119,17 @@ export default function Discover() {
               count: v => count('city', v), onPick: v => set({ city: v }),
             },
             {
-              id: 'budget', label: t('filters.budget'),
-              values: ['all', ...BUDGETS.filter(v => v === filters.budget || (count('budget', v) > 0 && count('budget', v) < count('budget', 'all')))],
-              active: filters.budget,
-              text: v => (v === 'all' ? t('filters.anyBudget') : budgetLabel(v)),
-              count: v => count('budget', v), onPick: v => set({ budget: v }),
+              id: 'budget', type: 'range', label: t('filters.budget'),
+              value: filters.budget, max: BUDGET_MAX, isActive: budgetOn, total: visible.length,
+              // one bar entry per photographer, not per photo
+              prices: [...new Map(priced.map(w => [w.creator.slug, fromPrice(w.creator)])).values()].filter(n => n != null),
+              onChange: v => set({ budget: v }), onPick: () => set({ budget: ANY_BUDGET }),
             },
           ]}
           chips={[
             filters.cat !== 'all' && { key: 'cat', label: t(`cat.${filters.cat}`), onRemove: () => set({ cat: 'all' }) },
             filters.city !== 'all' && { key: 'city', label: t(`city.${filters.city}`), onRemove: () => set({ city: 'all' }) },
-            filters.budget !== 'all' && { key: 'budget', label: budgetLabel(filters.budget), onRemove: () => set({ budget: 'all' }) },
+            budgetOn && { key: 'budget', label: budgetLabel(filters.budget), onRemove: () => set({ budget: ANY_BUDGET }) },
             filters.q.trim() && { key: 'q', label: `„${filters.q.trim()}“`, onRemove: () => set({ q: '' }) },
           ].filter(Boolean)}
           onClear={() => set(NO_FILTERS)}

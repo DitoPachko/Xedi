@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
-import { cn } from '../lib/util';
+import { cn, money } from '../lib/util';
 
 const spring = { type: 'spring', stiffness: 420, damping: 36 };
 const soft = { duration: 0.45, ease: [0.16, 1, 0.3, 1] };
@@ -21,8 +21,9 @@ export default function FilterBar({ groups, total, chips, onClear }) {
   const strip = useRef(null);
   const primary = groups.find(g => g.primary);
   // A group with nothing to choose (only "all") is left out of the panel.
-  const rest = groups.filter(g => !g.primary && (g.active !== 'all' || g.values.some(v => v !== 'all' && g.count(v) > 0)));
-  const activeRest = rest.filter(g => g.active !== 'all').length;
+  const isOn = g => (g.type === 'range' ? g.isActive : g.active !== 'all');
+  const rest = groups.filter(g => !g.primary && (g.type === 'range' || isOn(g) || g.values.some(v => v !== 'all' && g.count(v) > 0)));
+  const activeRest = rest.filter(isOn).length;
 
   // Surface + shadow only once the bar is floating over photos.
   useEffect(() => {
@@ -135,9 +136,10 @@ export default function FilterBar({ groups, total, chips, onClear }) {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ ...soft, delay: 0.06 + gi * 0.05 }}
-                    className="grid gap-3"
+                    className="grid min-w-0 gap-3"
                   >
                     <legend className="meta mb-3">{g.label}</legend>
+                    {g.type === 'range' ? <RangeField g={g} /> : (
                     <LayoutGroup id={`f-${g.id}`}>
                       <div className="flex flex-wrap gap-1.5">
                         {g.values.filter(v => v === 'all' || v === g.active || g.count(v) > 0).map(v => (
@@ -147,6 +149,7 @@ export default function FilterBar({ groups, total, chips, onClear }) {
                         ))}
                       </div>
                     </LayoutGroup>
+                    )}
                   </motion.fieldset>
                 ))}
               </div>
@@ -271,5 +274,134 @@ function CountLabel({ n }) {
       <Count n={n} />
       {after}
     </>
+  );
+}
+
+/* ---------- Budget range ---------- */
+
+// The slider runs on a curved scale so the busy low end (₾100–2 000) gets most of the track,
+// while the top still reaches ₾10 000+.
+const STEPS = 1000;
+const curve = (pos, max) => {
+  const v = max * (pos / STEPS) ** 2;
+  return v < 2000 ? Math.round(v / 50) * 50 : Math.round(v / 100) * 100;
+};
+const uncurve = (v, max) => Math.round(Math.sqrt(Math.min(v, max) / max) * STEPS);
+
+function RangeField({ g }) {
+  const { t, lang } = useI18n();
+  const [lo, hi] = g.value;
+  const pLo = uncurve(lo, g.max);
+  const pHi = uncurve(hi, g.max);
+  const fmt = v => money(v, lang);
+  const top = hi >= g.max;
+
+  // Histogram of starting prices on the same curved scale.
+  const BARS = 36;
+  const bars = new Array(BARS).fill(0);
+  g.prices.forEach(v => { bars[Math.min(BARS - 1, Math.floor((uncurve(v, g.max) / STEPS) * BARS))] += 1; });
+  const peak = Math.max(1, ...bars);
+
+  const setLo = pos => g.onChange([Math.min(curve(pos, g.max), hi), hi]);
+  const setHi = pos => g.onChange([lo, Math.max(curve(pos, g.max), lo)]);
+
+  // Arrow keys move in round amounts (₾50 under ₾2 000, ₾250 above) instead of curve steps.
+  const nudge = which => e => {
+    const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
+    const edge = { Home: 0, End: g.max }[e.key];
+    if (dir == null && edge == null) return;
+    e.preventDefault();
+    const cur = which === 'lo' ? lo : hi;
+    const step = v => (v < 2000 || (v === 2000 && dir < 0) ? 50 : 250);
+    let v = edge ?? cur;
+    if (edge == null) for (let i = 0; i < Math.abs(dir); i++) v += Math.sign(dir) * step(v);
+    v = Math.max(0, Math.min(g.max, v));
+    g.onChange(which === 'lo' ? [Math.min(v, hi), hi] : [lo, Math.max(v, lo)]);
+  };
+
+  return (
+    <div className="grid gap-4">
+      <p className="-mt-1 flex items-baseline justify-between text-[15px]">
+        <span>
+          {fmt(lo)} – {fmt(hi)}{top && '+'} <span className="text-muted">₾</span>
+        </span>
+        <span className="meta">{t('filters.matches', { n: g.total })}</span>
+      </p>
+
+      <div className="relative h-16 select-none">
+        {/* histogram */}
+        <div aria-hidden className="absolute inset-x-[9px] bottom-[14px] flex h-11 items-end gap-[2px]">
+          {bars.map((n, i) => {
+            const mid = ((i + 0.5) / BARS) * STEPS;
+            const inside = mid >= pLo && mid <= pHi;
+            return (
+              <motion.span
+                key={i}
+                className={cn('flex-1 rounded-t-[2px] transition-colors duration-300', inside ? 'bg-ink/70' : 'bg-line')}
+                initial={false}
+                animate={{ height: n ? `${18 + (n / peak) * 82}%` : '6%' }}
+                transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+              />
+            );
+          })}
+        </div>
+        {/* track */}
+        <div aria-hidden className="absolute inset-x-[9px] bottom-[11px] h-[3px] rounded-full bg-line">
+          <span className="absolute inset-y-0 rounded-full bg-ink" style={{ left: `${(pLo / STEPS) * 100}%`, right: `${100 - (pHi / STEPS) * 100}%` }} />
+        </div>
+        <input
+          type="range" min={0} max={STEPS} value={pLo}
+          onChange={e => setLo(+e.target.value)}
+          onKeyDown={nudge('lo')}
+          aria-label={t('filters.min')}
+          aria-valuetext={`${fmt(lo)} ₾`}
+          className="range-thumb absolute inset-x-0 bottom-0 h-6 w-full"
+          style={{ zIndex: pLo > STEPS - 40 ? 3 : 2 }}
+        />
+        <input
+          type="range" min={0} max={STEPS} value={pHi}
+          onChange={e => setHi(+e.target.value)}
+          onKeyDown={nudge('hi')}
+          aria-label={t('filters.max')}
+          aria-valuetext={top ? `${fmt(hi)}+ ₾` : `${fmt(hi)} ₾`}
+          className="range-thumb absolute inset-x-0 bottom-0 h-6 w-full"
+        />
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+        <AmountInput label={t('filters.min')} value={lo} onCommit={v => g.onChange([Math.min(v, hi), hi])} max={g.max} />
+        <span aria-hidden className="h-px w-3 bg-line-2" />
+        <AmountInput label={t('filters.max')} value={hi} onCommit={v => g.onChange([lo, Math.max(v, lo)])} max={g.max} plus={top} />
+      </div>
+    </div>
+  );
+}
+
+/** A ₾ amount field that applies on Enter or when it loses focus. */
+function AmountInput({ label, value, onCommit, max, plus }) {
+  const { lang } = useI18n();
+  const [draft, setDraft] = useState(null);
+  const shown = draft ?? `${money(value, lang)}${plus ? '+' : ''}`;
+  const commit = () => {
+    if (draft == null) return;
+    const n = parseInt(draft.replace(/\D/g, ''), 10);
+    setDraft(null);
+    if (!Number.isNaN(n)) onCommit(Math.max(0, Math.min(max, n)));
+  };
+  return (
+    <label className="flex h-12 items-center gap-2 rounded-2xl border border-line bg-surface-2/60 px-4 transition-colors focus-within:border-ink">
+      <span className="meta shrink-0">{label}</span>
+      <input
+        inputMode="numeric"
+        value={shown}
+        onFocus={e => { setDraft(String(value)); requestAnimationFrame(() => e.target.select()); }}
+        onChange={e => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={e => { if (e.key === 'Enter') { commit(); e.currentTarget.blur(); } }}
+        size={1}
+        className="w-full min-w-0 flex-1 bg-transparent text-right font-mono text-[15px] tabular-nums text-ink outline-none"
+      />
+      <span className="text-[13px] text-muted">₾</span>
+    </label>
   );
 }

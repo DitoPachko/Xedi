@@ -55,7 +55,7 @@ export default function Hero() {
           as="h1"
           text={t('hero.title')}
           delay={0.15}
-          className="max-w-[13em] text-[clamp(2.4rem,0.9rem+5.6vw,6.25rem)] font-medium leading-[1] tracking-[-0.045em] [text-wrap:balance]"
+          className="max-w-[13em] text-[clamp(2.1rem,0.8rem+4.5vw,5rem)] font-medium leading-[1] tracking-[-0.045em] [text-wrap:balance]"
         />
 
         <div className="mt-10 grid gap-8 md:mt-14 md:grid-cols-[minmax(0,34rem)_1fr] md:items-end">

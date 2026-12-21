@@ -194,3 +194,22 @@ h2:not(.meta):not(.sr-only),
   font-weight: 700;
   letter-spacing: 0.01em;
 }
+
+/* Two-handle budget slider: native range inputs stacked on one track; only the thumbs take input. */
+.range-thumb { appearance: none; -webkit-appearance: none; background: transparent; pointer-events: none; margin: 0; }
+.range-thumb:focus { outline: none; }
+.range-thumb::-webkit-slider-runnable-track { background: transparent; height: 24px; }
+.range-thumb::-moz-range-track { background: transparent; height: 24px; }
+.range-thumb::-webkit-slider-thumb {
+  -webkit-appearance: none; pointer-events: auto; cursor: grab;
+  width: 22px; height: 22px; margin-top: 1px; border-radius: 999px;
+  background: var(--color-canvas); border: 2px solid var(--color-ink);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.16); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s;
+}
+.range-thumb::-moz-range-thumb {
+  pointer-events: auto; cursor: grab; width: 18px; height: 18px; border-radius: 999px;
+  background: var(--color-canvas); border: 2px solid var(--color-ink); box-shadow: 0 2px 8px rgb(0 0 0 / 0.16);
+}
+.range-thumb:active::-webkit-slider-thumb { cursor: grabbing; transform: scale(1.15); }
+.range-thumb:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(from var(--color-accent) r g b / 0.3); }
+.range-thumb:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px rgb(from var(--color-accent) r g b / 0.3); }
