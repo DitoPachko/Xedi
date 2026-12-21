@@ -472,6 +472,9 @@ export const DICT = {
     'pricing.studio.step3': "Pro ყველას ერთდროულად ჩაერთვება",
     'pricing.studio.each': "≈ {n} ₾ თითოეულზე",
     'pricing.mailBodyStudio': "გამარჯობა! მინდა Studio ({period}).\nჩემი პროფილი: {who}\nგუნდის წევრების ელფოსტები:\n1.\n2.\n",
+    'auth.or': "ან",
+    'auth.google': "Google-ით გაგრძელება",
+    'err.googleDemo': "Google-ით შესვლა მუშაობს საიტის რეალურ ვერსიაზე. აქ გამოიყენე ელფოსტა და პაროლი.",
 
   },
 
@@ -942,6 +945,9 @@ export const DICT = {
     'pricing.studio.step3': "Pro switches on for all of you at once",
     'pricing.studio.each': "≈ {n} ₾ per photographer",
     'pricing.mailBodyStudio': "Hi! I’d like Studio ({period}).\nMy profile: {who}\nMy teammates’ emails:\n1.\n2.\n",
+    'auth.or': "or",
+    'auth.google': "Continue with Google",
+    'err.googleDemo': "Google sign-in works on the live site. Here, use email and password.",
 
   },
 };

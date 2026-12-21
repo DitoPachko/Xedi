@@ -207,6 +207,9 @@ export const local = {
     return { user: currentUser(), needsConfirm: false };
   },
 
+  // Google needs the real (Supabase) backend.
+  async signInWithGoogle() { await wait(); throw new AuthError('googleDemo'); },
+
   async signIn({ email, password }) {
     await ready; await wait();
     const u = db.users.find(x => x.email === email.trim().toLowerCase());

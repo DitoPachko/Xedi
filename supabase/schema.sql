@@ -133,7 +133,8 @@ grant execute on function public.intro_offers_left() to anon, authenticated;
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
-  n text := left(coalesce(new.raw_user_meta_data ->> 'name', ''), 80);
+  -- 'name' from our sign-up form; Google sends 'name' / 'full_name'.
+  n text := left(coalesce(new.raw_user_meta_data ->> 'name', new.raw_user_meta_data ->> 'full_name', ''), 80);
   r text := coalesce(new.raw_user_meta_data ->> 'role', 'portrait');
   rc text := left(btrim(regexp_replace(coalesce(new.raw_user_meta_data ->> 'role_custom', ''), '\s+', ' ', 'g')), 40);
 begin

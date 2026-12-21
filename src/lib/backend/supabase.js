@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { missing, slugify } from './shape';
 import { limitsOf } from '../plans';
+
+const PENDING_ROLE = 'khedi:pending-role';
 import { processAvatar, processFile } from './media';
 
 /**
@@ -39,7 +41,11 @@ const dbCode = error => {
 const fail = (error, code) => { throw new BackendError(code ?? dbCode(error) ?? 'network', error); };
 
 export function createSupabaseBackend(url, key) {
-  const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const sb = createClient(url, key, {
+    // PKCE: after Google or an email link, Supabase sends people back with ?code=… and keeps
+    // our #studio route intact (the default flow would put the token in the hash).
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+  });
   const listeners = new Set();
   const emit = () => listeners.forEach(fn => fn());
   const publicUrl = path => (path ? sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null);
@@ -71,6 +77,17 @@ export function createSupabaseBackend(url, key) {
   }
 
   /** Slugs are unique; on a clash try name-2, name-3… */
+  // A genre picked before "Continue with Google" on the sign-up tab. Applied once, only to a profile
+  // made in the last hour, so an old account signing in with Google keeps its genre.
+  async function applyPendingRole(p) {
+    let pending = null;
+    try { pending = JSON.parse(localStorage.getItem(PENDING_ROLE) || 'null'); localStorage.removeItem(PENDING_ROLE); } catch { /* ignore */ }
+    if (!pending || Date.now() - pending.at > 3600e3 || Date.now() - new Date(p.created_at).getTime() > 3600e3) return;
+    const patch = { role: pending.role, role_custom: (pending.role_custom || '').slice(0, 40) };
+    const { error } = await sb.from('profiles').update(patch).eq('id', p.id);
+    if (!error) Object.assign(p, patch);
+  }
+
   async function saveSlug(id, base) {
     const root = slugify(base) || 'creator';
     for (let i = 1; i < 30; i++) {
@@ -112,6 +129,16 @@ export function createSupabaseBackend(url, key) {
       return { id: data.user.id, email: data.user.email };
     },
 
+    /** Google sign-in. On sign-up the chosen genre waits in localStorage until the profile exists. */
+    async signInWithGoogle({ role, roleCustom } = {}) {
+      try {
+        if (role) localStorage.setItem(PENDING_ROLE, JSON.stringify({ role, role_custom: role === 'other' ? roleCustom : '', at: Date.now() }));
+        else localStorage.removeItem(PENDING_ROLE);
+      } catch { /* private mode */ }
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + '#studio' } });
+      if (error) fail(error, authCode(error));
+    },
+
     async signOut() { await sb.auth.signOut(); },
 
     async resetPassword(email) {
@@ -124,6 +151,7 @@ export function createSupabaseBackend(url, key) {
       if (!u) return null;
       const { data, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
       if (error) fail(error);
+      if (data) await applyPendingRole(data);
       if (data && data.slug?.startsWith('u-') && (data.name_en || data.name_ka)) return withUrls(await saveSlug(u.id, data.name_en || data.name_ka));
       return data && withUrls(data);
     },
