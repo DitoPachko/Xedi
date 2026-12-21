@@ -3,7 +3,7 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { translate, useI18n } from '../lib/i18n';
 import { CATEGORIES, CITIES } from '../data/catalog';
 import { useCatalog } from '../data/store';
-import { cn } from '../lib/util';
+import { cn, money } from '../lib/util';
 import { SectionHead } from '../components/Reveal';
 import { useLightbox } from '../components/Lightbox';
 import WorkCard from '../components/WorkCard';
@@ -22,23 +22,39 @@ const haystack = works => new Map(
   }),
 );
 
-function matches(w, { cat, city, q }, index) {
+// Budget caps in ₾. A photographer fits a budget if their cheapest offer does.
+// Caps that wouldn't narrow the current results are hidden, so the row stays short.
+const BUDGETS = [300, 500, 1000, 2000, 3000];
+
+/** The lowest price a photographer offers: their starting rate or any priced package. */
+const fromPrice = c => {
+  const prices = [c.rate, ...(c.packages ?? []).map(p => p.price)].filter(n => n > 0);
+  return prices.length ? Math.min(...prices) : null;
+};
+
+function matches(w, { cat, city, budget, q }, index) {
   if (cat !== 'all' && !w.categories.includes(cat)) return false;
   if (city !== 'all' && w.city !== city) return false;
+  if (budget !== 'all') {
+    const from = fromPrice(w.creator);
+    if (from == null || from > budget) return false;
+  }
   const tokens = normalize(q).split(/\s+/).filter(Boolean);
   return tokens.every(tok => index.get(w.id).includes(tok));
 }
 
+const NO_FILTERS = { cat: 'all', city: 'all', budget: 'all', q: '' };
+
 export default function Discover() {
-  const { t, L } = useI18n();
+  const { t, lang } = useI18n();
   const open = useLightbox();
-  const [filters, setFilters] = useState({ cat: 'all', city: 'all', q: '' });
+  const [filters, setFilters] = useState(NO_FILTERS);
   const { works: WORKS } = useCatalog();
   const index = useMemo(() => haystack(WORKS), [WORKS]);
   const visible = useMemo(() => WORKS.filter(w => matches(w, filters, index)), [WORKS, index, filters]);
   const set = patch => setFilters(f => ({ ...f, ...patch }));
   const count = (key, value) => WORKS.filter(w => matches(w, { ...filters, [key]: value }, index)).length;
-  const filtered = filters.cat !== 'all' || filters.city !== 'all' || filters.q;
+  const filtered = filters.cat !== 'all' || filters.city !== 'all' || filters.budget !== 'all' || filters.q;
 
   // Phones get the feed in pages, so the home page doesn't run 20,000px long.
   const page = () => (typeof window !== 'undefined' && window.innerWidth < 768 ? 12 : 24);
@@ -89,12 +105,22 @@ export default function Discover() {
             count={v => count('city', v)}
             onPick={v => set({ city: v })}
           />
+          <PillRow
+            id="budget"
+            small
+            label={t('filters.budget')}
+            values={['all', ...BUDGETS.filter(v => v === filters.budget || count('budget', v) < count('budget', 'all'))]}
+            active={filters.budget}
+            text={v => (v === 'all' ? t('filters.anyBudget') : t('filters.upTo', { n: money(v, lang) }))}
+            count={v => count('budget', v)}
+            onPick={v => set({ budget: v })}
+          />
         </div>
 
         <div className="flex h-14 items-center justify-between">
           <p className="meta" aria-live="polite">{t('feed.count', { n: visible.length })}</p>
           {filtered && (
-            <button type="button" onClick={() => setFilters({ cat: 'all', city: 'all', q: '' })} className="text-[13px] text-muted underline decoration-line-2 underline-offset-4 transition-colors hover:text-accent">
+            <button type="button" onClick={() => setFilters(NO_FILTERS)} className="text-[13px] text-muted underline decoration-line-2 underline-offset-4 transition-colors hover:text-accent">
               {t('feed.reset')}
             </button>
           )}

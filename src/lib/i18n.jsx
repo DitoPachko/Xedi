@@ -360,6 +360,9 @@ export const DICT = {
     'studio.g.ph': "მაგ. Sony α7 IV და Leica Q3. ობიექტივები: 35mm f/1.4, 85mm f/1.4. დრონი DJI Mavic 3 Pro, Godox-ის განათება.",
     'feed.shown': "{n} / {total}",
     'feed.more': "კიდევ {n} ნამუშევარი",
+    'filters.budget': "ბიუჯეტი",
+    'filters.anyBudget': "ნებისმიერი",
+    'filters.upTo': "{n} ₾-მდე",
 
   },
 
@@ -718,6 +721,9 @@ export const DICT = {
     'studio.g.ph': "e.g. Sony α7 IV and Leica Q3. Lenses: 35mm f/1.4, 85mm f/1.4. A DJI Mavic 3 Pro drone, Godox lighting.",
     'feed.shown': "{n} of {total}",
     'feed.more': "{n} more works",
+    'filters.budget': "Budget",
+    'filters.anyBudget': "Any",
+    'filters.upTo': "Up to ₾{n}",
 
   },
 };
