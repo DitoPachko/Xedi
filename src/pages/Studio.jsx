@@ -20,7 +20,7 @@ const TABS = ['overview', 'profile', 'portfolio', 'packages'];
 /** #studio — where a creator builds their page and sends it for review. */
 export default function Studio() {
   const { t } = useI18n();
-  const { backend, user, profile, setProfile, loading } = useAuth();
+  const { backend, user, profile, setProfile, refresh, profileReady, loading } = useAuth();
   const { navigate } = useRouter();
   const { reload } = useCatalog();
   const [tab, setTab] = useState('overview');
@@ -34,6 +34,19 @@ export default function Studio() {
 
   useEffect(() => { if (profile?.is_admin) navigate('#admin'); }, [profile, navigate]);
 
+  // Signed in but no profile row (e.g. the database was set up after this account was made).
+  if (user && profileReady && !profile) {
+    return (
+      <div className="container-x grid min-h-[80svh] content-center justify-items-start gap-5 pt-32">
+        <p className="max-w-[24ch] text-[clamp(1.6rem,1.2rem+1.6vw,2.6rem)] font-medium leading-[1.1] tracking-[-0.03em]">{t('studio.noProfile')}</p>
+        <p className="max-w-[56ch] text-[15px] leading-relaxed text-muted">{t('studio.noProfileSub')}</p>
+        <div className="flex flex-wrap gap-2">
+          <SpecularButton onClick={() => refresh()}>{t('studio.retry')}</SpecularButton>
+          <SpecularButton variant="ghost" onClick={() => backend.signOut()}>{t('studio.logout')}</SpecularButton>
+        </div>
+      </div>
+    );
+  }
   if (loading || (user && (!profile || !works))) {
     return <div className="grid min-h-[100svh] place-items-center"><Spinner className="size-6 text-muted" /></div>;
   }

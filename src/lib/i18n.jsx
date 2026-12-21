@@ -476,6 +476,9 @@ export const DICT = {
     'auth.google': "Google-ით გაგრძელება",
     'err.googleDemo': "Google-ით შესვლა მუშაობს საიტის რეალურ ვერსიაზე. აქ გამოიყენე ელფოსტა და პაროლი.",
     'auth.roleShort': "ჟანრი",
+    'studio.noProfile': "პროფილი ვერ მოიძებნა.",
+    'studio.noProfileSub': "ანგარიში შექმნილია, მაგრამ პროფილი ჯერ არ არსებობს. სცადე თავიდან რამდენიმე წამში. თუ არ გამოვიდა, მოგვწერე.",
+    'studio.retry': "თავიდან ცდა",
 
   },
 
@@ -950,6 +953,9 @@ export const DICT = {
     'auth.google': "Continue with Google",
     'err.googleDemo': "Google sign-in works on the live site. Here, use email and password.",
     'auth.roleShort': "Genre",
+    'studio.noProfile': "We couldn’t find your profile.",
+    'studio.noProfileSub': "Your account exists, but its profile hasn’t been created yet. Try again in a few seconds. If that doesn’t help, write to us.",
+    'studio.retry': "Try again",
 
   },
 };

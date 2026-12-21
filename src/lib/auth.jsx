@@ -24,20 +24,24 @@ export function AuthProvider({ children }) {
     return () => { alive = false; off(); };
   }, []);
 
+  // profileReady: the profile has been asked for at least once, so a null profile
+  // means "there is none" rather than "still loading".
+  const [profileReady, setProfileReady] = useState(false);
   const refresh = useCallback(async () => {
-    if (!backend || !user) { setProfile(null); return null; }
+    if (!backend || !user) { setProfile(null); setProfileReady(!!backend && user === null); return null; }
     try {
       const p = await backend.getProfile();
       setProfile(p);
       return p;
     } catch { setProfile(null); return null; }
+    finally { setProfileReady(true); }
   }, [backend, user]);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { setProfileReady(false); refresh(); }, [refresh]);
   useEffect(() => backend?.subscribe(refresh), [backend, refresh]);
 
   return (
-    <AuthContext.Provider value={{ backend, user, profile, setProfile, refresh, loading: user === undefined }}>
+    <AuthContext.Provider value={{ backend, user, profile, setProfile, refresh, profileReady, loading: user === undefined }}>
       {children}
     </AuthContext.Provider>
   );

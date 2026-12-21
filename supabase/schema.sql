@@ -158,6 +158,20 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Accounts made before this trigger existed (e.g. a Google sign-in before the
+-- schema was run) have no profile. Give each of them one; safe to re-run.
+insert into public.profiles (id, slug, name_ka, name_en, contact_email)
+select
+  u.id,
+  'u-' || left(replace(u.id::text, '-', ''), 10),
+  case when n ~ '[ა-ჰ]' then n else '' end,
+  case when n ~ '[ა-ჰ]' then '' else n end,
+  coalesce(u.email, '')
+from auth.users u
+cross join lateral (select left(coalesce(u.raw_user_meta_data ->> 'name', u.raw_user_meta_data ->> 'full_name', ''), 80) as n) m
+where not exists (select 1 from public.profiles p where p.id = u.id)
+on conflict (id) do nothing;
+
 -- Creators edit their own profile, but can't approve themselves, make
 -- themselves admin or touch the counters. Only one status change is theirs:
 -- draft / rejected → pending (submit for review).
