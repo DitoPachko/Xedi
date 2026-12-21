@@ -24,11 +24,11 @@ export function Field({ label, hint, error, children, className, htmlFor }) {
   );
 }
 
-export function Input({ label, hint, error, className, inputClassName, ...rest }) {
+export function Input({ label, hint, error, className, inputClassName, compact, ...rest }) {
   const id = useId();
   return (
     <Field label={label} hint={hint} error={error} className={className} htmlFor={id}>
-      <input id={id} aria-invalid={!!error || undefined} className={cn(control, 'h-12', error && 'border-accent', inputClassName)} {...rest} />
+      <input id={id} aria-invalid={!!error || undefined} className={cn(control, compact ? 'h-11' : 'h-12', error && 'border-accent', inputClassName)} {...rest} />
     </Field>
   );
 }
@@ -42,12 +42,12 @@ export function TextArea({ label, hint, error, className, rows = 4, ...rest }) {
   );
 }
 
-export function Select({ label, hint, options, className, ...rest }) {
+export function Select({ label, hint, options, className, compact, ...rest }) {
   const id = useId();
   return (
     <Field label={label} hint={hint} className={className} htmlFor={id}>
       <span className="relative block">
-        <select id={id} className={cn(control, 'h-12 appearance-none pr-10')} {...rest}>
+        <select id={id} className={cn(control, compact ? 'h-11' : 'h-12', 'appearance-none pr-10')} {...rest}>
           {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
         </select>
         <svg viewBox="0 0 12 12" className="pointer-events-none absolute right-4 top-1/2 size-3 -translate-y-1/2 text-muted" aria-hidden>

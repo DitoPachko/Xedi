@@ -37,16 +37,16 @@ export default function AuthPage({ mode: initial }) {
   };
 
   return (
-    <div className="container-x grid min-h-[100svh] gap-10 pb-20 pt-28 lg:grid-cols-[1.05fr_1fr] lg:items-start lg:gap-16 lg:pt-32">
+    <div className="container-x grid min-h-[100svh] gap-10 pb-16 pt-24 lg:grid-cols-[1.05fr_1fr] lg:items-start lg:gap-16 lg:pt-[88px]">
       <Showcase mode={mode} />
 
       {/* Top-aligned, not centred: the form grows when you switch to sign-up and nothing above it may move. */}
-      <div className="flex flex-col lg:pt-2">
+      <div className="flex flex-col">
         <div className="mx-auto w-full max-w-[460px]">
           <AnimatePresence mode="wait" initial={false}>
             {confirmFor ? (
               <Panel key="confirm">
-                <h1 className="text-[clamp(1.9rem,1.4rem+1.6vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.035em]">{t('auth.confirmTitle')}</h1>
+                <h1 className="text-[clamp(1.6rem,1.2rem+1.1vw,2.1rem)] font-medium leading-[1.08] tracking-[-0.03em]">{t('auth.confirmTitle')}</h1>
                 <p className="mt-4 text-[15px] leading-relaxed text-muted">{t('auth.confirmSub', { email: confirmFor })}</p>
                 <SpecularButton className="mt-8" variant="ghost" onClick={() => { setConfirmFor(null); switchMode('login'); }}>{t('auth.tabLogin')}</SpecularButton>
               </Panel>
@@ -61,7 +61,7 @@ export default function AuthPage({ mode: initial }) {
                   options={[['login', t('auth.tabLogin')], ['signup', t('auth.tabSignup')]]}
                 />
                 {/* Both headings share one grid cell, so the block keeps the taller one's height and only cross-fades. */}
-                <div className="mt-8 grid">
+                <div className="mt-6 grid">
                   {['login', 'signup'].map(m => (
                     <motion.div
                       key={m}
@@ -72,11 +72,11 @@ export default function AuthPage({ mode: initial }) {
                       className={cn('[grid-area:1/1]', m !== mode && 'pointer-events-none')}
                     >
                       {m === mode ? (
-                        <h1 className="text-[clamp(1.9rem,1.4rem+1.6vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.035em]">{t(m === 'login' ? 'auth.loginTitle' : 'auth.signupTitle')}</h1>
+                        <h1 className="text-[clamp(1.6rem,1.2rem+1.1vw,2.1rem)] font-medium leading-[1.08] tracking-[-0.03em]">{t(m === 'login' ? 'auth.loginTitle' : 'auth.signupTitle')}</h1>
                       ) : (
-                        <p className="text-[clamp(1.9rem,1.4rem+1.6vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.035em]">{t(m === 'login' ? 'auth.loginTitle' : 'auth.signupTitle')}</p>
+                        <p className="text-[clamp(1.6rem,1.2rem+1.1vw,2.1rem)] font-medium leading-[1.08] tracking-[-0.03em]">{t(m === 'login' ? 'auth.loginTitle' : 'auth.signupTitle')}</p>
                       )}
-                      <p className="mt-3 text-[15px] leading-relaxed text-muted">{t(m === 'login' ? 'auth.loginSub' : 'auth.signupSub')}</p>
+                      <p className="mt-2 text-[14px] leading-relaxed text-muted [@media(max-height:760px)]:hidden">{t(m === 'login' ? 'auth.loginSub' : 'auth.signupSub')}</p>
                     </motion.div>
                   ))}
                 </div>
@@ -163,7 +163,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="mt-8 grid gap-5">
+    <form onSubmit={submit} noValidate className="mt-6 grid gap-4">
       <AnimatePresence initial={false}>
         {signup && (
           <motion.div
@@ -172,44 +172,47 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.35, ease }}
-            className="-m-1 grid gap-5 overflow-hidden p-1"
+            className="-m-1 grid gap-4 overflow-hidden p-1"
           >
-            <Input label={t('auth.name')} placeholder={t('auth.namePh')} autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} />
-            <Select label={t('auth.role')} value={form.role} onChange={e => { setForm(f => ({ ...f, role: e.target.value })); setErrors(x => ({ ...x, roleCustom: null })); }} options={ROLES.map(r => [r, t(r === 'other' ? 'auth.roleOther' : `role.${r}`)])} />
+            {/* Name and genre side by side, so the Google button stays on screen without scrolling. */}
+            <div className="grid gap-4 sm:grid-cols-2">
+            <Input compact label={t('auth.name')} placeholder={t('auth.namePh')} autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} />
+            <Select compact label={t('auth.roleShort')} value={form.role} onChange={e => { setForm(f => ({ ...f, role: e.target.value })); setErrors(x => ({ ...x, roleCustom: null })); }} options={ROLES.map(r => [r, t(r === 'other' ? 'auth.roleOther' : `cat.${r}`)])} />
+            </div>
             <AnimatePresence initial={false}>
               {form.role === 'other' && (
                 <motion.div key="role-custom" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3, ease }} className="-m-1 overflow-hidden p-1">
-                  <Input label={t('auth.roleCustom')} hint={t('auth.roleCustomHint')} placeholder={t('auth.roleCustomPh')} maxLength={ROLE_CUSTOM_MAX} autoFocus value={form.roleCustom} onChange={set('roleCustom')} error={errors.roleCustom} />
+                  <Input compact label={t('auth.roleCustom')} hint={t('auth.roleCustomHint')} placeholder={t('auth.roleCustomPh')} maxLength={ROLE_CUSTOM_MAX} autoFocus value={form.roleCustom} onChange={set('roleCustom')} error={errors.roleCustom} />
                 </motion.div>
               )}
             </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>
-      <Input label={t('auth.email')} type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" value={form.email} onChange={set('email')} error={errors.email} />
+      <Input compact label={t('auth.email')} type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" value={form.email} onChange={set('email')} error={errors.email} />
       <div className="relative">
         <Input
+          compact
           label={t('auth.password')}
           type={reveal ? 'text' : 'password'}
           autoComplete={signup ? 'new-password' : 'current-password'}
           value={form.password}
           onChange={set('password')}
           error={errors.password}
-          hint={signup ? t('auth.passwordHint') : null}
+          placeholder={signup ? t('auth.passwordHint') : undefined}
           inputClassName="pr-20"
         />
-        <button type="button" onClick={() => setReveal(r => !r)} className="absolute right-3 top-[38px] rounded-full px-2.5 py-1 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">
+        <button type="button" onClick={() => setReveal(r => !r)} className="absolute right-3 top-[36px] rounded-full px-2.5 py-1 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">
           {t(reveal ? 'auth.hide' : 'auth.show')}
         </button>
+        {!signup && (
+          <button type="button" onClick={onForgot} className="absolute right-0 top-0 text-[12.5px] text-muted underline-offset-4 hover:text-ink hover:underline">{t('auth.forgot')}</button>
+        )}
       </div>
-
-      {!signup && (
-        <button type="button" onClick={onForgot} className="-mt-2 w-fit text-[13px] text-muted underline-offset-4 hover:text-ink hover:underline">{t('auth.forgot')}</button>
-      )}
 
       <AnimatePresence>{error && <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><Notice tone="error">{error}</Notice></motion.div>}</AnimatePresence>
 
-      <SpecularButton type="submit" size="lg" dot={signup} disabled={busy || !backend} className="mt-1 w-full">
+      <SpecularButton type="submit" dot={signup} disabled={busy || !backend} className="mt-1 h-12 w-full">
         {busy ? <Spinner /> : t(signup ? 'auth.submitSignup' : 'auth.submitLogin')}
       </SpecularButton>
 
@@ -273,7 +276,7 @@ function ResetForm({ backend, onBack }) {
   return (
     <form onSubmit={submit} noValidate>
       <button type="button" onClick={onBack} className="text-[13px] text-muted hover:text-ink">← {t('auth.back')}</button>
-      <h1 className="mt-6 text-[clamp(1.9rem,1.4rem+1.6vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.035em]">{t('auth.resetTitle')}</h1>
+      <h1 className="mt-6 text-[clamp(1.6rem,1.2rem+1.1vw,2.1rem)] font-medium leading-[1.08] tracking-[-0.03em]">{t('auth.resetTitle')}</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-muted">{t('auth.resetSub')}</p>
       {state === 'sent' ? (
         <Notice className="mt-8">
@@ -282,7 +285,7 @@ function ResetForm({ backend, onBack }) {
         </Notice>
       ) : (
         <div className="mt-8 grid gap-5">
-          <Input label={t('auth.email')} type="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setError(null); }} error={error} />
+          <Input compact label={t('auth.email')} type="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setError(null); }} error={error} />
           <SpecularButton type="submit" size="lg" disabled={state === 'busy'} className="w-full">{state === 'busy' ? <Spinner /> : t('auth.resetSend')}</SpecularButton>
         </div>
       )}
@@ -306,7 +309,7 @@ function Showcase({ mode }) {
   const shot = mode === 'signup' ? { id: 'w25', tone: '#ceccd1' } : { id: 'w01', tone: '#505346' };
   const perks = ['auth.perk1', 'auth.perk2', 'auth.perk3'];
   return (
-    <div className="relative hidden h-[min(780px,calc(100svh-10rem))] min-h-[520px] overflow-hidden rounded-[22px] border border-line shadow-lift lg:sticky lg:top-28 lg:block">
+    <div className="relative hidden h-[min(760px,calc(100svh-8rem))] min-h-[480px] overflow-hidden rounded-[22px] border border-line shadow-lift lg:sticky lg:top-[88px] lg:block">
       <AnimatePresence initial={false}>
         <motion.img
           key={shot.id}
