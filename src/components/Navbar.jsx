@@ -11,7 +11,6 @@ import { useShortlist } from '../lib/shortlist';
 import { Heart } from './ShortlistButton';
 
 const LINKS = [
-  ['#stories', 'nav.stories'],
   ['#work', 'nav.work'],
   ['#creators', 'nav.creators'],
 ];
@@ -41,8 +40,12 @@ export default function Navbar({ onSearch, onSection }) {
 
   const go = (href, e) => {
     e?.preventDefault();
+    if (!menuOpen) return onSection(href);
+    // Smooth scroll is paused while the menu is open; resume it first, or the
+    // scroll to the section is ignored.
     setMenuOpen(false);
-    onSection(href);
+    lenis?.start();
+    requestAnimationFrame(() => onSection(href));
   };
 
   return (
@@ -220,9 +223,10 @@ function MenuButton({ open, label, onClick }) {
   );
 }
 
-/** Mobile menu: links pop in as tactile pills with springy stagger. */
+/** Mobile menu: a numbered editorial index that slides up line by line. */
 function BubbleMenu({ open, onNavigate, onClose }) {
   const { t } = useI18n();
+  const { slugs } = useShortlist();
 
   useEffect(() => {
     if (!open) return;
@@ -232,43 +236,69 @@ function BubbleMenu({ open, onNavigate, onClose }) {
   }, [open, onClose]);
 
   const { user, profile } = useAuth();
-  const items = [...LINKS, user ? [profile?.is_admin ? '#admin' : '#studio', profile?.is_admin ? 'nav.admin' : 'nav.studio'] : ['#signup', 'nav.join']];
+  const items = [
+    ...LINKS,
+    ['#shortlist', 'nav.shortlist', slugs.length || null],
+    user ? [profile?.is_admin ? '#admin' : '#studio', profile?.is_admin ? 'nav.admin' : 'nav.studio'] : ['#signup', 'nav.join'],
+  ];
   const accent = href => href === '#signup' || href === '#studio' || href === '#admin';
+  const small = [['#about', 'footer.about'], ['#terms', 'footer.terms'], ['#privacy', 'footer.privacy']];
+  const line = i => ({
+    hidden: { y: '110%' },
+    show: { y: 0, transition: { duration: 0.7, delay: 0.08 + i * 0.06, ease: [0.16, 1, 0.3, 1] } },
+    exit: { y: '-110%', transition: { duration: 0.3, delay: i * 0.025, ease: [0.65, 0, 0.35, 1] } },
+  });
 
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-40 flex flex-col justify-between bg-canvas px-5 pb-8 pt-28 md:hidden"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { delay: 0.15 } }}
+          className="fixed inset-0 z-40 flex flex-col bg-canvas px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-24 md:hidden"
+          initial={{ clipPath: 'inset(0 0 100% 0)' }}
+          animate={{ clipPath: 'inset(0 0 0% 0)', transition: { duration: 0.55, ease: [0.76, 0, 0.24, 1] } }}
+          exit={{ clipPath: 'inset(0 0 100% 0)', transition: { duration: 0.45, delay: 0.12, ease: [0.76, 0, 0.24, 1] } }}
           data-lenis-prevent
         >
-          <ul className="flex flex-col items-start gap-3">
-            {items.map(([href, key], i) => (
-              <motion.li
-                key={href}
-                initial={{ scale: 0.4, opacity: 0, rotate: i % 2 ? 4 : -4 }}
-                animate={{ scale: 1, opacity: 1, rotate: 0, transition: { type: 'spring', stiffness: 300, damping: 18, delay: 0.05 + i * 0.06 } }}
-                exit={{ scale: 0.6, opacity: 0, transition: { duration: 0.15, delay: (items.length - i) * 0.03 } }}
-                style={{ originX: 0 }}
-              >
-                <a
-                  href={href}
-                  onClick={e => onNavigate(href, e)}
-                  className={cn(
-                    'inline-flex items-center gap-3 rounded-full px-7 py-4 text-[28px] font-medium tracking-[-0.02em] shadow-card',
-                    accent(href) ? 'bg-ink text-canvas' : 'border border-line bg-surface',
-                  )}
-                >
-                  {accent(href) && <span className="rec-dot" aria-hidden />}
-                  {t(key)}
-                </a>
-              </motion.li>
-            ))}
-          </ul>
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.3 } }} exit={{ opacity: 0 }} className="flex items-center justify-between">
+          <nav aria-label={t('nav.menu')} className="flex-1 overflow-y-auto">
+            <ul className="border-t border-line">
+              {items.map(([href, key, badge], i) => (
+                <li key={href} className="overflow-hidden border-b border-line">
+                  <motion.a
+                    href={href}
+                    onClick={e => onNavigate(href, e)}
+                    variants={line(i)}
+                    initial="hidden"
+                    animate="show"
+                    exit="exit"
+                    className="group flex items-center gap-4 py-4 active:opacity-60"
+                  >
+                    <span className="meta w-6 shrink-0">{String(i + 1).padStart(2, '0')}</span>
+                    <span className={cn('flex-1 text-[clamp(1.9rem,8.5vw,2.6rem)] font-medium leading-[1.1] tracking-[-0.035em]', accent(href) && 'text-accent')}>
+                      {t(key)}
+                    </span>
+                    {badge && <span className="grid h-7 min-w-7 place-items-center rounded-full bg-accent px-2 font-mono text-[12px] text-white">{badge}</span>}
+                    <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-muted transition-transform group-active:translate-x-1" aria-hidden><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>
+                  </motion.a>
+                </li>
+              ))}
+            </ul>
+            <motion.ul
+              className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-muted"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { delay: 0.45 } }}
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            >
+              {small.map(([href, key]) => (
+                <li key={href}><a href={href} onClick={e => onNavigate(href, e)} className="py-1 transition-colors active:text-ink">{t(key)}</a></li>
+              ))}
+            </motion.ul>
+          </nav>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0, transition: { delay: 0.4, duration: 0.5, ease: [0.16, 1, 0.3, 1] } }}
+            exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            className="flex items-center justify-between gap-3 border-t border-line pt-5"
+          >
             <LangToggle className="menu" />
             {!user && <SpecularButton variant="ghost" onClick={e => onNavigate('#login', e)}>{t('nav.login')}</SpecularButton>}
           </motion.div>

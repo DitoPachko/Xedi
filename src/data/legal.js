@@ -17,11 +17,11 @@ export const LEGAL = {
         p: {
           ka: [
             'საქართველოში კარგი ფოტოგრაფის პოვნა ჯერ კიდევ Instagram-ის უსასრულო გადაფურცვლას და ნაცნობების რეკომენდაციებს ნიშნავს. ფასები დამალულია, პორტფოლიოები — მიმოფანტული.',
-            `${BRAND.ka} ამას ერთ ადგილას აგროვებს: თითოეულ ფოტოგრაფს აქვს საკუთარი გვერდი ნამუშევრებით, ფოტოისტორიებით, ფასებით და პირდაპირი კონტაქტით.`,
+            `${BRAND.ka} ამას ერთ ადგილას აგროვებს: თითოეულ ფოტოგრაფს აქვს საკუთარი გვერდი ნამუშევრებით, ფასებით და პირდაპირი კონტაქტით.`,
           ],
           en: [
             'Finding a good photographer in Georgia still means endless Instagram scrolling and asking friends. Prices are hidden and portfolios are scattered.',
-            `${BRAND.en} brings it into one place: every photographer has their own page with work, photo stories, rates and direct contact.`,
+            `${BRAND.en} brings it into one place: every photographer has their own page with work, rates and direct contact.`,
           ],
         },
       },

@@ -1,21 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useRouter, profileHref } from '../lib/router';
 import { useCatalog } from '../data/store';
-import { MIN_WORKS, missing } from '../lib/backend/shape';
+import { MIN_WORKS, completeness, missing } from '../lib/backend/shape';
 import { cn, initials } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
-import { CheckIcon } from '../components/Icons';
 import { Card, Notice, Spinner, useErrorText } from '../components/studio/ui';
 import ProfileForm from '../components/studio/ProfileForm';
 import Portfolio from '../components/studio/Portfolio';
 import PackagesForm from '../components/studio/PackagesForm';
-import StoriesEditor from '../components/studio/StoriesEditor';
 
 const ease = [0.16, 1, 0.3, 1];
-const TABS = ['overview', 'profile', 'portfolio', 'stories', 'packages'];
+const TABS = ['overview', 'profile', 'portfolio', 'packages'];
 
 /** #studio — where a creator builds their page and sends it for review. */
 export default function Studio() {
@@ -100,7 +98,6 @@ export default function Studio() {
             {tab === 'overview' && <Overview backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={setTab} />}
             {tab === 'profile' && <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />}
             {tab === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
-            {tab === 'stories' && <StoriesEditor backend={backend} works={works} onChanged={reload} />}
             {tab === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
           </motion.div>
         </AnimatePresence>
@@ -113,14 +110,6 @@ function StatusDot({ status }) {
   const color = { draft: 'bg-muted/60', pending: 'bg-[#d9a441]', approved: 'bg-available', rejected: 'bg-accent' }[status];
   return <span className={cn('inline-block size-2 rounded-full', color)} aria-hidden />;
 }
-
-const CHECKS = [
-  ['name', 'studio.check.name', 'profile'],
-  ['bio', 'studio.check.bio', 'profile'],
-  ['avatar', 'studio.check.avatar', 'profile'],
-  ['contact', 'studio.check.contact', 'profile'],
-  ['works', 'studio.check.works', 'portfolio'],
-];
 
 function Overview({ backend, profile, works, todo, onSaved, go }) {
   const { t } = useI18n();
@@ -162,26 +151,7 @@ function Overview({ backend, profile, works, todo, onSaved, go }) {
         </div>
       </Card>
 
-      <Card>
-        <h2 className="meta">{t('studio.check.title')}</h2>
-        <ul className="mt-4 divide-y divide-line">
-          {CHECKS.map(([key, label, tab], i) => {
-            const done = !todo.includes(key);
-            return (
-              <motion.li key={key} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i, duration: 0.4, ease }} className="flex items-center gap-3 py-3">
-                <span className={cn('grid size-6 shrink-0 place-items-center rounded-full border transition-colors', done ? 'border-transparent bg-ink text-canvas' : 'border-line-2 text-transparent')}>
-                  <CheckIcon className="size-3" />
-                </span>
-                <span className={cn('flex-1 text-[14px]', done && 'text-muted line-through decoration-line-2')}>
-                  {t(label, { n: MIN_WORKS })}
-                  {key === 'works' && <span className="ml-2 font-mono text-[11px] text-muted">{works.filter(w => !w.hidden).length}/{MIN_WORKS}</span>}
-                </span>
-                {!done && <button type="button" onClick={() => go(tab)} className="rounded-full px-3 py-1 text-[12.5px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">{t('studio.check.go')} →</button>}
-              </motion.li>
-            );
-          })}
-        </ul>
-      </Card>
+      <Completeness profile={profile} works={works} go={go} />
 
       <Card className="lg:col-span-2">
         <dl className="grid grid-cols-3 gap-4">
@@ -195,5 +165,71 @@ function Overview({ backend, profile, works, todo, onSaved, go }) {
         <p className="mt-5 border-t border-line pt-4 text-[12.5px] text-muted">{t('studio.stat.note')}</p>
       </Card>
     </div>
+  );
+}
+
+/** Profile strength: an animated ring with the percentage and what's left. */
+function Completeness({ profile, works, go }) {
+  const { t } = useI18n();
+  const { percent, items } = completeness(profile, works);
+  const left = items.filter(i => !i.done).sort((a, b) => Number(b.required) - Number(a.required) || b.weight - a.weight);
+  const value = useMotionValue(0);
+  const shown = useTransform(value, v => Math.round(v));
+  const dash = useTransform(value, v => `${(v / 100) * 289} 289`);
+  const [label, setLabel] = useState(0);
+  useEffect(() => shown.on('change', setLabel), [shown]);
+  useEffect(() => { const c = animate(value, percent, { duration: 1.4, ease }); return () => c.stop(); }, [percent, value]);
+  const tone = percent >= 100 ? 'text-available' : percent >= 60 ? 'text-ink' : 'text-accent';
+
+  return (
+    <Card className="relative overflow-hidden">
+      <div className="flex items-center gap-5">
+        <div className="relative size-[112px] shrink-0">
+          <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden>
+            <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="6" className="text-surface-2" />
+            <motion.circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" className={cn('transition-colors duration-700', tone)} style={{ strokeDasharray: dash }} />
+          </svg>
+          <span className="absolute inset-0 grid place-items-center">
+            <span className="font-mono text-[26px] font-medium leading-none tracking-[-0.04em]">{label}<span className="text-[13px] text-muted">%</span></span>
+          </span>
+        </div>
+        <div className="min-w-0">
+          <h2 className="meta">{t('studio.pct.title')}</h2>
+          <p className="mt-2 text-[17px] font-medium leading-snug tracking-[-0.01em]">
+            {percent >= 100 ? t('studio.pct.done') : percent >= 60 ? t('studio.pct.good') : t('studio.pct.start')}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-6 flex h-1.5 gap-1" aria-hidden>
+        {items.map((i, k) => (
+          <span key={i.key} className="relative flex-1 overflow-hidden rounded-full bg-surface-2" style={{ flexGrow: i.weight }}>
+            <motion.span className="absolute inset-y-0 left-0 rounded-full bg-ink" initial={{ width: 0 }} animate={{ width: `${i.progress * 100}%` }} transition={{ duration: 0.9, delay: 0.25 + k * 0.05, ease }} />
+          </span>
+        ))}
+      </div>
+
+      {left.length > 0 && (
+        <>
+          <p className="meta mt-6">{t('studio.pct.next')}</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {left.map((i, k) => (
+              <motion.li key={i.key} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + 0.04 * k, duration: 0.4, ease }}>
+                <button type="button" onClick={() => go(i.tab)}
+                  className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] transition-colors hover:border-ink">
+                  {i.required && <span className="size-1.5 rounded-full bg-accent" aria-label={t('studio.pct.required')} />}
+                  {t(`studio.pct.${i.key}`, { n: MIN_WORKS })}
+                  {i.key === 'works' && <span className="font-mono text-[11px] text-muted">{works.filter(w => !w.hidden).length}/{MIN_WORKS}</span>}
+                  <span className="font-mono text-[11px] text-muted transition-colors group-hover:text-accent">+{Math.round(i.weight * (1 - i.progress))}%</span>
+                </button>
+              </motion.li>
+            ))}
+          </ul>
+          {left.some(i => i.required) && (
+            <p className="mt-4 flex items-center gap-2 text-[12.5px] text-muted"><span className="size-1.5 rounded-full bg-accent" aria-hidden />{t('studio.pct.required')}</p>
+          )}
+        </>
+      )}
+    </Card>
   );
 }

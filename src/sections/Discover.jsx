@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { translate, useI18n } from '../lib/i18n';
 import { CATEGORIES, CITIES } from '../data/catalog';
@@ -39,6 +39,13 @@ export default function Discover() {
   const set = patch => setFilters(f => ({ ...f, ...patch }));
   const count = (key, value) => WORKS.filter(w => matches(w, { ...filters, [key]: value }, index)).length;
   const filtered = filters.cat !== 'all' || filters.city !== 'all' || filters.q;
+
+  // Phones get the feed in pages, so the home page doesn't run 20,000px long.
+  const page = () => (typeof window !== 'undefined' && window.innerWidth < 768 ? 12 : 24);
+  const [limit, setLimit] = useState(page);
+  useEffect(() => { setLimit(page()); }, [filters]);
+  const shown = visible.slice(0, limit);
+  const more = visible.length - shown.length;
 
   return (
     <section id="work" className="relative py-24 md:py-36">
@@ -96,12 +103,30 @@ export default function Discover() {
         <LayoutGroup id="feed">
           <motion.div layout className="columns-2 gap-3 sm:gap-5 lg:columns-3 xl:columns-4">
             <AnimatePresence mode="popLayout" initial={false}>
-              {visible.map((w, i) => (
+              {shown.map((w, i) => (
                 <WorkCard key={w.id} work={w} onOpen={() => open(visible, i, { shared: true })} />
               ))}
             </AnimatePresence>
           </motion.div>
         </LayoutGroup>
+
+        {more > 0 && (
+          <div className="relative mt-2 flex flex-col items-center gap-4">
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 h-40 bg-gradient-to-b from-transparent to-canvas" />
+            <div className="relative h-px w-40 overflow-hidden rounded-full bg-line">
+              <motion.span className="absolute inset-y-0 left-0 bg-ink" animate={{ width: `${(shown.length / visible.length) * 100}%` }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} />
+            </div>
+            <p className="meta">{t('feed.shown', { n: shown.length, total: visible.length })}</p>
+            <button
+              type="button"
+              onClick={() => setLimit(l => l + page())}
+              className="group inline-flex h-12 items-center gap-2.5 rounded-full border border-line bg-surface px-6 text-[14px] font-medium shadow-card transition-[border-color,transform] hover:border-ink active:scale-[0.97]"
+            >
+              {t('feed.more', { n: Math.min(more, page()) })}
+              <svg viewBox="0 0 12 12" className="size-3 transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+            </button>
+          </div>
+        )}
 
         {!visible.length && (
           <div className="grid justify-items-start gap-4 border-t border-line py-16 text-muted">

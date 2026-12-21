@@ -38,11 +38,10 @@ export function createSupabaseBackend(url, key) {
   const withUrls = p => ({ ...p, avatar_url: publicUrl(p.avatar_path) });
   const workWithUrls = w => ({ ...w, thumb_url: publicUrl(w.thumb_path), full_url: publicUrl(w.full_path) });
   const bundle = row => {
-    const { works = [], stories = [], ...profile } = row;
+    const { works = [], ...profile } = row;
     return {
       profile: withUrls(profile),
       works: [...works].sort((a, b) => a.position - b.position).map(workWithUrls),
-      stories: [...stories].sort((a, b) => a.position - b.position),
     };
   };
 
@@ -222,40 +221,9 @@ export function createSupabaseBackend(url, key) {
       emit();
     },
 
-    async listMyStories() {
-      const u = await requireUser();
-      const { data, error } = await sb.from('stories').select('*').eq('creator_id', u.id).order('position');
-      if (error) fail(error);
-      return data;
-    },
-
-    async saveStory(input) {
-      const u = await requireUser();
-      if (!(input.title_ka || input.title_en)) throw new BackendError('storyTitle');
-      if ((input.work_ids ?? []).length < 3) throw new BackendError('storyWorks');
-      const row = {
-        title_ka: input.title_ka ?? '', title_en: input.title_en ?? '',
-        text_ka: input.text_ka ?? '', text_en: input.text_en ?? '',
-        work_ids: input.work_ids.slice(0, 20),
-      };
-      const q = input.id
-        ? sb.from('stories').update(row).eq('id', input.id)
-        : sb.from('stories').insert({ ...row, creator_id: u.id, position: (await this.listMyStories()).length });
-      const { data, error } = await q.select().single();
-      if (error) fail(error, error.code === '23514' ? 'storyWorks' : undefined);
-      emit();
-      return data;
-    },
-
-    async deleteStory(id) {
-      const { error } = await sb.from('stories').delete().eq('id', id);
-      if (error) fail(error);
-      emit();
-    },
-
     async listPublished() {
       const { data, error } = await sb.from('profiles')
-        .select('*, works(*), stories(*)')
+        .select('*, works(*)')
         .eq('status', 'approved')
         .order('reviewed_at', { ascending: false });
       if (error) fail(error);
@@ -265,7 +233,7 @@ export function createSupabaseBackend(url, key) {
     async getOwnBundle() {
       const u = await user();
       if (!u) return null;
-      const { data, error } = await sb.from('profiles').select('*, works(*), stories(*)').eq('id', u.id).maybeSingle();
+      const { data, error } = await sb.from('profiles').select('*, works(*)').eq('id', u.id).maybeSingle();
       if (error) fail(error);
       return data && bundle(data);
     },
@@ -276,7 +244,7 @@ export function createSupabaseBackend(url, key) {
 
     async listForReview() {
       const { data, error } = await sb.from('profiles')
-        .select('*, works(*), stories(*)')
+        .select('*, works(*)')
         .eq('is_admin', false)
         .order('submitted_at', { ascending: false, nullsFirst: false });
       if (error) fail(error);

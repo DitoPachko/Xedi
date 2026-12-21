@@ -1,4 +1,4 @@
-import { CATEGORIES, PHOTO_PACKAGES, gearFor } from '../../data/catalog';
+import { CATEGORIES } from '../../data/catalog';
 
 /**
  * One place that knows how database rows become the objects the public
@@ -9,7 +9,8 @@ import { CATEGORIES, PHOTO_PACKAGES, gearFor } from '../../data/catalog';
 /** A photographer's main genre. */
 export const ROLES = CATEGORIES;
 export const LANGS = ['ka', 'en', 'ru', 'tr', 'fr'];
-export const GEAR_TYPES = ['camera', 'lenses', 'film', 'light', 'drone', 'sound', 'support'];
+export const MAX_PACKAGES = 4;
+export const GEAR_MAX = 2000;
 export const MIN_WORKS = 4;
 export const THIS_YEAR = new Date().getFullYear();
 
@@ -31,9 +32,11 @@ export const romanize = s => [...(s || '')].map(ch => TRANSLIT[ch] ?? ch).join('
 /** A bilingual field where a missing side falls back to the other. */
 export const bi = (ka, en) => ({ ka: ka || en || '', en: en || ka || '' });
 
-export const defaultPackages = (role, rate = 800) => PHOTO_PACKAGES(rate);
+const empty = () => ({ ka: '', en: '' });
+/** A new, empty price package. */
+export const blankPackage = (id = `pkg-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`) =>
+  ({ id, name: empty(), time: empty(), delivery: empty(), items: [], price: 0, featured: false });
 
-export const defaultGear = role => gearFor(role).map(([type]) => [type, []]);
 
 export function newProfile({ id, email, name = '', role = 'portrait' }) {
   const ka = /[\u10D0-\u10FF]/.test(name) ? name : '';
@@ -58,8 +61,8 @@ export function newProfile({ id, email, name = '', role = 'portrait' }) {
     contact_email: email ?? '',
     avatar_path: null,
     cover_work_id: null,
-    packages: defaultPackages(role, 800),
-    gear: defaultGear(role),
+    packages: [],
+    gear: '',
     status: 'draft',
     review_note: null,
     submitted_at: null,
@@ -80,6 +83,29 @@ export function missing(profile, works) {
   return m;
 }
 
+/**
+ * How complete a profile is, 0–100. Each item has a weight; the four review
+ * requirements from missing() are marked `required`. Works count partially.
+ */
+export function completeness(profile, works) {
+  const visible = works.filter(w => !w.hidden).length;
+  const pkgs = Array.isArray(profile.packages) ? profile.packages : [];
+  const items = [
+    { key: 'name', weight: 10, tab: 'profile', required: true, progress: profile.name_ka || profile.name_en ? 1 : 0 },
+    { key: 'avatar', weight: 10, tab: 'profile', required: true, progress: profile.avatar_path ? 1 : 0 },
+    { key: 'bio', weight: 15, tab: 'profile', required: true, progress: profile.bio_ka || profile.bio_en ? 1 : 0 },
+    { key: 'contact', weight: 10, tab: 'profile', required: true, progress: profile.phone || profile.instagram ? 1 : 0 },
+    { key: 'works', weight: 20, tab: 'portfolio', required: true, progress: Math.min(1, visible / MIN_WORKS) },
+    { key: 'city', weight: 5, tab: 'profile', progress: profile.city ? 1 : 0 },
+    { key: 'moreWorks', weight: 5, tab: 'portfolio', progress: visible >= 8 ? 1 : 0 },
+    { key: 'english', weight: 10, tab: 'profile', progress: ((profile.name_en ? 1 : 0) + (profile.bio_en ? 1 : 0)) / 2 },
+    { key: 'package', weight: 10, tab: 'packages', progress: pkgs.some(k => k.price > 0) ? 1 : 0 },
+    { key: 'gear', weight: 5, tab: 'packages', progress: typeof profile.gear === 'string' && profile.gear.trim() ? 1 : 0 },
+  ];
+  const percent = Math.round(items.reduce((sum, i) => sum + i.weight * i.progress, 0));
+  return { percent, items: items.map(i => ({ ...i, done: i.progress >= 1 })) };
+}
+
 const PHONE = /^\+?[\d\s()-]{9,20}$/;
 export const validPhone = p => !p || PHONE.test(p);
 export const normalizePhone = p => {
@@ -91,7 +117,7 @@ export const normalizePhone = p => {
 export const cleanInstagram = s => (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '');
 
 /** Database rows → the object the public site renders. */
-export function toCreator(p, works, stories = []) {
+export function toCreator(p, works) {
   const name = bi(p.name_ka, p.name_en);
   const creator = {
     id: p.id,
@@ -108,7 +134,7 @@ export function toCreator(p, works, stories = []) {
     contacts: { phone: p.phone, instagram: p.instagram, email: p.contact_email },
     languages: p.languages?.length ? p.languages : ['ka'],
     packages: (p.packages ?? []).filter(k => k.price > 0),
-    gear: (p.gear ?? []).filter(([, items]) => items?.length),
+    gear: typeof p.gear === 'string' ? p.gear.trim() : '',
     response: p.response_hours,
     avatar: p.avatar_url ?? null,
   };
@@ -128,11 +154,6 @@ export function toCreator(p, works, stories = []) {
     video: null,
     exif: w.exif ?? null,
   }));
-  const byId = new Map(creator.works.map(w => [w.id, w]));
-  creator.stories = stories.map(s => {
-    const ws = (s.work_ids ?? []).map(id => byId.get(id)).filter(Boolean);
-    return { id: s.id, creator, title: bi(s.title_ka, s.title_en), text: bi(s.text_ka, s.text_en), works: ws, cover: ws[0] };
-  }).filter(s => s.works.length >= 3);
   creator.cover = creator.works.find(w => w.id === p.cover_work_id)
     ?? creator.works.find(w => w.kind === 'photo' && w.w >= w.h)
     ?? creator.works[0]

@@ -1,27 +1,29 @@
 import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
-import { GEAR_TYPES, defaultGear, defaultPackages } from '../../lib/backend/shape';
+import { GEAR_MAX, MAX_PACKAGES, blankPackage } from '../../lib/backend/shape';
 import { cn } from '../../lib/util';
 import { Card, CardTitle, Input, SaveBar, Segmented, TextArea, useDraft, useErrorText } from './ui';
 
 const ease = [0.16, 1, 0.3, 1];
 
-/** Up to three price tiers + an equipment list, written in KA and EN. */
+/** Price packages (one to start, up to four) and one free-text equipment note. */
 export default function PackagesForm({ backend, profile, onSaved }) {
   const { t, lang } = useI18n();
   const errorText = useErrorText();
   const [textLang, setTextLang] = useState(lang);
   const source = {
-    packages: profile.packages?.length ? profile.packages : defaultPackages(profile.role, profile.rate),
-    gear: toGearMap(profile.gear?.length ? profile.gear : defaultGear(profile.role)),
+    packages: profile.packages?.length ? profile.packages.map((p, i) => (p.id ? p : { ...p, id: `pkg-${i}` })) : [blankPackage('pkg-0')],
+    gear: typeof profile.gear === 'string' ? profile.gear : '',
   };
   const form = useDraft(source, async d => {
-    const packages = d.packages.map(p => ({ ...p, price: Math.max(0, Math.round(Number(p.price) || 0)), items: p.items.filter(i => i.ka || i.en) }));
-    const gear = GEAR_TYPES.map(type => [type, (d.gear[type] ?? []).map(x => x.trim()).filter(Boolean)]).filter(([, items]) => items.length);
-    await onSaved(await backend.updateProfile({ packages, gear }));
+    const packages = d.packages
+      .map(p => ({ ...p, price: Math.max(0, Math.round(Number(p.price) || 0)), items: p.items.filter(i => i.ka || i.en) }))
+      .filter(p => p.price > 0 || p.name.ka || p.name.en);
+    await onSaved(await backend.updateProfile({ packages, gear: d.gear.trim().slice(0, GEAR_MAX) }));
   });
   const { draft } = form;
+  const many = draft.packages.length > 1;
 
   const setPkg = (i, patch) => form.setDraft(d => ({ ...d, packages: d.packages.map((p, j) => (j === i ? { ...p, ...patch } : p)) }));
   const setText = (i, key, value) => setPkg(i, { [key]: { ...draft.packages[i][key], [textLang]: value } });
@@ -31,7 +33,9 @@ export default function PackagesForm({ backend, profile, onSaved }) {
     const n = Math.max(lines.length, textLang === 'ka' ? 0 : old.length);
     setPkg(i, { items: Array.from({ length: n }, (_, k) => ({ ...(old[k] ?? { ka: '', en: '' }), [textLang]: lines[k] ?? '' })).filter((x, k) => k < lines.length || x.ka || x.en) });
   };
-  const feature = i => form.setDraft(d => ({ ...d, packages: d.packages.map((p, j) => ({ ...p, featured: j === i })) }));
+  const feature = i => form.setDraft(d => ({ ...d, packages: d.packages.map((p, j) => ({ ...p, featured: j === i && !p.featured })) }));
+  const add = () => form.setDraft(d => (d.packages.length >= MAX_PACKAGES ? d : { ...d, packages: [...d.packages, blankPackage()] }));
+  const remove = i => form.setDraft(d => ({ ...d, packages: d.packages.filter((_, j) => j !== i) }));
 
   return (
     <div className="grid gap-5 pb-24">
@@ -43,50 +47,89 @@ export default function PackagesForm({ backend, profile, onSaved }) {
         </div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        {draft.packages.map((p, i) => (
-          <Card key={p.id ?? i} className={cn('grid content-start gap-4 transition-colors', p.featured && 'border-ink/40')}>
-            <div className="flex items-center justify-between gap-3">
-              <span className="meta">{t('studio.p.tier', { n: i + 1 })}</span>
-              <button type="button" onClick={() => feature(i)} aria-pressed={!!p.featured}
-                className={cn('rounded-full px-3 py-1 text-[12px] transition-colors', p.featured ? 'bg-ink text-canvas' : 'border border-line text-muted hover:text-ink')}>
-                {t('studio.p.featured')}
-              </button>
-            </div>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={textLang} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.25, ease }} className="grid gap-4">
-                <Input label={t('studio.p.name')} lang={textLang} value={p.name?.[textLang] ?? ''} onChange={e => setText(i, 'name', e.target.value)} />
-                <div className="grid grid-cols-2 gap-3">
-                  <Input label={t('studio.p.time')} lang={textLang} value={p.time?.[textLang] ?? ''} onChange={e => setText(i, 'time', e.target.value)} />
-                  <Input label={t('studio.p.delivery')} lang={textLang} value={p.delivery?.[textLang] ?? ''} onChange={e => setText(i, 'delivery', e.target.value)} />
-                </div>
-                <TextArea label={t('studio.p.items')} lang={textLang} rows={4} value={p.items.map(x => x[textLang] ?? '').join('\n')} onChange={e => setItems(i, e.target.value)} />
+      <LayoutGroup>
+        <motion.div layout className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <AnimatePresence initial={false} mode="popLayout">
+            {draft.packages.map((p, i) => (
+              <motion.div
+                key={p.id}
+                layout
+                initial={{ opacity: 0, scale: 0.94, y: 16 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94 }}
+                transition={{ duration: 0.45, ease }}
+              >
+                <Card className={cn('grid h-full content-start gap-4 transition-colors', p.featured && many && 'border-ink/40')}>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="meta">{t('studio.p.tier', { n: i + 1 })}</span>
+                    <div className="flex items-center gap-1.5">
+                      {many && (
+                        <button type="button" onClick={() => feature(i)} aria-pressed={!!p.featured}
+                          className={cn('rounded-full px-3 py-1 text-[12px] transition-colors', p.featured ? 'bg-ink text-canvas' : 'border border-line text-muted hover:text-ink')}>
+                          {t('studio.p.featured')}
+                        </button>
+                      )}
+                      {many && (
+                        <button type="button" onClick={() => remove(i)} aria-label={t('studio.p.remove', { n: i + 1 })} title={t('studio.p.remove', { n: i + 1 })}
+                          className="grid size-7 place-items-center rounded-full text-muted transition-colors hover:bg-accent/10 hover:text-accent">
+                          <svg viewBox="0 0 14 14" className="size-3" aria-hidden><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" strokeWidth="1.5" /></svg>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div key={textLang} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.25, ease }} className="grid gap-4">
+                      <Input label={t('studio.p.name')} lang={textLang} placeholder={t('studio.p.namePh')} value={p.name?.[textLang] ?? ''} onChange={e => setText(i, 'name', e.target.value)} maxLength={60} />
+                      <div className="grid grid-cols-2 gap-3">
+                        <Input label={t('studio.p.time')} lang={textLang} placeholder={t('studio.p.timePh')} value={p.time?.[textLang] ?? ''} onChange={e => setText(i, 'time', e.target.value)} maxLength={40} />
+                        <Input label={t('studio.p.delivery')} lang={textLang} placeholder={t('studio.p.deliveryPh')} value={p.delivery?.[textLang] ?? ''} onChange={e => setText(i, 'delivery', e.target.value)} maxLength={40} />
+                      </div>
+                      <TextArea label={t('studio.p.items')} lang={textLang} rows={4} placeholder={t('studio.p.itemsPh')} value={p.items.map(x => x[textLang] ?? '').join('\n')} onChange={e => setItems(i, e.target.value)} />
+                    </motion.div>
+                  </AnimatePresence>
+                  <Input label={t('studio.p.price')} inputMode="numeric" placeholder="0" value={p.price || ''} onChange={e => setPkg(i, { price: e.target.value.replace(/[^\d]/g, '') })} inputClassName="font-mono" />
+                </Card>
               </motion.div>
-            </AnimatePresence>
-            <Input label={t('studio.p.price')} inputMode="numeric" value={p.price} onChange={e => setPkg(i, { price: e.target.value.replace(/[^\d]/g, '') })} inputClassName="font-mono" />
-          </Card>
-        ))}
-      </div>
+            ))}
+            {draft.packages.length < MAX_PACKAGES && (
+              <motion.button
+                key="add"
+                layout
+                type="button"
+                onClick={add}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.35, ease }}
+                className="group grid min-h-[220px] place-items-center rounded-[18px] border border-dashed border-line-2 text-muted transition-colors hover:border-ink hover:text-ink"
+              >
+                <span className="grid justify-items-center gap-3">
+                  <span className="grid size-12 place-items-center rounded-full bg-surface-2 transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:rotate-90 group-hover:scale-110">
+                    <svg viewBox="0 0 16 16" className="size-4" aria-hidden><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+                  </span>
+                  <span className="text-[14px]">{t('studio.p.add')}</span>
+                  <span className="meta">{draft.packages.length} / {MAX_PACKAGES}</span>
+                </span>
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </LayoutGroup>
 
       <Card>
         <CardTitle sub={t('studio.g.intro')}>{t('gear.title')}</CardTitle>
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {GEAR_TYPES.map(type => (
-            <TextArea key={type} label={t(`gear.${type}`)} rows={3}
-              value={(draft.gear[type] ?? []).join('\n')}
-              onChange={e => form.setDraft(d => ({ ...d, gear: { ...d.gear, [type]: e.target.value.split('\n').map(s => s.replace(/^\s+/, '')).filter((s, k, arr) => s || k === arr.length - 1) } }))}
-            />
-          ))}
-        </div>
+        <TextArea
+          label={t('studio.g.label')}
+          rows={5}
+          maxLength={GEAR_MAX}
+          placeholder={t('studio.g.ph')}
+          value={draft.gear}
+          onChange={e => form.setDraft(d => ({ ...d, gear: e.target.value }))}
+        />
+        <p className="meta mt-2 text-right">{draft.gear.length} / {GEAR_MAX}</p>
       </Card>
 
       <SaveBar dirty={form.dirty} saving={form.saving} saved={form.saved} error={form.error ? errorText(form.error) : null} onSave={form.save} onReset={form.reset} />
     </div>
   );
-}
-
-function toGearMap(gear) {
-  const m = Object.fromEntries(GEAR_TYPES.map(type => [type, []]));
-  gear.forEach(([type, items]) => { m[type] = items; });
-  return m;
 }

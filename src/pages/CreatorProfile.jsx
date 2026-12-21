@@ -6,7 +6,7 @@ import { useScrollTo } from '../lib/smooth';
 import { useCatalog } from '../data/store';
 import ProfileHero, { Availability } from '../components/profile/ProfileHero';
 import ContactCard from '../components/profile/ContactCard';
-import { PackagesPanel, PhotosPanel, TabBar, TabPanel, StoriesPanel } from '../components/profile/PortfolioTabs';
+import { PackagesPanel, PhotosPanel, TabBar, TabPanel } from '../components/profile/PortfolioTabs';
 import CreatorCard from '../components/CreatorCard';
 import SpecularButton from '../components/motion/SpecularButton';
 import { SectionHead } from '../components/Reveal';
@@ -58,7 +58,6 @@ export default function CreatorProfile({ slug, onHome }) {
 
   const counts = {
     photos: creator.works.filter(w => w.kind === 'photo').length,
-    stories: creator.stories?.length ?? 0,
   };
 
   const book = () => {
@@ -95,7 +94,6 @@ export default function CreatorProfile({ slug, onHome }) {
           <TabBar tab={tab} onChange={setTab} counts={counts} />
           <AnimatePresence mode="wait" initial={false}>
             {tab === 'photos' && <TabPanel id="photos"><PhotosPanel creator={creator} /></TabPanel>}
-            {tab === 'stories' && <TabPanel id="stories"><StoriesPanel creator={creator} /></TabPanel>}
             {tab === 'packages' && <TabPanel id="packages"><PackagesPanel creator={creator} onBook={book} /></TabPanel>}
           </AnimatePresence>
         </div>

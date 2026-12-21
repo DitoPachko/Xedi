@@ -25,7 +25,7 @@ create table if not exists public.profiles (
   avatar_path     text,
   cover_work_id   uuid,
   packages        jsonb not null default '[]',
-  gear            jsonb not null default '[]',
+  gear            text not null default '' check (length(gear) <= 2000),
   status          text not null default 'draft' check (status in ('draft', 'pending', 'approved', 'rejected')),
   review_note     text check (length(review_note) <= 500),
   submitted_at    timestamptz,
@@ -70,20 +70,23 @@ update public.profiles set role = 'portrait' where role not in ('wedding', 'port
 alter table public.profiles alter column role set default 'portrait';
 alter table public.profiles add constraint profiles_role_check check (role in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone'));
 
--- A story: 3–20 of the photographer's own works, in order, with a title and intro.
-create table if not exists public.stories (
-  id          uuid primary key default gen_random_uuid(),
-  creator_id  uuid not null references public.profiles (id) on delete cascade,
-  title_ka    text not null default '' check (length(title_ka) <= 120),
-  title_en    text not null default '' check (length(title_en) <= 120),
-  text_ka     text not null default '' check (length(text_ka) <= 1200),
-  text_en     text not null default '' check (length(text_en) <= 1200),
-  work_ids    uuid[] not null default '{}' check (cardinality(work_ids) <= 20),
-  position    integer not null default 0,
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
-);
-create index if not exists stories_creator_position on public.stories (creator_id, position);
+-- Photo stories were tried and removed: clean up if an earlier run made them.
+drop trigger if exists forget_work on public.works;
+drop function if exists public.forget_work();
+drop table if exists public.stories cascade;
+drop function if exists public.guard_story();
+
+-- Equipment is one free-text field now (it was a list of groups).
+do $$ begin
+  if (select data_type from information_schema.columns
+      where table_schema = 'public' and table_name = 'profiles' and column_name = 'gear') = 'jsonb' then
+    alter table public.profiles alter column gear drop default;
+    alter table public.profiles alter column gear type text
+      using case when jsonb_typeof(gear) = 'string' then gear #>> '{}' else '' end;
+    alter table public.profiles alter column gear set default '';
+    alter table public.profiles add constraint profiles_gear_check check (length(gear) <= 2000);
+  end if;
+end $$;
 create index if not exists profiles_status on public.profiles (status);
 
 -- ───────────────────────────────────────────────────────────── helpers
@@ -188,50 +191,6 @@ begin
 end $$;
 
 -- Drag-to-reorder: positions follow the order of ids; only the caller's works move.
--- Stories: keep only the owner's own works, in order, without repeats; need a
--- title and at least 3 photos. The owner can't hand a story to someone else.
-create or replace function public.guard_story() returns trigger
-language plpgsql security invoker set search_path = public as $$
-begin
-  if current_user not in ('anon', 'authenticated') or public.is_admin() then return new; end if;
-  if tg_op = 'UPDATE' then new.creator_id := old.creator_id; new.created_at := old.created_at; end if;
-  new.work_ids := coalesce((
-    select array_agg(id order by ord) from (
-      select distinct on (u.id) u.id, u.ord
-      from unnest(new.work_ids) with ordinality as u(id, ord)
-      join works w on w.id = u.id and w.creator_id = new.creator_id
-      order by u.id, u.ord
-    ) x
-  ), '{}');
-  if btrim(new.title_ka) = '' and btrim(new.title_en) = '' then
-    raise exception 'story needs a title' using errcode = '23514';
-  end if;
-  if cardinality(new.work_ids) < 3 then
-    raise exception 'story needs 3-20 own works' using errcode = '23514';
-  end if;
-  new.updated_at := now();
-  return new;
-end $$;
-
-drop trigger if exists guard_story on public.stories;
-create trigger guard_story before insert or update on public.stories
-  for each row execute function public.guard_story();
-
--- A deleted work leaves every story it was in. (Runs as the table owner, so the
--- 3-photo minimum above doesn't block deleting a work; a story left with fewer
--- than 3 visible works is simply not shown.)
-create or replace function public.forget_work() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  update stories set work_ids = array_remove(work_ids, old.id)
-  where creator_id = old.creator_id and old.id = any (work_ids);
-  return old;
-end $$;
-
-drop trigger if exists forget_work on public.works;
-create trigger forget_work after delete on public.works
-  for each row execute function public.forget_work();
-
 create or replace function public.reorder_works(ids uuid[]) returns void
 language sql security invoker set search_path = public as $$
   update works w set position = o.ord - 1
@@ -247,7 +206,6 @@ grant execute on function public.reorder_works(uuid[]) to authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.works    enable row level security;
-alter table public.stories  enable row level security;
 
 drop policy if exists "profiles: public reads approved" on public.profiles;
 create policy "profiles: public reads approved" on public.profiles for select
@@ -278,27 +236,6 @@ create policy "works: owner or admin updates" on public.works for update
 
 drop policy if exists "works: owner deletes" on public.works;
 create policy "works: owner deletes" on public.works for delete
-  using (creator_id = auth.uid() or public.is_admin());
-
-drop policy if exists "stories: public reads live" on public.stories;
-create policy "stories: public reads live" on public.stories for select
-  using (
-    creator_id = auth.uid()
-    or public.is_admin()
-    or exists (select 1 from public.profiles p where p.id = creator_id and p.status = 'approved')
-  );
-
-drop policy if exists "stories: owner inserts" on public.stories;
-create policy "stories: owner inserts" on public.stories for insert
-  with check (creator_id = auth.uid());
-
-drop policy if exists "stories: owner or admin updates" on public.stories;
-create policy "stories: owner or admin updates" on public.stories for update
-  using (creator_id = auth.uid() or public.is_admin())
-  with check (creator_id = auth.uid() or public.is_admin());
-
-drop policy if exists "stories: owner or admin deletes" on public.stories;
-create policy "stories: owner or admin deletes" on public.stories for delete
   using (creator_id = auth.uid() or public.is_admin());
 
 -- ───────────────────────────────────────────────────────────── storage

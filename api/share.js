@@ -1,12 +1,12 @@
-// Link previews for shared profiles and stories (Vercel serverless function).
+// Link previews for shared profiles (Vercel serverless function).
 //
-//   /p/<slug>  → a photographer      /s/<story-id> → a photo story
+//   /p/<slug>  → a photographer
 //
 // Chat apps and Facebook don't run JavaScript and never see the part of a URL
 // after "#", so these short links answer with a tiny HTML page that carries the
 // Open Graph tags (photo, name, description) and then sends people on to the
-// app at /#creator-<slug> or /#story-<id>. See vercel.json for the rewrites.
-import { CREATORS, STORIES } from '../src/data/catalog.js';
+// app at /#creator-<slug>. See vercel.json for the rewrites.
+import { CREATORS } from '../src/data/catalog.js';
 
 const BRAND = { ka: 'ხედი', en: 'Khedi' };
 const ROLE = {
@@ -59,38 +59,14 @@ async function profileMeta(slug, origin) {
   };
 }
 
-async function storyMeta(id, origin) {
-  if (/^[0-9a-f-]{36}$/i.test(id)) {
-    const row = await sb(`stories?id=eq.${id}&select=id,title_ka,title_en,text_ka,text_en,work_ids,profiles!inner(name_ka,name_en,status)&profiles.status=eq.approved`);
-    if (row && row.work_ids?.length) {
-      const w = await sb(`works?id=eq.${row.work_ids[0]}&select=full_path`);
-      return {
-        title: `${pick(row.title_ka, row.title_en)} — ${pick(row.profiles.name_ka, row.profiles.name_en)}`,
-        description: clip(pick(row.text_ka, row.text_en), 200),
-        image: fileUrl(w?.full_path),
-        to: `/#story-${row.id}`,
-      };
-    }
-  }
-  const s = STORIES.find(x => x.id === id);
-  if (!s) return null;
-  return {
-    title: `${s.title.ka} — ${s.creator.name.ka}`,
-    description: clip(s.text.ka, 200),
-    image: `${origin}${s.cover.src}`,
-    to: `/#story-${s.id}`,
-  };
-}
-
 export default async function handler(req, res) {
   const host = req.headers['x-forwarded-host'] || req.headers.host;
   const proto = req.headers['x-forwarded-proto'] || 'https';
   const origin = `${proto}://${host}`;
   const q = new URL(req.url, origin).searchParams;
   const slug = (q.get('p') || '').slice(0, 80);
-  const story = (q.get('s') || '').slice(0, 80);
 
-  const meta = (slug && await profileMeta(slug, origin)) || (story && await storyMeta(story, origin)) || {
+  const meta = (slug && await profileMeta(slug, origin)) || {
     title: `${BRAND.ka} — ფოტოგრაფები საქართველოში`,
     description: 'შერჩეული ფოტოგრაფები საქართველოში: ნამუშევრები, ფასები და პირდაპირი კონტაქტი.',
     image: `${origin}/media/w01.jpg`,

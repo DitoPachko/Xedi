@@ -26,6 +26,7 @@ const WorkCard = forwardRef(function WorkCard({ work: w, onOpen, showCreator = t
         type="button"
         layoutId={`media-${w.id}`}
         onClick={onOpen}
+        whileTap={{ scale: 0.975 }}
         aria-label={L(w.title)}
         style={{ aspectRatio: `${w.w} / ${w.h}`, borderRadius: 8 }}
         className="group relative block w-full cursor-zoom-in overflow-hidden bg-surface-2 shadow-card"

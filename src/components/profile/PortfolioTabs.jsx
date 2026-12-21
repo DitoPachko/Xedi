@@ -7,9 +7,8 @@ import WorkCard from '../WorkCard';
 import HoloCard from '../motion/HoloCard';
 import SpecularButton from '../motion/SpecularButton';
 import { CheckIcon } from '../Icons';
-import { StoryTile } from '../../pages/Story';
 
-export const TABS = ['photos', 'stories', 'packages'];
+export const TABS = ['photos', 'packages'];
 
 /** Sticky tab bar; the underline slides between tabs (shared layoutId). */
 export function TabBar({ tab, onChange, counts }) {
@@ -85,30 +84,18 @@ export function PhotosPanel({ creator }) {
   );
 }
 
-export function StoriesPanel({ creator }) {
-  const { t, L } = useI18n();
-  const stories = creator.stories ?? [];
-  if (!stories.length) {
-    return (
-      <div className="flex min-h-[220px] items-center justify-center py-16 text-center">
-        <p className="max-w-[46ch] text-[15px] text-muted">{t('stories.empty', { name: L(creator.name) })}</p>
-      </div>
-    );
-  }
-  return (
-    <div className="grid gap-x-5 gap-y-10 py-8 sm:grid-cols-2 lg:grid-cols-3">
-      {stories.map(s => <StoryTile key={s.id} story={{ ...s, creator }} />)}
-    </div>
-  );
-}
-
 export function PackagesPanel({ creator, onBook }) {
   const { t, L, lang } = useI18n();
   return (
     <div className="grid gap-14">
       <section aria-labelledby="pkg-title" hidden={!creator.packages.length}>
         <h2 id="pkg-title" className="sr-only">{t('pkg.title')}</h2>
-        <div className="grid gap-4 [perspective:1200px] md:grid-cols-3">
+        <div className={cn('grid gap-4 [perspective:1200px]', {
+          1: 'max-w-[440px]',
+          2: 'md:max-w-[900px] md:grid-cols-2',
+          3: 'md:grid-cols-3',
+          4: 'md:grid-cols-2 xl:grid-cols-4',
+        }[Math.min(creator.packages.length, 4)])}>
           {creator.packages.map((p, i) => (
             <motion.div
               key={p.id}
@@ -162,18 +149,11 @@ export function PackagesPanel({ creator, onBook }) {
         <p className="meta mt-4">{t('pkg.note')}</p>
       </section>
 
-      <section aria-labelledby="gear-title" hidden={!creator.gear.length}>
-        <h2 id="gear-title" className="text-[clamp(1.5rem,1.2rem+1vw,2.1rem)] font-medium tracking-[-0.03em]">{t('gear.title')}</h2>
-        <dl className="mt-6 grid border-t border-line md:grid-cols-2 md:gap-x-12">
-          {creator.gear.map(([group, items]) => (
-            <div key={group} className="grid grid-cols-[120px_1fr] gap-4 border-b border-line py-4 md:grid-cols-[140px_1fr]">
-              <dt className="meta pt-0.5">{t(`gear.${group}`)}</dt>
-              <dd className="grid gap-1 text-[14px]">
-                {items.map(item => <span key={item}>{item}</span>)}
-              </dd>
-            </div>
-          ))}
-        </dl>
+      <section aria-labelledby="gear-title" hidden={!creator.gear}>
+        <div className="grid gap-6 border-t border-line pt-8 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-12">
+          <h2 id="gear-title" className="text-[clamp(1.5rem,1.2rem+1vw,2.1rem)] font-medium tracking-[-0.03em]">{t('gear.title')}</h2>
+          <p className="max-w-[62ch] whitespace-pre-line text-[15.5px] leading-[1.8] text-ink/85">{creator.gear}</p>
+        </div>
       </section>
     </div>
   );

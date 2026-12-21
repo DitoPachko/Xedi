@@ -194,12 +194,15 @@ const BASE_GEAR = {
   drone: [['camera', ['Sony α7R V']], ['drone', ['DJI Mavic 3 Pro', 'DJI Air 3S']], ['lenses', ['Sony 16–35mm f/2.8 GM II', 'Sony 70–200mm f/2.8 GM II']], ['support', ['Peak Design Travel Tripod']]],
 };
 export const gearFor = role => BASE_GEAR[role] ?? BASE_GEAR.portrait;
+/** The same equipment as a photographer would write it: one free-text field. */
+const GEAR_WORDS = { camera: 'კამერები', lenses: 'ობიექტივები', film: 'ფირი', light: 'განათება', drone: 'დრონები', support: 'შტატივი' };
+const gearText = role => gearFor(role).map(([type, items]) => `${GEAR_WORDS[type]}: ${items.join(', ')}`).join('\n');
 
 CREATORS.forEach((c, i) => {
   c.contacts = { ...CONTACTS[c.slug], email: `${c.slug.split('-')[0]}@khedi.ge` };
   c.languages = LANGUAGES[c.slug] ?? LANGUAGES.default;
   c.packages = PHOTO_PACKAGES(c.rate);
-  c.gear = gearFor(c.role);
+  c.gear = gearText(c.role);
   c.response = [2, 4, 1, 6, 3, 2, 12, 5, 3, 8][i];          // typical reply time, hours
   c.cover = c.works.find(w => w.kind === 'photo' && w.w >= w.h) ?? c.works[0];
 });
@@ -208,11 +211,11 @@ CREATORS.forEach((c, i) => {
    uploads read these from the photo file itself (lib/backend/exif.js). */
 const pickN = (id, n) => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % n;
 CREATORS.forEach(c => {
-  const cams = c.gear.find(([g]) => g === 'camera')[1];
-  const lenses = c.gear.find(([g]) => g === 'lenses')[1];
+  const cams = gearFor(c.role).find(([g]) => g === 'camera')[1];
+  const lenses = gearFor(c.role).find(([g]) => g === 'lenses')[1];
   c.works.forEach(w => {
     const h = pickN(w.id, 997);
-    const aerial = w.categories.includes('drone') && c.gear.some(([g]) => g === 'drone');
+    const aerial = w.categories.includes('drone') && gearFor(c.role).some(([g]) => g === 'drone');
     const lens = aerial ? 'Hasselblad 24mm' : lenses[h % lenses.length];
     const focal = aerial ? 24 : +(lens.match(/(\d+)(?:–(\d+))?mm/) ?? [, 50])[1];
     w.exif = {
@@ -226,43 +229,3 @@ CREATORS.forEach(c => {
   });
 });
 
-/* ----------------------------------------------------------- photo stories */
-
-const STORY_ROWS = [
-  ['s-betlemi-wedding', 'nino-beridze', ['w01', 'p01', 'p03', 'w23', 'p02'],
-    'ქორწილი ბეთლემის ქუჩაზე', 'A wedding on Betlemi Street',
-    'ნატო და ლუკა ძველ თბილისში დაქორწინდნენ — სამების ტაძრიდან ორბელიანის ეზოს სუფრამდე. მთელი დღე ბუნებრივ შუქზე, ერთი ობიექტივით.',
-    'Nato and Luka married in old Tbilisi, from Sameba Cathedral to a supra in an Orbeliani courtyard. The whole day in natural light, on one lens.'],
-  ['s-caucasus-winter', 'irakli-gogoladze', ['w03', 'p29', 'w14', 'p31', 'w25'],
-    'კავკასიონი, ზამთარი', 'The Caucasus in winter',
-    'სამი კვირა ყაზბეგსა და სვანეთს შორის. დილით დრონით ვფრინავდი, სანამ ქარი ამოვარდებოდა, საღამოს კი ხეობებში ვრჩებოდი.',
-    'Three weeks between Kazbegi and Svaneti. I flew in the mornings before the wind picked up and stayed down in the valleys at dusk.'],
-  ['s-batumi-november', 'ana-lomidze', ['w02', 'p09', 'p10', 'w22', 'p12'],
-    'ბათუმი, ნოემბერი', 'Batumi in November',
-    'როცა ტურისტები მიდიან, ქალაქი ისევ ადგილობრივებს უბრუნდება. წვიმა, ქარი და ცარიელი ბულვარი.',
-    'When the tourists leave, the city goes back to the people who live here. Rain, wind and an empty boulevard.'],
-  ['s-tbilisi-seven', 'saba-nozadze', ['w06', 'p40', 'p37', 'w20', 'p39', 'w28'],
-    'თბილისი, დილის შვიდზე', 'Tbilisi at seven in the morning',
-    'ერთი წელი, ყოველ დილით ერთი საათი, სანამ ქალაქი გაიღვიძებს. ბაზრები, მეტრო და პირველი თოვლი.',
-    'One year, one hour every morning, before the city wakes up. Markets, the metro and the first snow.'],
-  ['s-rtveli', 'mariam-kharazishvili', ['p33', 'w08', 'p34', 'w27', 'p36'],
-    'რთველი კახეთში', 'Harvest in Kakheti',
-    'ოქტომბერი ერთი ოჯახის მარანში: ყურძნის კრეფიდან ქვევრამდე და საღამოს სუფრამდე.',
-    'October in one family’s marani: from picking the grapes to the qvevri to the evening supra.'],
-  ['s-ceramics', 'tamar-japaridze', ['p17', 'w05', 'p18', 'w15', 'w24'],
-    'ქართული ხელნაკეთი — კატალოგი', 'Georgian handmade — a catalogue',
-    'ოთხი პატარა ბრენდი, ერთი სტუდია და ერთი შუქი: კერამიკა, ქსოვილები და ჩურჩხელა ერთ ვიზუალურ ენაზე.',
-    'Four small brands, one studio and one light: ceramics, textiles and churchkhela in a single visual language.'],
-  ['s-imereti-above', 'levan-tsertsvadze', ['p13', 'w09', 'p15', 'w18', 'p16'],
-    'იმერეთი ზემოდან', 'Imereti from above',
-    'ტაძრები, მდინარეები და კანიონები — დასავლეთ საქართველოს რუკა ასი მეტრის სიმაღლიდან.',
-    'Cathedrals, rivers and canyons: a map of western Georgia from a hundred metres up.'],
-];
-
-const workById = new Map(WORKS.map(w => [w.id, w]));
-export const STORIES = STORY_ROWS.map(([id, slug, ids, tka, ten, xka, xen]) => {
-  const creator = bySlug.get(slug);
-  const works = ids.map(i => workById.get(i));
-  return { id, creator, title: { ka: tka, en: ten }, text: { ka: xka, en: xen }, works, cover: works[0] };
-});
-CREATORS.forEach(c => { c.stories = STORIES.filter(s => s.creator === c); });

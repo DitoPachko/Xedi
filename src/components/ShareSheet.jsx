@@ -21,7 +21,7 @@ export function ShareIcon({ className }) {
  * Share sheet: an image card made on the spot (save it or send it with the
  * phone's own share menu), the link, and how that link previews in chats.
  *
- * card: { slug?, storyId?, image, tone?, title, line, kicker, price?, priceLabel?, description? }
+ * card: { slug, image, tone?, title, line, kicker, price?, priceLabel?, description? }
  */
 export default function ShareSheet({ open, onClose, card }) {
   const { t, lang } = useI18n();
@@ -57,7 +57,7 @@ export default function ShareSheet({ open, onClose, card }) {
     return () => { window.removeEventListener('keydown', onKey); document.documentElement.style.overflow = prev; };
   }, [open, onClose]);
 
-  const fileName = `${card?.slug ?? card?.storyId ?? 'khedi'}.jpg`;
+  const fileName = `${card?.slug ?? 'khedi'}.jpg`;
   const file = blob && typeof File !== 'undefined' ? new File([blob], fileName, { type: 'image/jpeg' }) : null;
   const canShareFile = !!(file && navigator.canShare?.({ files: [file] }));
   const canShare = !!navigator.share;

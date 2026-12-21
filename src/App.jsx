@@ -12,7 +12,6 @@ import Footer from './sections/Footer';
 import { AuthProvider } from './lib/auth';
 import { CatalogProvider } from './data/store';
 import { ShortlistProvider } from './lib/shortlist';
-import Story from './pages/Story';
 
 // Account pages load on demand: visitors who only browse never download them.
 const AuthPage = lazy(() => import('./pages/AuthPage'));
@@ -91,14 +90,13 @@ function Shell() {
     else window.scrollTo(0, 0);
   };
 
-  const key = route.name === 'creator' ? `creator-${route.slug}` : route.name === 'story' ? `story-${route.id}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : route.name;
+  const key = route.name === 'creator' ? `creator-${route.slug}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : route.name;
   const page = {
     creator: () => <CreatorProfile slug={route.slug} onHome={goHome} />,
     login: () => <AuthPage mode="login" />,
     signup: () => <AuthPage mode="signup" />,
     studio: () => <Studio />,
     admin: () => <Admin />,
-    story: () => <Story id={route.id} />,
     shortlist: () => <Shortlist />,
     sharedList: () => <Shortlist shared={route.slugs} />,
     about: () => <Legal page="about" />,
