@@ -343,6 +343,15 @@ drop policy if exists "media: owner or admin deletes" on storage.objects;
 create policy "media: owner or admin deletes" on storage.objects for delete to authenticated
   using (bucket_id = 'media' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
 
+-- ───────────────────────────────────────────────────────────── API access
+-- Newer Supabase projects don't give the website's roles access to tables made
+-- in SQL. Row-level security above still decides which rows each person sees.
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.works to anon, authenticated;
+grant update on public.profiles to authenticated;
+grant select, insert, update, delete on public.works to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+
 -- ───────────────────────────────────────────────────────────── first admin
 -- After you sign up with your own email, make that account an admin:
 --   update public.profiles set is_admin = true

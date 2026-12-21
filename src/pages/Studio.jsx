@@ -20,7 +20,7 @@ const TABS = ['overview', 'profile', 'portfolio', 'packages'];
 /** #studio — where a creator builds their page and sends it for review. */
 export default function Studio() {
   const { t } = useI18n();
-  const { backend, user, profile, setProfile, refresh, profileReady, loading } = useAuth();
+  const { backend, user, profile, setProfile, refresh, profileReady, profileError, loading } = useAuth();
   const { navigate } = useRouter();
   const { reload } = useCatalog();
   const [tab, setTab] = useState('overview');
@@ -40,6 +40,7 @@ export default function Studio() {
       <div className="container-x grid min-h-[80svh] content-center justify-items-start gap-5 pt-32">
         <p className="max-w-[24ch] text-[clamp(1.6rem,1.2rem+1.6vw,2.6rem)] font-medium leading-[1.1] tracking-[-0.03em]">{t('studio.noProfile')}</p>
         <p className="max-w-[56ch] text-[15px] leading-relaxed text-muted">{t('studio.noProfileSub')}</p>
+        {profileError && <p className="max-w-[70ch] break-words rounded-xl bg-[color-mix(in_oklab,currentColor_6%,transparent)] px-3 py-2 font-mono text-[12px] text-muted">{profileError}</p>}
         <div className="flex flex-wrap gap-2">
           <SpecularButton onClick={() => refresh()}>{t('studio.retry')}</SpecularButton>
           <SpecularButton variant="ghost" onClick={() => backend.signOut()}>{t('studio.logout')}</SpecularButton>
