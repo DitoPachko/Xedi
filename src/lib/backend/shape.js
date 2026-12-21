@@ -122,6 +122,14 @@ export const normalizePhone = p => {
 };
 export const cleanInstagram = s => (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '');
 
+/** Albums: [{ id, title }] kept on the profile; each photo points at one with album_id. */
+export const ALBUMS_MAX = 30;
+export const ALBUM_TITLE_MAX = 60;
+export const cleanAlbums = a => (Array.isArray(a) ? a : [])
+  .filter(x => x && typeof x.id === 'string' && typeof x.title === 'string' && x.title.trim())
+  .slice(0, ALBUMS_MAX);
+export const newAlbumId = () => `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
 /** Database rows → the object the public site renders. */
 export function toCreator(p, works) {
   const name = bi(p.name_ka, p.name_en);
@@ -146,6 +154,7 @@ export function toCreator(p, works) {
     gear: typeof p.gear === 'string' ? p.gear.trim() : '',
     response: p.response_hours,
     avatar: p.avatar_url ?? null,
+    albums: cleanAlbums(p.albums).map(a => ({ id: a.id, title: { ka: a.title, en: a.title } })),
   };
   creator.works = works.filter(w => !w.hidden).slice(0, limit.works).map((w, i) => ({
     id: w.id,
@@ -162,6 +171,7 @@ export function toCreator(p, works) {
     src: w.full_url,
     video: null,
     exif: w.exif ?? null,
+    albumId: w.album_id ?? null,
   }));
   creator.cover = creator.works.find(w => w.id === p.cover_work_id)
     ?? creator.works.find(w => w.kind === 'photo' && w.w >= w.h)

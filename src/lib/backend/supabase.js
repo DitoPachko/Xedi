@@ -255,6 +255,7 @@ export function createSupabaseBackend(url, key) {
           title_en: meta.title_en ?? '',
           categories: meta.categories ?? [],
           city: meta.city ?? null,
+          album_id: meta.album_id ?? null,
           width: m.width,
           height: m.height,
           tone: m.tone,
@@ -273,8 +274,8 @@ export function createSupabaseBackend(url, key) {
     },
 
     async updateWork(id, patch) {
-      const { title_ka, title_en, categories, city } = patch;
-      const clean = Object.fromEntries(Object.entries({ title_ka, title_en, categories, city }).filter(([, v]) => v !== undefined));
+      const { title_ka, title_en, categories, city, album_id } = patch;
+      const clean = Object.fromEntries(Object.entries({ title_ka, title_en, categories, city, album_id }).filter(([, v]) => v !== undefined));
       const { data, error } = await sb.from('works').update(clean).eq('id', id).select().single();
       if (error) fail(error);
       emit();

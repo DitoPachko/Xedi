@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { cn, money } from '../../lib/util';
@@ -70,17 +70,61 @@ export function TabPanel({ id, children }) {
 
 export function PhotosPanel({ creator }) {
   const open = useLightbox();
-  const photos = creator.works.filter(w => w.kind === 'photo');
+  const [album, setAlbum] = useState('all');
+  const all = creator.works.filter(w => w.kind === 'photo');
+  // Albums that have at least one photo; their cover is the first.
+  const albums = (creator.albums ?? [])
+    .map(a => ({ ...a, photos: all.filter(w => w.albumId === a.id) }))
+    .filter(a => a.photos.length);
+  const current = albums.find(a => a.id === album);
+  const photos = current ? current.photos : all;
+
   return (
-    <LayoutGroup id="profile-photos">
-      <div className="columns-2 gap-3 sm:gap-5 lg:columns-3">
-        <AnimatePresence initial={false}>
-          {photos.map((w, i) => (
-            <WorkCard key={w.id} work={w} showCreator={false} onOpen={() => open(photos, i, { shared: true })} />
-          ))}
-        </AnimatePresence>
-      </div>
-    </LayoutGroup>
+    <>
+      {albums.length > 0 && (
+        <AlbumRow albums={albums} all={all} active={current ? album : 'all'} onPick={setAlbum} />
+      )}
+      <LayoutGroup id="profile-photos">
+        <motion.div key={current ? album : 'all'} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }} className="columns-2 gap-3 sm:gap-5 lg:columns-3">
+          <AnimatePresence initial={false}>
+            {photos.map((w, i) => (
+              <WorkCard key={w.id} work={w} showCreator={false} onOpen={() => open(photos, i, { shared: true })} />
+            ))}
+          </AnimatePresence>
+        </motion.div>
+      </LayoutGroup>
+    </>
+  );
+}
+
+/** Album covers above the photos; the first card shows everything. */
+function AlbumRow({ albums, all, active, onPick }) {
+  const { t, L } = useI18n();
+  const cards = [{ id: 'all', title: null, photos: all }, ...albums];
+  return (
+    <div className="no-scrollbar -mx-[clamp(16px,3.2vw,48px)] mb-8 flex gap-3 overflow-x-auto px-[clamp(16px,3.2vw,48px)] pb-1" role="tablist" aria-label={t('album.title')}>
+      {cards.map(a => {
+        const on = a.id === active;
+        const cover = a.photos[0];
+        return (
+          <button
+            key={a.id}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onPick(a.id)}
+            className="group w-[132px] shrink-0 text-left md:w-[156px]"
+          >
+            <span className={cn('relative block aspect-[4/5] overflow-hidden rounded-[14px] bg-surface-2 ring-offset-2 ring-offset-canvas transition-shadow duration-300', on ? 'ring-2 ring-ink' : 'ring-0')} style={{ backgroundColor: cover?.tone }}>
+              {cover && <img src={cover.thumb} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />}
+              {a.id === 'all' && <span className="absolute inset-0 bg-ink/35" aria-hidden />}
+            </span>
+            <span className="mt-2 block truncate text-[13.5px] font-medium">{a.title ? L(a.title) : t('album.all')}</span>
+            <span className="block font-mono text-[11px] text-muted">{t('album.count', { n: a.photos.length })}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

@@ -130,6 +130,15 @@ revoke all on function public.intro_offers_left() from public;
 grant execute on function public.intro_offers_left() to anon, authenticated;
 
 -- New account → empty creator profile, filled from the sign-up form.
+-- Albums: [{ "id", "title" }] on the profile; each photo may point at one.
+alter table public.profiles add column if not exists albums jsonb not null default '[]';
+alter table public.profiles drop constraint if exists profiles_albums_check;
+alter table public.profiles add constraint profiles_albums_check
+  check (jsonb_typeof(albums) = 'array' and jsonb_array_length(albums) <= 30 and length(albums::text) <= 8000);
+alter table public.works add column if not exists album_id text;
+alter table public.works drop constraint if exists works_album_id_check;
+alter table public.works add constraint works_album_id_check check (length(album_id) <= 40);
+
 -- Usernames: photohub.ge/<username>. Same rules as src/lib/username.js.
 create or replace function public.reserved_slug(s text) returns boolean
 language sql immutable as $$

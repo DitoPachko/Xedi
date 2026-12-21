@@ -143,7 +143,18 @@ export const WORKS = ROWS.map(([id, creator, kind, categories, city, w, h, ka, e
   video: null,
 }));
 
-CREATORS.forEach(c => { c.works = WORKS.filter(w => w.creator === c); });
+CREATORS.forEach(c => { c.works = WORKS.filter(w => w.creator === c); c.albums = []; });
+
+// Sample albums: [id, title ka, title en, the genre that fills it].
+const SAMPLE_ALBUMS = {
+  'nino-beridze': [['weddings', 'ქორწილები', 'Weddings', 'wedding'], ['portraits', 'პორტრეტები', 'Portraits', 'portrait']],
+  'mariam-kharazishvili': [['weddings', 'კახური ქორწილები', 'Kakhetian weddings', 'wedding'], ['people', 'ადამიანები', 'People', 'portrait']],
+};
+for (const [slug, list] of Object.entries(SAMPLE_ALBUMS)) {
+  const c = bySlug.get(slug);
+  c.albums = list.map(([id, ka, en]) => ({ id, title: { ka, en } }));
+  c.works.forEach(w => { w.albumId = list.find(a => w.categories.includes(a[3]))?.[0] ?? null; });
+}
 
 export const UP_CLOSE = ['w07', 'w03', 'w11', 'w23', 'w25', 'w06', 'w15'].map(id => WORKS.find(w => w.id === id));
 export const SPOTLIGHT = ['nino-beridze', 'irakli-gogoladze', 'davit-makharadze', 'tamar-japaridze'].map(s => bySlug.get(s));

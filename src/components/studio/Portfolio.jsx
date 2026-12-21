@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, Reorder, motion, useDragControls } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { CATEGORIES } from '../../data/catalog';
-import { MIN_WORKS } from '../../lib/backend/shape';
+import { ALBUMS_MAX, ALBUM_TITLE_MAX, MIN_WORKS, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
 import { limitsOf, planOf } from '../../lib/plans';
 import { exifLine } from '../../lib/backend/exif';
 import { cn } from '../../lib/util';
@@ -35,15 +35,28 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const shownIds = new Set(works.filter(w => !w.hidden).slice(0, limit).map(w => w.id));
   const overLimit = works.filter(w => !w.hidden && !shownIds.has(w.id)).length;
 
+  // Albums: picking one filters the list below, and new uploads go into it.
+  const albums = cleanAlbums(profile.albums);
+  const [albumPick, setAlbum] = useState('all');
+  const album = albums.some(a => a.id === albumPick) ? albumPick : 'all';
+  const shown = album === 'all' ? works : works.filter(w => w.album_id === album);
+  const saveAlbums = async list => { await backend.updateProfile({ albums: list }); onChanged(); };
+  const reorderShown = sub => setWorks(ws => {
+    if (album === 'all') return sub;
+    const ids = new Set(sub.map(w => w.id));
+    let i = 0;
+    return ws.map(w => (ids.has(w.id) ? sub[i++] : w));
+  });
+
   const update = (key, patch) => setQueue(q => q.map(x => (x.key === key ? { ...x, ...patch } : x)));
 
   const pump = async () => {
     if (running.current) return;
     running.current = true;
     while (pending.current.length) {
-      const { key, file } = pending.current.shift();
+      const { key, file, albumId } = pending.current.shift();
       try {
-        const w = await backend.addWork(file, {}, stage => update(key, { stage }));
+        const w = await backend.addWork(file, albumId ? { album_id: albumId } : {}, stage => update(key, { stage }));
         setWorks(ws => [...ws, w]);
         update(key, { stage: 'done' });
         setTimeout(() => setQueue(q => q.filter(x => x.key !== key)), 1600);
@@ -67,7 +80,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
     }));
     if (!items.length) return;
     setQueue(q => [...q, ...items.map(({ file, ...rest }) => rest)]);
-    pending.current.push(...items.map(({ key, file }) => ({ key, file })));
+    pending.current.push(...items.map(({ key, file }) => ({ key, file, albumId: album === 'all' ? null : album })));
     pump();
   };
 
@@ -77,6 +90,13 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
 
   return (
     <div className="grid gap-5 pb-24">
+      <AlbumBar albums={albums} works={works} active={album} onPick={setAlbum} onSave={saveAlbums}
+        onDelete={async id => {
+          await Promise.all(works.filter(w => w.album_id === id).map(w => backend.updateWork(w.id, { album_id: null })));
+          setWorks(ws => ws.map(w => (w.album_id === id ? { ...w, album_id: null } : w)));
+          setAlbum('all');
+          await saveAlbums(albums.filter(a => a.id !== id));
+        }} />
       {full ? (
         <LimitCard limit={limit} free={free} />
       ) : (
@@ -94,7 +114,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" onChange={e => { add(e.target.files); e.target.value = ''; }} />
         <UploadGlyph active={over} />
         <p className="mt-5 text-[clamp(1.15rem,1rem+0.6vw,1.5rem)] font-medium tracking-[-0.02em]">{t('studio.drop.title')}</p>
-        <p className="mt-2 text-[13px] text-muted">{t('studio.drop.sub')}</p>
+        <p className="mt-2 text-[13px] text-muted">{album === 'all' ? t('studio.drop.sub') : t('album.uploadInto', { name: albums.find(a => a.id === album)?.title })}</p>
         <span className="mt-6 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn">{t('studio.drop.choose')}</span>
         <Usage n={works.length} max={limit} className="mt-6 w-48" />
       </motion.label>
@@ -134,17 +154,17 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       {/* works */}
       <Card className="p-3 md:p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-2 pb-3 pt-2">
-          <p className="meta">{t('creators.works', { n: works.length })}</p>
-          <p className="text-[12.5px] text-muted">{works.length ? t('studio.works.hint') : t('studio.works.empty', { n: MIN_WORKS })}</p>
+          <p className="meta">{t('creators.works', { n: shown.length })}</p>
+          <p className="text-[12.5px] text-muted">{album !== 'all' && !shown.length ? t('album.empty') : works.length ? t('studio.works.hint') : t('studio.works.empty', { n: MIN_WORKS })}</p>
         </div>
         {overLimit > 0 && (
           <p className="mx-2 mb-3 rounded-xl bg-accent/8 px-3 py-2.5 text-[13px] leading-relaxed text-ink/85">
             {t('studio.plan.worksHidden', { n: overLimit })} <a href="#pricing" className="underline decoration-line underline-offset-4">{t('studio.plan.renew')}</a>
           </p>
         )}
-        <Reorder.Group axis="y" values={works} onReorder={setWorks} className="grid gap-2">
-          {works.map((w, i) => (
-            <WorkRow key={w.id} work={w} index={i} offPlan={!w.hidden && !shownIds.has(w.id)} isCover={profile.cover_work_id === w.id} backend={backend}
+        <Reorder.Group axis="y" values={shown} onReorder={reorderShown} className="grid gap-2">
+          {shown.map((w, i) => (
+            <WorkRow key={w.id} work={w} index={i} albums={albums} offPlan={!w.hidden && !shownIds.has(w.id)} isCover={profile.cover_work_id === w.id} backend={backend}
               onCommitOrder={commitOrder}
               onChange={nw => setWorks(ws => ws.map(x => (x.id === nw.id ? nw : x)))}
               onDelete={() => setWorks(ws => ws.filter(x => x.id !== w.id))}
@@ -157,7 +177,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   );
 }
 
-function WorkRow({ work: w, index, offPlan, isCover, backend, onChange, onDelete, onCover, onCommitOrder }) {
+function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, onDelete, onCover, onCommitOrder }) {
   const { t, lang } = useI18n();
   const controls = useDragControls();
   const [confirm, setConfirm] = useState(false);
@@ -218,6 +238,16 @@ function WorkRow({ work: w, index, offPlan, isCover, backend, onChange, onDelete
           {[...CATEGORIES, 'other'].map(c => <Chip key={c} active={w.categories.includes(c)} onClick={() => toggleCat(c)}>{t(`cat.${c}`)}</Chip>)}
           {saving && <Spinner className="ml-1 size-3.5 text-muted" />}
         </div>
+        {albums.length > 0 && (
+          <label className="flex items-center gap-2 text-[12.5px] text-muted">
+            {t('album.label')}:
+            <select value={albums.some(a => a.id === w.album_id) ? w.album_id : ''} onChange={e => save({ album_id: e.target.value || null })}
+              className="h-8 max-w-[220px] rounded-lg border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-ink">
+              <option value="">{t('album.none')}</option>
+              {albums.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
+            </select>
+          </label>
+        )}
         <p className="truncate font-mono text-[11px] text-muted" title={exifLine(w.exif) || undefined}>
           <span className="text-ink/70">{t('exif.title')}:</span> {exifLine(w.exif) || t('exif.none')}
         </p>
@@ -246,6 +276,82 @@ function WorkRow({ work: w, index, offPlan, isCover, backend, onChange, onDelete
         </AnimatePresence>
       </div>
     </Reorder.Item>
+  );
+}
+
+/** All · each album · + new album. With an album picked: rename or delete it. */
+function AlbumBar({ albums, works, active, onPick, onSave, onDelete }) {
+  const { t } = useI18n();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const current = albums.find(a => a.id === active);
+  const [title, setTitle] = useState(current?.title ?? '');
+  useEffect(() => { setTitle(current?.title ?? ''); setConfirm(false); }, [current?.id, current?.title]);
+
+  const create = async e => {
+    e.preventDefault();
+    const title = name.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
+    if (!title) return;
+    const a = { id: newAlbumId(), title };
+    setAdding(false);
+    setName('');
+    await onSave([...albums, a]);
+    onPick(a.id);
+  };
+  const rename = () => {
+    const v = title.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
+    if (!current || !v || v === current.title) { setTitle(current?.title ?? ''); return; }
+    onSave(albums.map(a => (a.id === current.id ? { ...a, title: v } : a)));
+  };
+  const count = id => works.filter(w => (id === 'all' ? true : w.album_id === id)).length;
+
+  return (
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="meta mr-1">{t('album.title')}</span>
+        {[{ id: 'all', title: t('album.all') }, ...albums].map(a => (
+          <Chip key={a.id} active={active === a.id} onClick={() => onPick(a.id)}>
+            {a.title} <span className="ml-1 font-mono text-[10.5px] opacity-60">{count(a.id)}</span>
+          </Chip>
+        ))}
+        {adding ? (
+          <form onSubmit={create} className="flex items-center gap-1.5">
+            <input autoFocus value={name} maxLength={ALBUM_TITLE_MAX} placeholder={t('album.newPh')} onChange={e => setName(e.target.value)}
+              onKeyDown={e => e.key === 'Escape' && setAdding(false)}
+              className="h-8 w-44 rounded-full border border-ink bg-surface px-3 text-base outline-none md:text-[13px]" />
+            <button type="submit" className="h-8 rounded-full bg-ink px-3 text-[12.5px] text-canvas">{t('album.create')}</button>
+            <button type="button" onClick={() => setAdding(false)} className="h-8 rounded-full px-2 text-[12.5px] text-muted hover:text-ink">✕</button>
+          </form>
+        ) : albums.length < ALBUMS_MAX && (
+          <button type="button" onClick={() => setAdding(true)} className="h-8 rounded-full border border-dashed border-line-2 px-3 text-[12.5px] text-muted transition-colors hover:border-ink hover:text-ink">
+            + {t('album.new')}
+          </button>
+        )}
+      </div>
+      <AnimatePresence initial={false}>
+        {current && (
+          <motion.div key="edit" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
+              <span className="text-[12.5px] text-muted">{t('album.rename')}:</span>
+              <input value={title} maxLength={ALBUM_TITLE_MAX} onChange={e => setTitle(e.target.value)} onBlur={rename} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+                className="h-8 min-w-0 flex-1 rounded-lg border border-transparent bg-surface-2/70 px-2.5 text-base outline-none hover:border-line focus:border-ink focus:bg-surface md:text-[13.5px] sm:max-w-xs" />
+              <span className="ml-auto">
+                {confirm ? (
+                  <span className="inline-flex items-center gap-1 text-[12px]">
+                    <span className="px-1 text-muted">{t('album.deleteConfirm')}</span>
+                    <button type="button" onClick={() => onDelete(current.id)} className="rounded-full bg-accent px-3 py-1.5 text-white">{t('studio.w.yes')}</button>
+                    <button type="button" onClick={() => setConfirm(false)} className="rounded-full px-3 py-1.5 hover:bg-surface-2">{t('studio.w.no')}</button>
+                  </span>
+                ) : (
+                  <button type="button" onClick={() => setConfirm(true)} className="rounded-full px-3 py-1.5 text-[12px] text-muted transition-colors hover:bg-accent/10 hover:text-accent">{t('album.delete')}</button>
+                )}
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 

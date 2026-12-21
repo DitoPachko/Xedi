@@ -169,8 +169,8 @@ const takenSlugs = selfId => new Set([
 
 /** The columns an owner may change. status, is_admin, counters: not. */
 const OWNER_FIELDS = new Set(['name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
-  'languages', 'phone', 'instagram', 'contact_email', 'cover_work_id', 'packages', 'gear', 'slug']);
-const WORK_FIELDS = new Set(['title_ka', 'title_en', 'categories', 'city']);
+  'languages', 'phone', 'instagram', 'contact_email', 'cover_work_id', 'packages', 'gear', 'slug', 'albums']);
+const WORK_FIELDS = new Set(['title_ka', 'title_en', 'categories', 'city', 'album_id']);
 
 const PLAN_FIELDS = ['plan', 'plan_until', 'intro_offer', 'studio_lead'];
 const pickPlan = patch => Object.fromEntries(Object.entries(patch).filter(([k]) => PLAN_FIELDS.includes(k)));
@@ -300,6 +300,7 @@ export const local = {
       title_ka: meta.title_ka ?? '',
       title_en: meta.title_en ?? '',
       categories: meta.categories ?? [db.profiles[u.id].role],
+      album_id: meta.album_id ?? null,
       city: meta.city ?? db.profiles[u.id].city,
       width: m.width,
       height: m.height,
