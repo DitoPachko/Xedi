@@ -181,46 +181,39 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go }) {
   };
 
   return (
-    <Card className="grid content-start gap-6 lg:row-span-2">
-      <div>
-        <p className="meta">{t('studio.tab.profile')}</p>
-        <p className="mt-4 font-mono text-[clamp(3rem,2.2rem+3vw,4.5rem)] font-medium leading-none tracking-[-0.05em]">
-          {shown}<span className="text-[0.4em] text-muted">%</span>
+    <Card className="!py-4 md:!py-5 lg:col-span-2">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <p className="flex items-baseline gap-3">
+          <span className="meta">{t('studio.tab.profile')}</span>
+          <span className="font-mono text-[26px] font-medium leading-none tracking-[-0.04em]">{shown}<span className="text-[13px] text-muted">%</span></span>
         </p>
-        <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+        <div className="h-1.5 min-w-[120px] flex-1 overflow-hidden rounded-full bg-surface-2 lg:max-w-[220px]" aria-hidden>
           <motion.div className={cn('h-full rounded-full', percent >= 100 ? 'bg-available' : 'bg-ink')} initial={{ width: 0 }} animate={{ width: `${percent}%` }} transition={{ duration: 1.2, ease }} />
         </div>
-      </div>
-
-      {list.length > 0 && (
-        <div>
-          <p className="meta">{t(required.length ? 'studio.pct.next' : 'studio.pct.extra')}</p>
-          <ul className="mt-2 divide-y divide-line">
-            {list.map(i => (
-              <li key={i.key}>
-                <button type="button" onClick={() => go(i.tab)} className="group flex w-full items-center justify-between gap-3 py-2.5 text-left text-[14px] transition-colors hover:text-accent">
-                  <span>
-                    {t(`studio.pct.${i.key}`, { n: MIN_WORKS })}
-                    {i.key === 'works' && <span className="ml-2 font-mono text-[11px] text-muted">{works.filter(w => !w.hidden).length}/{MIN_WORKS}</span>}
-                  </span>
-                  <span aria-hidden className="text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent">→</span>
+        {list.length > 0 && (
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-[13px] text-muted">
+            <span>{t(required.length ? 'studio.pct.next' : 'studio.pct.extra')}:</span>
+            {list.map((i, k) => (
+              <span key={i.key}>
+                <button type="button" onClick={() => go(i.tab)} className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent">
+                  {t(`studio.pct.${i.key}`, { n: MIN_WORKS })}
                 </button>
-              </li>
+                {k < list.length - 1 && <span aria-hidden>,</span>}
+              </span>
             ))}
-          </ul>
-        </div>
-      )}
-
-      {(s === 'pending' || s === 'rejected') && <p className="text-[13.5px] leading-relaxed text-muted">{t(`studio.st.${s}.body`)}</p>}
+          </p>
+        )}
+        {(s === 'draft' || s === 'rejected') && (
+          <SpecularButton className="lg:ml-auto" size="sm" dot disabled={!canSubmit || busy} onClick={submit} aria-disabled={!canSubmit}>
+            {busy ? <Spinner /> : t(s === 'rejected' ? 'studio.resubmit' : 'studio.submit')}
+          </SpecularButton>
+        )}
+      </div>
+      {(s === 'pending' || s === 'rejected') && <p className="mt-3 text-[13px] text-muted">{t(`studio.st.${s}.body`)}</p>}
       {s === 'rejected' && profile.review_note && (
-        <Notice><span className="meta mb-1 block">{t('studio.note')}</span>{profile.review_note}</Notice>
+        <Notice className="mt-3"><span className="meta mb-1 block">{t('studio.note')}</span>{profile.review_note}</Notice>
       )}
-      {error && <Notice tone="error">{error}</Notice>}
-      {(s === 'draft' || s === 'rejected') && (
-        <SpecularButton className="justify-self-start" dot disabled={!canSubmit || busy} onClick={submit} aria-disabled={!canSubmit}>
-          {busy ? <Spinner /> : t(s === 'rejected' ? 'studio.resubmit' : 'studio.submit')}
-        </SpecularButton>
-      )}
+      {error && <Notice tone="error" className="mt-3">{error}</Notice>}
     </Card>
   );
 }
