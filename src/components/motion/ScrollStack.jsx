@@ -37,10 +37,10 @@ function StackCard({ i, n, progress, top, offset, targetScale, children }) {
   const shade = useTransform(progress, [start, 1], [0, (n - 1 - i) * 0.12]);
 
   return (
-    <div className="sticky flex h-[92svh] items-start justify-center" style={{ top: 0 }}>
+    <div className="pointer-events-none sticky flex h-[92svh] items-start justify-center" style={{ top: 0 }}>
       <motion.div
         style={{ scale, y: top + i * offset }}
-        className="relative w-full origin-top will-change-transform"
+        className="pointer-events-auto relative w-full origin-top will-change-transform"
       >
         {children}
         <motion.span aria-hidden style={{ opacity: shade }} className="pointer-events-none absolute inset-0 rounded-[inherit] bg-canvas" />
