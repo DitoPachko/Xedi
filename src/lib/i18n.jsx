@@ -480,6 +480,14 @@ export const DICT = {
     'studio.noProfileSub': "ანგარიში შექმნილია, მაგრამ პროფილი ჯერ არ არსებობს. სცადე თავიდან რამდენიმე წამში. თუ არ გამოვიდა, მოგვწერე.",
     'studio.retry': "თავიდან ცდა",
     'studio.pct.extra': "კიდევ შეგიძლია დაამატო",
+    'nav.profile': "პროფილი",
+    'auth.username': "მომხმარებლის სახელი",
+    'auth.usernamePh': "nino-beridze",
+    'auth.usernameHint': "შენი გვერდის მისამართი. ლათინური ასოები, ციფრები და დეფისი.",
+    'auth.usernameFree': "თავისუფალია",
+    'err.username': "ეს სახელი ვერ იქნება — სცადე სხვა.",
+    'err.usernameShort': "მინიმუმ 3 სიმბოლო: ლათინური ასოები, ციფრები ან დეფისი.",
+    'err.usernameTaken': "ეს სახელი უკვე დაკავებულია.",
 
   },
 
@@ -958,6 +966,14 @@ export const DICT = {
     'studio.noProfileSub': "Your account exists, but its profile hasn’t been created yet. Try again in a few seconds. If that doesn’t help, write to us.",
     'studio.retry': "Try again",
     'studio.pct.extra': "You could also add",
+    'nav.profile': "Profile",
+    'auth.username': "Username",
+    'auth.usernamePh': "nino-beridze",
+    'auth.usernameHint': "Your page’s address. Latin letters, numbers and hyphens.",
+    'auth.usernameFree': "Available",
+    'err.username': "That name can’t be used — try another.",
+    'err.usernameShort': "At least 3 characters: Latin letters, numbers or hyphens.",
+    'err.usernameTaken': "That username is taken.",
 
   },
 };

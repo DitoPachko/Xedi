@@ -130,6 +130,27 @@ revoke all on function public.intro_offers_left() from public;
 grant execute on function public.intro_offers_left() to anon, authenticated;
 
 -- New account → empty creator profile, filled from the sign-up form.
+-- Usernames: photohub.ge/<username>. Same rules as src/lib/username.js.
+create or replace function public.reserved_slug(s text) returns boolean
+language sql immutable as $$
+  select s = any (array['about', 'admin', 'api', 'app', 'assets', 'auth', 'creator', 'creators', 'favicon', 'help',
+    'index', 'list', 'login', 'logout', 'media', 'p', 'photohub', 'pricing', 'privacy', 'profile', 'robots',
+    'settings', 'shortlist', 'signup', 'sitemap', 'static', 'studio', 'support', 'terms', 'www']);
+$$;
+
+alter table public.profiles drop constraint if exists profiles_slug_reserved;
+alter table public.profiles add constraint profiles_slug_reserved check (not public.reserved_slug(slug)) not valid;
+
+-- The sign-up form asks before creating the account. Drafts are hidden by
+-- row-level security, so this looks at every profile on the caller's behalf.
+create or replace function public.username_available(u text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select u ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(u) between 3 and 30 and not public.reserved_slug(u)
+    and not exists (select 1 from profiles where slug = u);
+$$;
+revoke all on function public.username_available(text) from public;
+grant execute on function public.username_available(text) to anon, authenticated;
+
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -137,13 +158,16 @@ declare
   n text := left(coalesce(new.raw_user_meta_data ->> 'name', new.raw_user_meta_data ->> 'full_name', ''), 80);
   r text := coalesce(new.raw_user_meta_data ->> 'role', 'portrait');
   rc text := left(btrim(regexp_replace(coalesce(new.raw_user_meta_data ->> 'role_custom', ''), '\s+', ' ', 'g')), 40);
+  un text := lower(coalesce(new.raw_user_meta_data ->> 'username', ''));
 begin
+  -- A taken or invalid username falls back to a temporary slug (renamed from the name later).
+  if not public.username_available(un) then un := 'u-' || left(replace(new.id::text, '-', ''), 10); end if;
   if r not in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone', 'other') then r := 'portrait'; end if;
   if r <> 'other' then rc := ''; end if;
   insert into profiles (id, slug, name_ka, name_en, role, role_custom, contact_email)
   values (
     new.id,
-    'u-' || left(replace(new.id::text, '-', ''), 10),     -- replaced by a name slug on first sign-in
+    un,
     case when n ~ '[ა-ჰ]' then n else '' end,
     case when n ~ '[ა-ჰ]' then '' else n end,
     r,

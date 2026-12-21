@@ -14,7 +14,7 @@ import { money } from '../lib/util';
 import { roleLabel } from '../lib/role';
 
 /**
- * /#creator-<slug> — a creator's own page.
+ * photohub.ge/<slug> (or #creator-<slug>) — a creator's own page.
  * Hero → (portfolio tabs | sticky contact card) → similar creators.
  * On phones the contact card sits after the hero and a booking bar
  * slides up once you scroll past it.

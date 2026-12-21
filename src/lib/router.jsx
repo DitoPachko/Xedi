@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
 /**
- * Minimal hash router. Routes are plain hash names so they survive any host:
+ * Hash router. Routes are plain hash names so they survive any host:
  *   (empty)              → home
  *   #creator-<slug>      → creator profile
  *   #login #signup       → account pages
@@ -9,20 +9,50 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
  *   #admin               → moderation (admins)
  *   #shortlist           → the visitor's saved photographers
  *   #list-<a>--<b>       → a shortlist someone shared
- *   #about #terms #privacy
- * Swap for react-router once the app has a server that handles real paths.
+ *   #about #terms #privacy #pricing
+ *
+ * On the real site (photohub.ge, *.vercel.app) a profile lives at a clean
+ * address, photohub.ge/<username>: the server answers it (vercel.json), and
+ * the address bar is kept tidy here with history.replaceState.
  */
 const RouterContext = createContext(null);
 const PAGES = ['login', 'signup', 'studio', 'admin', 'shortlist', 'about', 'terms', 'privacy', 'pricing'];
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-function parse(hash) {
-  const h = hash.replace(/^#/, '');
+export const CLEAN_URLS = typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && (
+  import.meta.env.VITE_CLEAN_URLS === '1' || /(^|\.)photohub\.ge$/.test(location.hostname) || location.hostname.endsWith('.vercel.app'));
+
+function parseHash(h) {
   const m = h.match(/^creator-([a-z0-9-]+)$/);
   if (m) return { name: 'creator', slug: m[1] };
   const sl = h.match(/^list-([a-z0-9-]+)$/);
   if (sl) return { name: 'sharedList', slugs: sl[1].split('--').filter(Boolean) };
   if (PAGES.includes(h)) return { name: h };
+  return null;
+}
+
+function parse() {
+  const h = location.hash.replace(/^#/, '');
+  const r = parseHash(h);
+  if (r) return r;
+  if (CLEAN_URLS && !h) {
+    const p = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, '');
+    if (SLUG.test(p)) return { name: 'creator', slug: p };
+  }
   return { name: 'home', anchor: h || null };
+}
+
+/** The tidy address for a route: /<slug> for a profile, /#page for the rest. */
+function cleanUrl(route) {
+  const hash = location.hash.replace(/^#$/, '');
+  const path = route.name === 'creator' ? `/${route.slug}` : '/';
+  return path + location.search + (route.name === 'creator' ? '' : hash);
+}
+
+function tidy(route) {
+  if (!CLEAN_URLS) return;
+  const want = cleanUrl(route);
+  if (want !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', want);
 }
 
 export const profileHref = slug => `#creator-${slug}`;
@@ -30,16 +60,24 @@ export const profileHref = slug => `#creator-${slug}`;
 export const listHref = slugs => `#list-${slugs.join('--')}`;
 
 export function RouterProvider({ children }) {
-  const [route, setRoute] = useState(() => parse(location.hash));
+  const [route, setRoute] = useState(() => { const r = parse(); tidy(r); return r; });
 
   useEffect(() => {
-    const onHash = () => setRoute(parse(location.hash));
-    addEventListener('hashchange', onHash);
-    return () => removeEventListener('hashchange', onHash);
+    const sync = () => { const r = parse(); tidy(r); setRoute(r); };
+    addEventListener('hashchange', sync);
+    addEventListener('popstate', sync);
+    return () => { removeEventListener('hashchange', sync); removeEventListener('popstate', sync); };
   }, []);
 
   const navigate = useCallback(hash => {
-    if (hash === location.hash || (hash === '' && !location.hash)) { setRoute(parse(hash)); return; }
+    if (CLEAN_URLS) {
+      const r = parseHash(hash.replace(/^#/, '')) ?? { name: 'home' };
+      const url = r.name === 'creator' ? `/${r.slug}` : `/${hash}`;
+      if (url !== location.pathname + location.hash) history.pushState(null, '', url);
+      setRoute(parse());
+      return;
+    }
+    if (hash === location.hash || (hash === '' && !location.hash)) { setRoute(parse()); return; }
     location.hash = hash;
   }, []);
 

@@ -1,17 +1,18 @@
 // Share cards: a 1080×1350 image made in the browser (for Instagram stories,
 // posts and chats) and the link that goes with it.
 import { BRAND } from './brand';
-import { profileHref } from './router';
+import { CLEAN_URLS, profileHref } from './router';
 
 const SITE = (import.meta.env.VITE_SITE_URL ?? '').replace(/\/+$/, '');
 
 /**
- * The link to share. On a deployed site (VITE_SITE_URL set) it's a short
- * /p/slug address the server answers with a proper link preview;
- * anywhere else it's this page's own address with the hash.
+ * The link to share: photohub.ge/<username> on the real site (the server
+ * answers it with a proper link preview), this page's own address with the
+ * hash anywhere else.
  */
 export function shareUrl({ slug }) {
-  if (SITE) return `${SITE}/p/${encodeURIComponent(slug)}`;
+  if (SITE) return `${SITE}/${encodeURIComponent(slug)}`;
+  if (CLEAN_URLS) return `${location.origin}/${encodeURIComponent(slug)}`;
   return `${location.origin}${location.pathname}${profileHref(slug)}`;
 }
 

@@ -24,11 +24,19 @@ export function Field({ label, hint, error, children, className, htmlFor }) {
   );
 }
 
-export function Input({ label, hint, error, className, inputClassName, compact, ...rest }) {
+export function Input({ label, hint, error, className, inputClassName, compact, prefix, suffix, ...rest }) {
   const id = useId();
+  const input = <input id={id} aria-invalid={!!error || undefined} className={cn(control, compact ? 'h-11' : 'h-12', error && 'border-accent', prefix && 'font-mono', suffix && 'pr-10', inputClassName)}
+    style={prefix ? { paddingLeft: `calc(1rem + ${prefix.length}ch)` } : undefined} {...rest} />;
   return (
     <Field label={label} hint={hint} error={error} className={className} htmlFor={id}>
-      <input id={id} aria-invalid={!!error || undefined} className={cn(control, compact ? 'h-11' : 'h-12', error && 'border-accent', inputClassName)} {...rest} />
+      {prefix || suffix ? (
+        <span className="relative block">
+          {prefix && <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-mono text-base text-muted md:text-[15px]" aria-hidden>{prefix}</span>}
+          {input}
+          {suffix && <span className="absolute right-4 top-1/2 grid -translate-y-1/2 place-items-center">{suffix}</span>}
+        </span>
+      ) : input}
     </Field>
   );
 }

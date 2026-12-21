@@ -4,6 +4,7 @@ import { glow, initials, money } from '../../lib/util';
 import { ArrowLeftIcon } from '../Icons';
 import { SplitHeading } from '../Reveal';
 import { roleLabel } from '../../lib/role';
+import ShortlistButton from '../ShortlistButton';
 
 const ease = [0.16, 1, 0.3, 1];
 const YEAR = 2026;
@@ -93,7 +94,10 @@ export default function ProfileHero({ creator: c, onBack }) {
           transition={{ duration: 0.8, delay: 0.55, ease }}
           className="mt-8 max-w-3xl"
         >
-          <Availability available={c.available} />
+          <div className="flex flex-wrap items-center gap-3">
+            <Availability available={c.available} />
+            {!c.preview && <ShortlistButton creator={c} solid className="h-10" />}
+          </div>
           <p className="mt-6 text-[clamp(1.05rem,0.95rem+0.4vw,1.3rem)] leading-relaxed tracking-[-0.01em]">{L(c.bio)}</p>
         </motion.div>
 

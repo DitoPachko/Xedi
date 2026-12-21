@@ -1,4 +1,5 @@
-import { newProfile, missing, slugify } from './shape';
+import { newProfile, missing } from './shape';
+import { cleanUsername, usernameProblem } from '../username';
 import { INTRO, PLANS, limitsOf } from '../plans';
 import { processAvatar, processFile } from './media';
 import { CREATORS } from '../../data/catalog';
@@ -160,15 +161,11 @@ async function bundle(profile) {
   return { profile: await withUrls(profile), works: await Promise.all(worksOf(profile.id).map(workWithUrls)) };
 }
 
-function uniqueSlug(base, selfId) {
-  const taken = new Set([
-    ...CREATORS.map(c => c.slug),
-    ...Object.values(db.profiles).filter(p => p.id !== selfId).map(p => p.slug),
-  ]);
-  let s = base || 'creator';
-  for (let i = 2; taken.has(s); i++) s = `${base}-${i}`;
-  return s;
-}
+const takenSlugs = selfId => new Set([
+  ...CREATORS.map(c => c.slug),
+  ...Object.values(db.profiles).filter(p => p.id !== selfId).map(p => p.slug),
+]);
+
 
 /** The columns an owner may change. status, is_admin, counters: not. */
 const OWNER_FIELDS = new Set(['name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
@@ -189,17 +186,26 @@ export const local = {
   onAuthChange(fn) { authListeners.add(fn); return () => authListeners.delete(fn); },
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
-  async signUp({ email, password, name, role, roleCustom }) {
+  async usernameAvailable(u) {
+    await ready;
+    u = cleanUsername(u);
+    return !usernameProblem(u) && !takenSlugs(null).has(u);
+  },
+
+  async signUp({ email, password, name, role, roleCustom, username }) {
     await ready; await wait();
     email = email.trim().toLowerCase();
+    username = cleanUsername(username);
+    if (usernameProblem(username)) throw new AuthError('username');
     if (!EMAIL.test(email)) throw new AuthError('email');
     if (password.length < 8) throw new AuthError('password');
     if (db.users.some(u => u.email === email)) throw new AuthError('exists');
+    if (takenSlugs(null).has(username)) throw new AuthError('usernameTaken');
     const id = uid();
     const salt = uid();
     db.users.push({ id, email, salt, hash: await hash(password, salt), created_at: now() });
     const p = newProfile({ id, email, name: name.trim(), role, roleCustom });
-    p.slug = uniqueSlug(slugify(p.name_en || p.name_ka), id);
+    p.slug = username;
     p.created_at = p.updated_at = now();
     db.profiles[id] = p;
     save();
@@ -238,8 +244,12 @@ export const local = {
     // is always fine, so a photographer whose Pro ended can still tidy up.
     const n = patch.packages?.length ?? 0;
     if ('packages' in patch && n > limitsOf(p).packages && n > (p.packages?.length ?? 0)) throw new AuthError('planLimit');
-    for (const [k, v] of Object.entries(patch)) if (OWNER_FIELDS.has(k)) p[k] = v;
-    if ('slug' in patch) p.slug = uniqueSlug(slugify(patch.slug), u.id);
+    if ('slug' in patch && patch.slug !== p.slug) {
+      const slug = cleanUsername(patch.slug);
+      if (usernameProblem(slug)) throw new AuthError('username');
+      if (takenSlugs(u.id).has(slug)) throw new AuthError('usernameTaken');
+    }
+    for (const [k, v] of Object.entries(patch)) if (OWNER_FIELDS.has(k)) p[k] = k === 'slug' ? cleanUsername(v) : v;
     p.updated_at = now();
     save();
     return withUrls(p);

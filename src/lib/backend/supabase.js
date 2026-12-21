@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { missing, slugify } from './shape';
+import { RESERVED, USERNAME_MAX, cleanUsername, usernameProblem } from '../username';
+import { CREATORS } from '../../data/catalog';
 import { limitsOf } from '../plans';
 
 const PENDING_ROLE = 'khedi:pending-role';
@@ -14,6 +16,8 @@ import { processAvatar, processFile } from './media';
  */
 
 const BUCKET = 'media';
+/** Sample photographers' slugs (src/data/catalog.js) aren't in the database but are taken. */
+const SAMPLE = new Set(CREATORS.map(c => c.slug));
 
 class BackendError extends Error {
   constructor(code, cause) { super(code); this.code = code; this.cause = cause; }
@@ -86,12 +90,21 @@ export function createSupabaseBackend(url, key) {
     const patch = { role: pending.role, role_custom: (pending.role_custom || '').slice(0, 40) };
     const { error } = await sb.from('profiles').update(patch).eq('id', p.id);
     if (!error) Object.assign(p, patch);
+    // The username picked on the sign-up form, if it's still free.
+    const u = cleanUsername(pending.username);
+    if (!usernameProblem(u) && !SAMPLE.has(u)) {
+      const { data } = await sb.from('profiles').update({ slug: u }).eq('id', p.id).select().single();
+      if (data) Object.assign(p, data);
+    }
   }
 
+  /** A free slug made from a name, for accounts that didn't pick a username. */
   async function saveSlug(id, base) {
-    const root = slugify(base) || 'creator';
+    let root = (slugify(base) || 'creator').slice(0, USERNAME_MAX - 3).replace(/-+$/, '');
+    if (RESERVED.has(root) || root.length < 3) root = `${root}-photo`;
     for (let i = 1; i < 30; i++) {
       const slug = i === 1 ? root : `${root}-${i}`;
+      if (SAMPLE.has(slug)) continue;
       const { data, error } = await sb.from('profiles').update({ slug }).eq('id', id).select().single();
       if (!error) return data;
       if (error.code !== '23505') fail(error);
@@ -111,15 +124,26 @@ export function createSupabaseBackend(url, key) {
     },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
-    async signUp({ email, password, name, role, roleCustom = '' }) {
+    async usernameAvailable(u) {
+      u = cleanUsername(u);
+      if (usernameProblem(u) || SAMPLE.has(u)) return false;
+      const { data, error } = await sb.rpc('username_available', { u });
+      if (error) fail(error);
+      return data === true;
+    },
+
+    async signUp({ email, password, name, role, roleCustom = '', username }) {
+      username = cleanUsername(username);
+      if (usernameProblem(username)) fail(null, 'username');
+      if (!(await this.usernameAvailable(username))) fail(null, 'usernameTaken');
       const { data, error } = await sb.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { name: name.trim(), role, role_custom: role === 'other' ? roleCustom.trim().slice(0, 40) : '' }, emailRedirectTo: location.origin + location.pathname + '#studio' },
+        options: { data: { name: name.trim(), username, role, role_custom: role === 'other' ? roleCustom.trim().slice(0, 40) : '' }, emailRedirectTo: location.origin + location.pathname + '#studio' },
       });
       if (error) fail(error, authCode(error));
       // With email confirmation on, there is no session until the link is clicked.
-      if (data.session) { await saveSlug(data.user.id, name); emit(); }
+      if (data.session) emit();
       return { user: data.user && { id: data.user.id, email: data.user.email }, needsConfirm: !data.session };
     },
 
@@ -130,9 +154,9 @@ export function createSupabaseBackend(url, key) {
     },
 
     /** Google sign-in. On sign-up the chosen genre waits in localStorage until the profile exists. */
-    async signInWithGoogle({ role, roleCustom } = {}) {
+    async signInWithGoogle({ role, roleCustom, username } = {}) {
       try {
-        if (role) localStorage.setItem(PENDING_ROLE, JSON.stringify({ role, role_custom: role === 'other' ? roleCustom : '', at: Date.now() }));
+        if (role) localStorage.setItem(PENDING_ROLE, JSON.stringify({ role, role_custom: role === 'other' ? roleCustom : '', username: username || '', at: Date.now() }));
         else localStorage.removeItem(PENDING_ROLE);
       } catch { /* private mode */ }
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + '#studio' } });
@@ -161,7 +185,13 @@ export function createSupabaseBackend(url, key) {
       const { slug, ...rest } = patch;
       const { error } = await sb.from('profiles').update(rest).eq('id', u.id);
       if (error) fail(error);
-      if (slug) await saveSlug(u.id, slug);
+      if (slug != null) {
+        const s = cleanUsername(slug);
+        if (usernameProblem(s)) fail(null, 'username');
+        if (SAMPLE.has(s)) fail(null, 'usernameTaken');
+        const { error: e2 } = await sb.from('profiles').update({ slug: s }).eq('id', u.id);
+        if (e2) fail(e2, e2.code === '23505' ? 'usernameTaken' : undefined);
+      }
       emit();
       return this.getProfile();
     },

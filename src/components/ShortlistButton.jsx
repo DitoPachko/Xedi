@@ -21,7 +21,7 @@ export function Heart({ filled, className = 'size-[18px]' }) {
  * Heart toggle. `compact` is the round icon used on cards (it sits inside a
  * link, so it stops the click from opening the profile).
  */
-export default function ShortlistButton({ creator, compact = false, className }) {
+export default function ShortlistButton({ creator, compact = false, solid = false, className }) {
   const { t } = useI18n();
   const { has, toggle } = useShortlist();
   const on = has(creator.slug);
@@ -74,7 +74,7 @@ export default function ShortlistButton({ creator, compact = false, className })
       onClick={onClick}
       aria-pressed={on}
       whileTap={{ scale: 0.96 }}
-      className={cn('inline-flex h-11 items-center gap-2.5 rounded-full border px-5 text-[14px] font-medium shadow-card transition-colors', on ? 'border-accent/50 bg-accent/5' : 'border-line bg-surface hover:border-ink/40', className)}
+      className={cn('inline-flex h-11 items-center gap-2.5 rounded-full border px-5 text-[14px] font-medium shadow-card transition-colors', on ? 'border-accent/50 bg-accent/5' : solid ? 'border-ink bg-ink text-canvas hover:bg-ink/90' : 'border-line bg-surface hover:border-ink/40', className)}
     >
       {heart}
       {label}

@@ -5,6 +5,8 @@ import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
 import { img } from '../data/catalog';
 import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../lib/role';
+import UsernameField from '../components/studio/UsernameField';
+import { cleanUsername, usernameProblem } from '../lib/username';
 import { cn, glow } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
@@ -115,21 +117,35 @@ function Panel({ children }) {
 function AuthForm({ mode, backend, onForgot, onSignedUp }) {
   const { t } = useI18n();
   const errorText = useErrorText();
-  const [form, setForm] = useState({ name: '', role: 'wedding', roleCustom: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', username: '', role: 'wedding', roleCustom: '', email: '', password: '' });
+  // The username follows the name until the person edits it.
+  const [ownUsername, setOwnUsername] = useState(false);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState(false);
   const set = k => e => { setForm(f => ({ ...f, [k]: e.target.value })); setErrors(x => ({ ...x, [k]: null })); setError(null); };
+  const setName = e => {
+    const name = e.target.value;
+    setForm(f => ({ ...f, name, username: ownUsername ? f.username : cleanUsername(name) }));
+    setErrors(x => ({ ...x, name: null, username: null }));
+    setError(null);
+  };
+  const setUsername = v => { setOwnUsername(true); setForm(f => ({ ...f, username: v })); setErrors(x => ({ ...x, username: null })); setError(null); };
+  const usernameError = () => {
+    const p = usernameProblem(cleanUsername(form.username));
+    return p ? t(p === 'short' ? 'err.usernameShort' : 'err.username') : null;
+  };
   const signup = mode === 'signup';
 
   // Google: on the sign-up tab the chosen genre goes along and is saved once the account exists.
   const google = async () => {
     if (signup && form.role === 'other' && !cleanRoleCustom(form.roleCustom)) { setErrors(x => ({ ...x, roleCustom: t('err.roleCustom') })); return; }
+    if (signup && usernameError()) { setErrors(x => ({ ...x, username: usernameError() })); return; }
     setBusy(true);
     setError(null);
     try {
-      await backend.signInWithGoogle(signup ? { role: form.role, roleCustom: cleanRoleCustom(form.roleCustom) } : {});
+      await backend.signInWithGoogle(signup ? { role: form.role, roleCustom: cleanRoleCustom(form.roleCustom), username: cleanUsername(form.username) } : {});
       // The browser now leaves for Google; keep the button busy until it does.
     } catch (err) {
       setError(errorText(err));
@@ -142,6 +158,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
     const errs = {};
     if (signup && !form.name.trim()) errs.name = t('err.name');
     if (signup && form.role === 'other' && !cleanRoleCustom(form.roleCustom)) errs.roleCustom = t('err.roleCustom');
+    if (signup && usernameError()) errs.username = usernameError();
     if (!EMAIL.test(form.email.trim())) errs.email = t('err.email');
     if (form.password.length < 8) errs.password = t('err.password');
     setErrors(errs);
@@ -150,7 +167,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
     setError(null);
     try {
       if (signup) {
-        const res = await backend.signUp({ ...form, roleCustom: form.role === 'other' ? cleanRoleCustom(form.roleCustom) : '' });
+        const res = await backend.signUp({ ...form, username: cleanUsername(form.username), roleCustom: form.role === 'other' ? cleanRoleCustom(form.roleCustom) : '' });
         onSignedUp({ ...res, email: form.email.trim() });
       } else {
         await backend.signIn(form);
@@ -176,7 +193,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
           >
             {/* Name and genre side by side, so the Google button stays on screen without scrolling. */}
             <div className="grid gap-4 sm:grid-cols-2">
-            <Input compact label={t('auth.name')} placeholder={t('auth.namePh')} autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} />
+            <Input compact label={t('auth.name')} placeholder={t('auth.namePh')} autoComplete="name" value={form.name} onChange={setName} error={errors.name} />
             <Select compact label={t('auth.roleShort')} value={form.role} onChange={e => { setForm(f => ({ ...f, role: e.target.value })); setErrors(x => ({ ...x, roleCustom: null })); }} options={ROLES.map(r => [r, t(r === 'other' ? 'auth.roleOther' : `cat.${r}`)])} />
             </div>
             <AnimatePresence initial={false}>
@@ -186,9 +203,11 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
                 </motion.div>
               )}
             </AnimatePresence>
+            <UsernameField compact backend={backend} value={form.username} onChange={setUsername} error={errors.username} />
           </motion.div>
         )}
       </AnimatePresence>
+      <div className={cn('grid gap-4', signup && 'sm:grid-cols-2')}>
       <Input compact label={t('auth.email')} type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" value={form.email} onChange={set('email')} error={errors.email} />
       <div className="relative">
         <Input
@@ -199,7 +218,6 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
           value={form.password}
           onChange={set('password')}
           error={errors.password}
-          placeholder={signup ? t('auth.passwordHint') : undefined}
           inputClassName="pr-20"
         />
         <button type="button" onClick={() => setReveal(r => !r)} className="absolute right-3 top-[36px] rounded-full px-2.5 py-1 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">
@@ -208,6 +226,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
         {!signup && (
           <button type="button" onClick={onForgot} className="absolute right-0 top-0 text-[12.5px] text-muted underline-offset-4 hover:text-ink hover:underline">{t('auth.forgot')}</button>
         )}
+      </div>
       </div>
 
       <AnimatePresence>{error && <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><Notice tone="error">{error}</Notice></motion.div>}</AnimatePresence>
@@ -251,20 +270,6 @@ function ResetForm({ backend, onBack }) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState('idle');        // idle | busy | sent
   const [error, setError] = useState(null);
-
-  // Google: on the sign-up tab the chosen genre goes along and is saved once the account exists.
-  const google = async () => {
-    if (signup && form.role === 'other' && !cleanRoleCustom(form.roleCustom)) { setErrors(x => ({ ...x, roleCustom: t('err.roleCustom') })); return; }
-    setBusy(true);
-    setError(null);
-    try {
-      await backend.signInWithGoogle(signup ? { role: form.role, roleCustom: cleanRoleCustom(form.roleCustom) } : {});
-      // The browser now leaves for Google; keep the button busy until it does.
-    } catch (err) {
-      setError(errorText(err));
-      setBusy(false);
-    }
-  };
 
   const submit = async e => {
     e.preventDefault();

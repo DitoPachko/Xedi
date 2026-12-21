@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { CITIES } from '../../data/catalog';
 import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../../lib/role';
-import { LANGS, THIS_YEAR, cleanInstagram, normalizePhone, slugify, validPhone } from '../../lib/backend/shape';
+import UsernameField from './UsernameField';
+import { LANGS, THIS_YEAR, cleanInstagram, normalizePhone, validPhone } from '../../lib/backend/shape';
 import { initials } from '../../lib/util';
 import { Card, CardTitle, Chip, Input, SaveBar, Segmented, Select, Spinner, TextArea, Toggle, useDraft, useErrorText } from './ui';
 
@@ -82,13 +83,7 @@ export default function ProfileForm({ backend, profile, onSaved }) {
           <Input label={t('studio.f.email')} type="email" value={d.contact_email} onChange={e => set('contact_email', e.target.value)} />
         </div>
         <div className="mt-6 border-t border-line pt-6">
-          <Input
-            label={t('studio.f.slug')}
-            value={d.slug ?? ''}
-            onChange={e => set('slug', slugify(e.target.value.replace(/\s/g, '-')) + (e.target.value.endsWith('-') ? '-' : ''))}
-            hint={<span className="font-mono">photohub.ge/#creator-{slugify(d.slug ?? '') || '…'}</span>}
-            className="max-w-md"
-          />
+          <UsernameField backend={backend} value={d.slug ?? ''} current={profile.slug} onChange={v => set('slug', v)} className="max-w-md" />
         </div>
       </Card>
 

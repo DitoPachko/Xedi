@@ -155,7 +155,7 @@ function AccountButton() {
       <span className="grid size-6 place-items-center overflow-hidden rounded-full bg-surface-2 text-[10px]">
         {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="size-full object-cover" /> : (profile?.name_en || profile?.name_ka || user.email || '?')[0].toUpperCase()}
       </span>
-      {t(admin ? 'nav.admin' : 'nav.studio')}
+      {t(admin ? 'nav.admin' : 'nav.profile')}
     </SpecularButton>
   );
 }
@@ -240,7 +240,7 @@ function BubbleMenu({ open, onNavigate, onClose }) {
   const items = [
     ...LINKS,
     ['#shortlist', 'nav.shortlist', slugs.length || null],
-    user ? [profile?.is_admin ? '#admin' : '#studio', profile?.is_admin ? 'nav.admin' : 'nav.studio'] : ['#signup', 'nav.join'],
+    user ? [profile?.is_admin ? '#admin' : '#studio', profile?.is_admin ? 'nav.admin' : 'nav.profile'] : ['#signup', 'nav.join'],
   ];
   const accent = href => href === '#signup' || href === '#studio' || href === '#admin';
   const small = [['#about', 'footer.about'], ['#terms', 'footer.terms'], ['#privacy', 'footer.privacy']];

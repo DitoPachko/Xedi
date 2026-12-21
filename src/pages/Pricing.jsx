@@ -1,3 +1,4 @@
+import { shareUrl } from '../lib/shareCard';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
@@ -27,7 +28,7 @@ export default function Pricing() {
   }, [backend]);
 
   const mine = profile && !profile.is_admin ? planOf(profile) : null;
-  const who = profile?.slug ? `${location.origin}${location.pathname}#creator-${profile.slug}` : user?.email ?? '';
+  const who = profile?.slug ? shareUrl({ slug: profile.slug }) : user?.email ?? '';
   const mail = plan => {
     const name = t(`plan.${plan}`);
     const subject = t('pricing.mailSubject', { plan: name });

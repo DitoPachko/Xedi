@@ -1,11 +1,10 @@
-// Link previews for shared profiles (Vercel serverless function).
+// Profile addresses and their link previews (Vercel serverless function).
 //
-//   /p/<slug>  → a photographer
+//   /<username>  → the app itself, with the photographer's Open Graph tags
+//   /p/<slug>    → older short links; sends people on to /<slug>
 //
-// Chat apps and Facebook don't run JavaScript and never see the part of a URL
-// after "#", so these short links answer with a tiny HTML page that carries the
-// Open Graph tags (photo, name, description) and then sends people on to the
-// app at /#creator-<slug>. See vercel.json for the rewrites.
+// Chat apps and Facebook don't run JavaScript, so the tags (photo, name,
+// description) have to be in the HTML the server sends. See vercel.json.
 import { CREATORS } from '../src/data/catalog.js';
 
 const BRAND = { ka: 'photohub.ge', en: 'photohub.ge' };
@@ -48,7 +47,7 @@ async function profileMeta(slug, origin) {
       title: `${pick(row.name_ka, row.name_en)} — ${roleOf(row)}`,
       description: clip(pick(row.bio_ka, row.bio_en) || `${roleOf(row)} · ${CITY[row.city] ?? ''}`, 200),
       image: fileUrl(w?.full_path),
-      to: `/#creator-${row.slug}`,
+      to: `/${row.slug}`,
     };
   }
   const c = CREATORS.find(x => x.slug === slug);
@@ -57,8 +56,41 @@ async function profileMeta(slug, origin) {
     title: `${c.name.ka} — ${ROLE[c.role] ?? ''}`,
     description: clip(`${c.bio.ka} ${CITY[c.city] ?? ''}`, 200),
     image: `${origin}${(c.cover ?? c.works[0]).src.replace(/\.webp$/, '.jpg')}`,
-    to: `/#creator-${c.slug}`,
+    to: `/${c.slug}`,
   };
+}
+
+/** The built index.html, fetched once per instance. */
+let shell = null;
+async function appShell(origin) {
+  if (shell) return shell;
+  try {
+    const r = await fetch(`${origin}/index.html`);
+    if (r.ok) shell = await r.text();
+  } catch { /* fall through */ }
+  return shell;
+}
+
+function withMeta(html, meta, url) {
+  const tags = [
+    `<title>${esc(meta.title)}</title>`,
+    `<meta name="description" content="${esc(meta.description)}">`,
+    `<meta property="og:type" content="profile">`,
+    `<meta property="og:site_name" content="${BRAND.en}">`,
+    `<meta property="og:title" content="${esc(meta.title)}">`,
+    `<meta property="og:description" content="${esc(meta.description)}">`,
+    `<meta property="og:url" content="${esc(url)}">`,
+    meta.image && `<meta property="og:image" content="${esc(meta.image)}">`,
+    meta.image && `<meta name="twitter:image" content="${esc(meta.image)}">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<link rel="canonical" href="${esc(url)}">`,
+  ].filter(Boolean).join('\n  ');
+  return html
+    // Assets are linked as ./assets/…; make them resolve from the root at any depth.
+    .replace(/(src|href)="\.\//g, '$1="/')
+    .replace(/<title>[\s\S]*?<\/title>\s*/i, '')
+    .replace(/<meta (name="description"|property="og:[^"]*"|name="twitter:[^"]*")[^>]*>\s*/gi, '')
+    .replace(/<head>/i, `<head>\n  ${tags}`);
 }
 
 export default async function handler(req, res) {
@@ -74,6 +106,19 @@ export default async function handler(req, res) {
     image: `${origin}/media/w01.jpg`,
     to: '/',
   };
+  // /<username>: serve the app's own page with this profile's tags in its <head>.
+  if (q.get('page') === '1') {
+    const html = await appShell(origin);
+    if (html) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
+      return res.status(200).send(withMeta(html, meta, `${origin}/${slug}`));
+    }
+    // No shell (shouldn't happen): fall back to the hash address the app understands.
+    res.setHeader('Location', `/#creator-${encodeURIComponent(slug)}`);
+    return res.status(302).end();
+  }
+
   const to = esc(meta.to);
   const url = esc(`${origin}${req.url.split('?')[0]}`);
 

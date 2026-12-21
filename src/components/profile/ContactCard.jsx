@@ -6,7 +6,6 @@ import SpecularButton from '../motion/SpecularButton';
 import { InstagramIcon, MailIcon, PhoneIcon, WhatsAppIcon } from '../Icons';
 import { Availability } from './ProfileHero';
 import { useCatalog } from '../../data/store';
-import ShortlistButton from '../ShortlistButton';
 import ShareSheet, { ShareIcon } from '../ShareSheet';
 import { useShareCard } from '../../lib/useShareCard';
 
@@ -136,7 +135,6 @@ export default function ContactCard({ creator: c, onBook, highlight }) {
       </ul>
 
       <SpecularButton dot className="mt-5 w-full" onClick={onBook}>{t('contact.book')}</SpecularButton>
-      {!c.preview && <ShortlistButton creator={c} className="mt-2 w-full justify-center shadow-none" />}
     </motion.aside>
   );
 }
