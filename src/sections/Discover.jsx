@@ -3,10 +3,12 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { translate, useI18n } from '../lib/i18n';
 import { CATEGORIES, CITIES } from '../data/catalog';
 import { useCatalog } from '../data/store';
-import { cn, money } from '../lib/util';
+import { money } from '../lib/util';
 import { SectionHead } from '../components/Reveal';
 import { useLightbox } from '../components/Lightbox';
 import WorkCard from '../components/WorkCard';
+import FilterBar from '../components/FilterBar';
+import { useScrollTo } from '../lib/smooth';
 
 const normalize = s => s.toLocaleLowerCase();
 
@@ -23,7 +25,7 @@ const haystack = works => new Map(
 );
 
 // Budget caps in ₾. A photographer fits a budget if their cheapest offer does.
-// Caps that wouldn't narrow the current results are hidden, so the row stays short.
+// Caps that match nothing, or wouldn't narrow the current results, are hidden so the row stays short.
 const BUDGETS = [300, 500, 1000, 2000, 3000];
 
 /** The lowest price a photographer offers: their starting rate or any priced package. */
@@ -52,9 +54,16 @@ export default function Discover() {
   const { works: WORKS } = useCatalog();
   const index = useMemo(() => haystack(WORKS), [WORKS]);
   const visible = useMemo(() => WORKS.filter(w => matches(w, filters, index)), [WORKS, index, filters]);
-  const set = patch => setFilters(f => ({ ...f, ...patch }));
+  const scrollTo = useScrollTo();
+  const budgetLabel = v => t('filters.upTo', { n: money(v, lang) });
+  // When a filter changes deep in the feed, glide back so the new results start in view.
+  const set = patch => {
+    setFilters(f => ({ ...f, ...patch }));
+    if ('q' in patch && Object.keys(patch).length === 1) return;
+    const top = document.getElementById('feed-top')?.getBoundingClientRect().top ?? 0;
+    if (top < 0) scrollTo('#feed-top', -100);
+  };
   const count = (key, value) => WORKS.filter(w => matches(w, { ...filters, [key]: value }, index)).length;
-  const filtered = filters.cat !== 'all' || filters.city !== 'all' || filters.budget !== 'all' || filters.q;
 
   // Phones get the feed in pages, so the home page doesn't run 20,000px long.
   const page = () => (typeof window !== 'undefined' && window.innerWidth < 768 ? 12 : 24);
@@ -85,46 +94,38 @@ export default function Discover() {
       </SectionHead>
 
       <div className="container-x">
-        <div className="grid gap-3 border-y border-line py-5">
-          <PillRow
-            id="cat"
-            label={t('filters.category')}
-            values={['all', ...CATEGORIES]}
-            active={filters.cat}
-            text={v => (v === 'all' ? t('filters.allCats') : t(`cat.${v}`))}
-            count={v => count('cat', v)}
-            onPick={v => set({ cat: v })}
-          />
-          <PillRow
-            id="city"
-            small
-            label={t('filters.city')}
-            values={['all', ...CITIES]}
-            active={filters.city}
-            text={v => (v === 'all' ? t('filters.allCities') : t(`city.${v}`))}
-            count={v => count('city', v)}
-            onPick={v => set({ city: v })}
-          />
-          <PillRow
-            id="budget"
-            small
-            label={t('filters.budget')}
-            values={['all', ...BUDGETS.filter(v => v === filters.budget || count('budget', v) < count('budget', 'all'))]}
-            active={filters.budget}
-            text={v => (v === 'all' ? t('filters.anyBudget') : t('filters.upTo', { n: money(v, lang) }))}
-            count={v => count('budget', v)}
-            onPick={v => set({ budget: v })}
-          />
-        </div>
-
-        <div className="flex h-14 items-center justify-between">
-          <p className="meta" aria-live="polite">{t('feed.count', { n: visible.length })}</p>
-          {filtered && (
-            <button type="button" onClick={() => setFilters(NO_FILTERS)} className="text-[13px] text-muted underline decoration-line-2 underline-offset-4 transition-colors hover:text-accent">
-              {t('feed.reset')}
-            </button>
-          )}
-        </div>
+        <div id="feed-top" aria-hidden />
+        <FilterBar
+          total={visible.length}
+          groups={[
+            {
+              id: 'cat', primary: true, label: t('filters.category'),
+              values: ['all', ...CATEGORIES], active: filters.cat,
+              text: v => (v === 'all' ? t('filters.allCats') : t(`cat.${v}`)),
+              count: v => count('cat', v), onPick: v => set({ cat: v }),
+            },
+            {
+              id: 'city', label: t('filters.city'),
+              values: ['all', ...CITIES], active: filters.city,
+              text: v => (v === 'all' ? t('filters.allCities') : t(`city.${v}`)),
+              count: v => count('city', v), onPick: v => set({ city: v }),
+            },
+            {
+              id: 'budget', label: t('filters.budget'),
+              values: ['all', ...BUDGETS.filter(v => v === filters.budget || (count('budget', v) > 0 && count('budget', v) < count('budget', 'all')))],
+              active: filters.budget,
+              text: v => (v === 'all' ? t('filters.anyBudget') : budgetLabel(v)),
+              count: v => count('budget', v), onPick: v => set({ budget: v }),
+            },
+          ]}
+          chips={[
+            filters.cat !== 'all' && { key: 'cat', label: t(`cat.${filters.cat}`), onRemove: () => set({ cat: 'all' }) },
+            filters.city !== 'all' && { key: 'city', label: t(`city.${filters.city}`), onRemove: () => set({ city: 'all' }) },
+            filters.budget !== 'all' && { key: 'budget', label: budgetLabel(filters.budget), onRemove: () => set({ budget: 'all' }) },
+            filters.q.trim() && { key: 'q', label: `„${filters.q.trim()}“`, onRemove: () => set({ q: '' }) },
+          ].filter(Boolean)}
+          onClear={() => set(NO_FILTERS)}
+        />
 
         <LayoutGroup id="feed">
           <motion.div layout className="columns-2 gap-3 sm:gap-5 lg:columns-3 xl:columns-4">
@@ -161,39 +162,5 @@ export default function Discover() {
         )}
       </div>
     </section>
-  );
-}
-
-function PillRow({ id, label, values, active, text, count, onPick, small }) {
-  return (
-    <div className="grid items-center gap-2 md:grid-cols-[120px_1fr] md:gap-4">
-      <span className="meta">{label}</span>
-      <div className="no-scrollbar -mx-[clamp(16px,3.2vw,48px)] flex gap-1.5 overflow-x-auto px-[clamp(16px,3.2vw,48px)] md:mx-0 md:flex-wrap md:overflow-visible md:px-0" data-lenis-prevent-wheel>
-        {values.map(v => {
-          const n = count(v);
-          const on = active === v;
-          return (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={on}
-              disabled={!n && !on}
-              onClick={() => onPick(v)}
-              className={cn(
-                'relative flex shrink-0 items-center justify-center rounded-full transition-[color,opacity] duration-300 disabled:opacity-35',
-                small ? 'h-8 px-3.5 text-[12px]' : 'h-10 px-4.5 text-[13px]',
-                on ? 'text-canvas' : 'bg-surface-2 text-ink/80 hover:text-ink',
-              )}
-            >
-              {on && <motion.span layoutId={`pill-${id}`} transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-full bg-ink shadow-btn" />}
-              <span className="relative flex items-baseline gap-1.5">
-                <span>{text(v)}</span>
-                <span className={cn('font-mono text-[10px]', on ? 'text-canvas/60' : 'text-muted')}>{n}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }

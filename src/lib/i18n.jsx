@@ -363,6 +363,10 @@ export const DICT = {
     'filters.budget': "ბიუჯეტი",
     'filters.anyBudget': "ნებისმიერი",
     'filters.upTo': "{n} ₾-მდე",
+    'filters.more': "ფილტრები",
+    'filters.reset': "გასუფთავება",
+    'filters.show': "ნახვა",
+    'filters.remove': "{x} — მოხსნა",
 
   },
 
@@ -724,6 +728,10 @@ export const DICT = {
     'filters.budget': "Budget",
     'filters.anyBudget': "Any",
     'filters.upTo': "Up to ₾{n}",
+    'filters.more': "Filters",
+    'filters.reset': "Reset",
+    'filters.show': "Show",
+    'filters.remove': "Remove {x}",
 
   },
 };
