@@ -200,7 +200,6 @@ function PlanCard({ id, rows, cta, featured, period, index, current, lang }) {
           <span className="rounded-full bg-accent px-3 py-1 text-[11.5px] text-white">{t('pricing.popular')}</span>
         ) : null}
       </div>
-      <p className={cn('mt-1 text-[13.5px]', featured ? 'text-canvas/65' : 'text-muted')}>{t(`pricing.${id}.for`)}</p>
 
       <div className="mt-8 flex items-baseline gap-2">
         <span className="relative inline-grid overflow-hidden font-mono text-[clamp(2.6rem,2.2rem+1.4vw,3.4rem)] leading-none tracking-[-0.04em] tabular-nums">
