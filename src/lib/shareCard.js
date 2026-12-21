@@ -21,8 +21,8 @@ const W = 1080;
 const H = 1350;
 const PHOTO_H = 990;
 const C = { paper: '#F4F2EE', ink: '#141413', muted: '#6E6A63', accent: '#C84B31', line: 'rgba(20,20,19,0.12)' };
-const SANS = '"Noto Sans Georgian", "Helvetica Neue", Arial, sans-serif';
-const MONO = '"IBM Plex Mono", "Noto Sans Georgian", monospace';
+const SANS = '"Mark GEO CAPS", "Noto Sans Georgian", "Helvetica Neue", Arial, sans-serif';
+const MONO = '"IBM Plex Mono", "Mark GEO CAPS", "Noto Sans Georgian", monospace';
 const DISPLAY = '"Mark GEO CAPS", "Noto Sans Georgian", sans-serif';
 
 function loadImage(src) {

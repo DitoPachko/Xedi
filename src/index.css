@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 /* Display face: Mark GEO CAPS Bold (FontShop). Georgian letters render as
-   capitals (mtavruli). Used for the logo, headings, names and the mobile menu;
-   running text stays in Noto Sans Georgian. Only a bold cut exists, so it is
-   declared for every weight to avoid faux-bold. */
+   capitals (mtavruli). It is the site's only typeface apart from IBM Plex Mono
+   for numbers and labels. Only a bold cut exists, so it is declared for every
+   weight to avoid faux-bold. */
 @font-face {
   font-family: "Mark GEO CAPS";
   src: url("./assets/fonts/MarkGEOCAPS-Bold.woff2") format("woff2");
@@ -101,8 +101,8 @@
   --color-available: var(--available);
   --color-on-photo: var(--on-photo);
 
-  --font-sans: "Noto Sans Georgian", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", "Noto Sans Georgian", ui-monospace, monospace;
+  --font-sans: "Mark GEO CAPS", "Noto Sans Georgian", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", "Mark GEO CAPS", "Noto Sans Georgian", ui-monospace, monospace;
   --font-display: "Mark GEO CAPS", "Noto Sans Georgian", "Helvetica Neue", Arial, sans-serif;
 
   --shadow-card: var(--shadow-card);
@@ -175,6 +175,10 @@
   .grain { animation: none; }
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
 }
+
+/* Bold capitals read better with a touch of air. Elements with their own
+   tracking utility keep it. */
+body { letter-spacing: 0.015em; }
 
 /* Outside any layer on purpose: beats the tight negative tracking utilities,
    which suit lowercase but crowd bold capitals. */
