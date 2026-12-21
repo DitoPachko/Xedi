@@ -23,3 +23,11 @@ export const money = (n, lang) => {
   const s = Math.round(n).toLocaleString('en-US');
   return lang === 'ka' ? s.replace(/,/g, '\u00a0') : s;
 };
+
+const KA_MONTHS = ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'];
+/** "2027-03-03" → "3 მარტი 2027" / "3 March 2027". Georgian months are spelled out because browsers often lack them. */
+export const fmtDay = (ymd, lang) => {
+  if (!ymd) return '';
+  const [y, m, d] = ymd.slice(0, 10).split('-').map(Number);
+  return lang === 'ka' ? `${d} ${KA_MONTHS[m - 1]} ${y}` : new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+};

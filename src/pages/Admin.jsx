@@ -4,12 +4,15 @@ import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useRouter, profileHref } from '../lib/router';
 import { useCatalog } from '../data/store';
-import { cn, initials, money } from '../lib/util';
+import { cn, fmtDay, initials, money } from '../lib/util';
+import { INTRO, PLANS, addTime, planOf, today } from '../lib/plans';
 import SpecularButton from '../components/motion/SpecularButton';
-import { Notice, Spinner, TextArea, useErrorText } from '../components/studio/ui';
+import { Notice, Segmented, Spinner, TextArea, useErrorText } from '../components/studio/ui';
 
 const ease = [0.16, 1, 0.3, 1];
-const FILTERS = ['pending', 'approved', 'rejected', 'draft'];
+const FILTERS = ['pending', 'approved', 'rejected', 'draft', 'paid'];
+// Paying photographers come first in the review queue.
+const paidFirst = (a, b) => Number(planOf(b.profile).active) - Number(planOf(a.profile).active);
 const KA_MONTHS = ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'];
 // Browsers often lack Georgian month names, so spell them out ourselves.
 const fmtDate = (iso, lang) => {
@@ -30,15 +33,20 @@ export default function Admin() {
   const [rows, setRows] = useState(null);
   const [filter, setFilter] = useState('pending');
   const [open, setOpen] = useState(null);
+  const [introLeft, setIntroLeft] = useState(null);
 
   const load = useCallback(async () => {
     if (!backend || !profile?.is_admin) return;
     try { setRows(await backend.listForReview()); } catch { setRows([]); }
+    backend.introLeft?.().then(setIntroLeft).catch(() => {});
   }, [backend, profile]);
   useEffect(() => { load(); }, [load]);
 
-  const counts = useMemo(() => Object.fromEntries(FILTERS.map(f => [f, rows?.filter(r => r.profile.status === f).length ?? 0])), [rows]);
-  const visible = rows?.filter(r => r.profile.status === filter) ?? [];
+  const inFilter = (r, f) => (f === 'paid' ? !!planOf(r.profile).paid : r.profile.status === f);
+  const counts = useMemo(() => Object.fromEntries(FILTERS.map(f => [f, rows?.filter(r => inFilter(r, f)).length ?? 0])), [rows]);
+  const visible = (rows?.filter(r => inFilter(r, filter)) ?? []).sort(
+    filter === 'paid' ? (a, b) => (a.profile.plan_until ?? '').localeCompare(b.profile.plan_until ?? '') : paidFirst,
+  );
 
   if (loading || (user && !profile)) return <div className="grid min-h-[100svh] place-items-center"><Spinner className="size-6 text-muted" /></div>;
   if (!user || !profile.is_admin) {
@@ -68,12 +76,17 @@ export default function Admin() {
             <button key={f} role="tab" type="button" aria-selected={filter === f} onClick={() => { setFilter(f); setOpen(null); }}
               className={cn('relative inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] transition-colors', filter === f ? 'text-canvas' : 'border border-line bg-surface text-ink/80 hover:text-ink')}>
               {filter === f && <motion.span layoutId="admin-filter" transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-full bg-ink" />}
-              <span className="relative">{t(`st.${f}`)}</span>
+              <span className="relative">{f === 'paid' ? t('admin.plan') : t(`st.${f}`)}</span>
               <span className={cn('relative font-mono text-[11px]', filter === f ? 'text-canvas/70' : 'text-muted')}>{counts[f]}</span>
             </button>
           ))}
         </div>
       </LayoutGroup>
+
+      <p className="meta mt-4 flex flex-wrap gap-x-4 gap-y-1">
+        <span>{t('admin.paidFirst')}</span>
+        {introLeft != null && <span className="text-accent">{t('admin.intro')}: {t('admin.introLeft', { n: introLeft })}</span>}
+      </p>
 
       <div className="mt-6 grid gap-3">
         {rows === null ? (
@@ -83,7 +96,7 @@ export default function Admin() {
         ) : (
           <AnimatePresence initial={false}>
             {visible.map(r => (
-              <Applicant key={r.profile.id} row={r} lang={lang} open={open === r.profile.id}
+              <Applicant key={r.profile.id} row={r} rows={rows} introLeft={introLeft} backend={backend} onPlanSaved={() => act(async () => {})} lang={lang} open={open === r.profile.id}
                 onToggle={() => setOpen(o => (o === r.profile.id ? null : r.profile.id))}
                 onStatus={(status, note) => act(() => backend.setStatus(r.profile.id, status, note))}
                 onHide={(workId, hidden) => act(() => backend.setWorkHidden(workId, hidden))}
@@ -96,7 +109,7 @@ export default function Admin() {
   );
 }
 
-function Applicant({ row, open, onToggle, onStatus, onHide, lang }) {
+function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle, onStatus, onHide, lang }) {
   const { t, L } = useI18n();
   const errorText = useErrorText();
   const { profile: p, works } = row;
@@ -120,7 +133,7 @@ function Applicant({ row, open, onToggle, onStatus, onHide, lang }) {
           {p.avatar_url ? <img src={p.avatar_url} alt="" className="size-full object-cover" /> : initials(name)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[16px] font-medium">{name}</span>
+          <span className="flex items-center gap-2 truncate text-[16px] font-medium">{name}<PlanChip profile={p} lang={lang} /></span>
           <span className="block truncate text-[12.5px] text-muted">{t(`role.${p.role}`)} · {t(`city.${p.city}`)} · {t(p.submitted_at ? 'admin.submitted' : 'admin.created', { date })}</span>
         </span>
         <span className="hidden gap-1 sm:flex">
@@ -158,6 +171,7 @@ function Applicant({ row, open, onToggle, onStatus, onHide, lang }) {
                   <dt className="text-muted">{t('contact.email')}</dt><dd className="truncate font-mono text-[12.5px]">{p.contact_email || '—'}</dd>
                   <dt className="text-muted">{t('profile.from')}</dt><dd>{money(p.rate, lang)} ₾</dd>
                 </dl>
+                <PlanControls profile={p} rows={rows} introLeft={introLeft} backend={backend} onSaved={onPlanSaved} />
                 {p.review_note && <Notice><span className="meta mb-1 block">{t('studio.note')}</span>{p.review_note}</Notice>}
                 {error && <Notice tone="error">{error}</Notice>}
 
@@ -188,5 +202,136 @@ function Applicant({ row, open, onToggle, onStatus, onHide, lang }) {
         )}
       </AnimatePresence>
     </motion.article>
+  );
+}
+
+function PlanChip({ profile, lang }) {
+  const { t } = useI18n();
+  const p = planOf(profile);
+  if (!p.paid) return null;
+  return (
+    <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-normal', p.active ? (p.endingSoon ? 'bg-accent/12 text-accent' : 'bg-ink text-canvas') : 'bg-surface-2 text-muted')}>
+      {t(`plan.${p.paid}`)} · {t(p.active ? 'admin.ends' : 'admin.endedOn', { date: fmtDay(p.until, lang) })}
+    </span>
+  );
+}
+
+/**
+ * Plan desk for one photographer: plan, last day, the 5 ₾ intro month and,
+ * for Studio, up to two more photographers who share the plan and its end date.
+ */
+function PlanControls({ profile, rows, introLeft, backend, onSaved }) {
+  const { t, lang, L } = useI18n();
+  const errorText = useErrorText();
+  const nameOf = p => L({ ka: p.name_ka || p.name_en, en: p.name_en || p.name_ka }) || p.contact_email || '—';
+  const leadRow = profile.studio_lead && profile.studio_lead !== profile.id ? rows.find(r => r.profile.id === profile.studio_lead) : null;
+  const currentMembers = rows.filter(r => r.profile.studio_lead === profile.id && r.profile.id !== profile.id).map(r => r.profile.id);
+
+  const [plan, setPlan] = useState(profile.plan ?? 'free');
+  const [until, setUntil] = useState(profile.plan_until ?? '');
+  const [intro, setIntro] = useState(!!profile.intro_offer);
+  const [members, setMembers] = useState(currentMembers);
+  const [pick, setPick] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [saved, setSaved] = useState(false);
+
+  const extend = months => {
+    const base = until && until >= today() ? until : today();
+    setUntil(addTime(base, { months, days: until && until >= today() ? 0 : -1 }));
+    if (plan === 'free') setPlan('pro');
+  };
+  const candidates = rows.filter(r => r.profile.id !== profile.id && !members.includes(r.profile.id)
+    && (!r.profile.studio_lead || r.profile.studio_lead === profile.id) && !currentMembers.includes(r.profile.id));
+  const dirty = plan !== (profile.plan ?? 'free') || until !== (profile.plan_until ?? '') || intro !== !!profile.intro_offer
+    || members.join() !== currentMembers.join();
+  const introDisabled = plan !== INTRO.plan || (!profile.intro_offer && introLeft === 0);
+
+  const save = async () => {
+    setBusy(true); setError(null);
+    try {
+      const paid = plan !== 'free';
+      const end = paid ? until || null : null;
+      await backend.setPlan(profile.id, { plan, plan_until: end, intro_offer: plan === INTRO.plan ? intro : intro && !!profile.intro_offer, studio_lead: plan === 'studio' ? profile.id : null });
+      const keep = plan === 'studio' ? members : [];
+      for (const id of keep) await backend.setPlan(id, { plan: 'studio', plan_until: end, studio_lead: profile.id });
+      for (const id of currentMembers.filter(id => !keep.includes(id))) await backend.setPlan(id, { plan: 'free', plan_until: null, studio_lead: null });
+      setSaved(true); setTimeout(() => setSaved(false), 1800);
+      onSaved();
+    } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+  };
+
+  if (leadRow) {
+    return (
+      <div className="rounded-xl border border-line p-4 text-[13px] text-muted">
+        <p className="meta mb-1">{t('admin.plan')}</p>
+        {t('admin.memberOf', { name: nameOf(leadRow.profile) })} · {planOf(profile).until ? fmtDay(planOf(profile).until, lang) : '—'}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-4 rounded-xl border border-line p-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="meta">{t('admin.plan')}</p>
+        <Segmented value={plan} onChange={setPlan} layoutId={`plan-${profile.id}`} size="sm"
+          options={Object.keys(PLANS).map(id => [id, t(`plan.${id}`)])} />
+      </div>
+
+      <AnimatePresence initial={false}>
+        {plan !== 'free' && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease }} className="grid gap-4 overflow-hidden">
+            <label className="grid gap-1.5">
+              <span className="text-[12.5px] text-muted">{t('admin.planUntil')}</span>
+              <input type="date" value={until} min={today()} onChange={e => setUntil(e.target.value)}
+                className="h-10 rounded-lg border border-line bg-surface-2/60 px-3 font-mono text-[13px] outline-none focus:border-ink" />
+            </label>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => extend(1)} className="h-8 rounded-full border border-line px-3 text-[12.5px] transition-colors hover:border-ink">{t('admin.plus1m')}</button>
+              <button type="button" onClick={() => extend(12)} className="h-8 rounded-full border border-line px-3 text-[12.5px] transition-colors hover:border-ink">{t('admin.plus1y')}</button>
+            </div>
+
+            {plan === INTRO.plan && (
+              <label className={cn('flex items-center justify-between gap-3 text-[13px]', introDisabled && !intro && 'opacity-50')}>
+                <span>{t('admin.intro')} <span className="font-mono text-[11px] text-muted">{introLeft != null && t('admin.introLeft', { n: introLeft })}</span></span>
+                <input type="checkbox" checked={intro} disabled={introDisabled && !intro} onChange={e => setIntro(e.target.checked)} className="size-4 accent-[var(--color-accent)]" />
+              </label>
+            )}
+
+            {plan === 'studio' && (
+              <div className="grid gap-2">
+                <p className="text-[12.5px] text-muted">{t('admin.membersHint')}</p>
+                <ul className="grid gap-1.5">
+                  <li className="rounded-lg bg-surface-2/60 px-3 py-2 text-[13px]">{nameOf(profile)}</li>
+                  {members.map(id => {
+                    const m = rows.find(r => r.profile.id === id)?.profile;
+                    return (
+                      <li key={id} className="flex items-center justify-between rounded-lg bg-surface-2/60 px-3 py-2 text-[13px]">
+                        {m ? nameOf(m) : id}
+                        <button type="button" onClick={() => setMembers(ms => ms.filter(x => x !== id))} aria-label="×" className="text-muted hover:text-accent">×</button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {members.length < PLANS.studio.seats - 1 && candidates.length > 0 && (
+                  <div className="flex gap-2">
+                    <select value={pick} onChange={e => setPick(e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface-2/60 px-2 text-[13px]">
+                      <option value="">{t('admin.addMember')}…</option>
+                      {candidates.map(r => <option key={r.profile.id} value={r.profile.id}>{nameOf(r.profile)}</option>)}
+                    </select>
+                    <button type="button" disabled={!pick} onClick={() => { setMembers(ms => [...ms, pick]); setPick(''); }} className="h-9 rounded-full border border-line px-3 text-[12.5px] disabled:opacity-40">+</button>
+                  </div>
+                )}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {error && <Notice tone="error">{error}</Notice>}
+      <SpecularButton size="sm" disabled={!dirty || busy || (plan !== 'free' && !until)} onClick={save}>
+        {busy ? <Spinner /> : saved ? t('admin.planSaved') : t('admin.savePlan')}
+      </SpecularButton>
+    </div>
   );
 }

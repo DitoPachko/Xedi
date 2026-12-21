@@ -5,7 +5,9 @@ import { useAuth } from '../lib/auth';
 import { useRouter, profileHref } from '../lib/router';
 import { useCatalog } from '../data/store';
 import { MIN_WORKS, completeness, missing } from '../lib/backend/shape';
-import { cn, initials } from '../lib/util';
+import { cn, fmtDay, initials } from '../lib/util';
+import { PLANS, planOf } from '../lib/plans';
+import { Usage } from '../components/studio/Portfolio';
 import SpecularButton from '../components/motion/SpecularButton';
 import { Card, Notice, Spinner, useErrorText } from '../components/studio/ui';
 import ProfileForm from '../components/studio/ProfileForm';
@@ -78,6 +80,8 @@ export default function Studio() {
           </button>
         </div>
       </header>
+
+      <PlanBanner profile={profile} />
 
       <nav className="sticky top-[76px] z-30 mt-10 border-b border-line bg-canvas/85 backdrop-blur-md" aria-label={t('nav.studio')}>
         <div role="tablist" className="container-x no-scrollbar flex gap-1 overflow-x-auto">
@@ -152,8 +156,9 @@ function Overview({ backend, profile, works, todo, onSaved, go }) {
       </Card>
 
       <Completeness profile={profile} works={works} go={go} />
+      <PlanCard profile={profile} works={works} go={go} />
 
-      <Card className="lg:col-span-2">
+      <Card>
         <dl className="grid grid-cols-3 gap-4">
           {stats.map(([n, key]) => (
             <div key={key}>
@@ -229,6 +234,72 @@ function Completeness({ profile, works, go }) {
             <p className="mt-4 flex items-center gap-2 text-[12.5px] text-muted"><span className="size-1.5 rounded-full bg-accent" aria-hidden />{t('studio.pct.required')}</p>
           )}
         </>
+      )}
+    </Card>
+  );
+}
+
+/** Reminder a week before a paid plan ends, and a calm note once it has. */
+function PlanBanner({ profile }) {
+  const { t, lang } = useI18n();
+  const p = planOf(profile);
+  if (!p.endingSoon && !p.ended) return null;
+  const free = PLANS.free;
+  const text = p.ended
+    ? t('studio.plan.ended', { plan: t(`plan.${p.paid}`), date: fmtDay(p.until, lang), works: free.works, packages: free.packages })
+    : t('studio.plan.soon', { plan: t(`plan.${p.paid}`), date: fmtDay(p.until, lang) });
+  return (
+    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }} className="container-x mt-8">
+      <div className={cn('flex flex-wrap items-center justify-between gap-4 rounded-[18px] border px-5 py-4', p.ended ? 'border-line bg-surface' : 'border-accent/30 bg-accent/6')}>
+        <p className="flex max-w-3xl items-start gap-3 text-[14px] leading-relaxed">
+          <span className={cn('mt-[7px] size-2 shrink-0 rounded-full', p.ended ? 'bg-muted' : 'bg-accent')} aria-hidden />
+          {text}
+        </p>
+        <a href="#pricing" className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn transition-transform active:scale-[0.97]">
+          {t('studio.plan.renew')} <span aria-hidden>→</span>
+        </a>
+      </div>
+    </motion.div>
+  );
+}
+
+function PlanCard({ profile, works, go }) {
+  const { t, lang } = useI18n();
+  const p = planOf(profile);
+  const limits = PLANS[p.id];
+  const pkgs = Array.isArray(profile.packages) ? profile.packages.length : 0;
+  return (
+    <Card className="grid content-start gap-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="meta">{t('studio.plan.label')}</p>
+          <p className="mt-2 flex items-center gap-2 text-[clamp(1.4rem,1.2rem+0.8vw,1.9rem)] font-medium leading-none">
+            {t(`plan.${p.id}`)}
+            {p.intro && <span className="rounded-full bg-accent/12 px-2.5 py-1 text-[11px] font-normal text-accent">{t('studio.plan.badge')}</span>}
+          </p>
+        </div>
+        {p.active && (
+          <p className="text-right text-[12.5px] text-muted">
+            {t('studio.plan.until', { date: fmtDay(p.until, lang) })}
+            <span className="mt-1 block font-mono text-[11px]">{t('studio.plan.daysLeft', { n: p.daysLeft })}</span>
+          </p>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <button type="button" onClick={() => go('portfolio')} className="grid gap-2 text-left">
+          <span className="meta">{t('studio.tab.portfolio')}</span>
+          <Usage n={works.length} max={limits.works} />
+        </button>
+        <button type="button" onClick={() => go('packages')} className="grid gap-2 text-left">
+          <span className="meta">{t('studio.tab.packages')}</span>
+          <Usage n={pkgs} max={limits.packages} />
+        </button>
+      </div>
+      {!p.active && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <p className="text-[13px] text-muted">{t('studio.plan.freeBody', { works: limits.works, packages: limits.packages })}</p>
+          <a href="#pricing" className="text-[13px] underline decoration-line underline-offset-4 transition-colors hover:text-accent">{t('studio.plan.see')} →</a>
+        </div>
       )}
     </Card>
   );

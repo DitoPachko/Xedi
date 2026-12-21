@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
-import { GEAR_MAX, MAX_PACKAGES, blankPackage } from '../../lib/backend/shape';
+import { GEAR_MAX, blankPackage } from '../../lib/backend/shape';
+import { limitsOf, planOf } from '../../lib/plans';
 import { cn } from '../../lib/util';
 import { Card, CardTitle, Input, SaveBar, Segmented, TextArea, useDraft, useErrorText } from './ui';
 
@@ -24,6 +25,8 @@ export default function PackagesForm({ backend, profile, onSaved }) {
   });
   const { draft } = form;
   const many = draft.packages.length > 1;
+  const max = limitsOf(profile).packages;
+  const free = planOf(profile).id === 'free';
 
   const setPkg = (i, patch) => form.setDraft(d => ({ ...d, packages: d.packages.map((p, j) => (j === i ? { ...p, ...patch } : p)) }));
   const setText = (i, key, value) => setPkg(i, { [key]: { ...draft.packages[i][key], [textLang]: value } });
@@ -34,7 +37,7 @@ export default function PackagesForm({ backend, profile, onSaved }) {
     setPkg(i, { items: Array.from({ length: n }, (_, k) => ({ ...(old[k] ?? { ka: '', en: '' }), [textLang]: lines[k] ?? '' })).filter((x, k) => k < lines.length || x.ka || x.en) });
   };
   const feature = i => form.setDraft(d => ({ ...d, packages: d.packages.map((p, j) => ({ ...p, featured: j === i && !p.featured })) }));
-  const add = () => form.setDraft(d => (d.packages.length >= MAX_PACKAGES ? d : { ...d, packages: [...d.packages, blankPackage()] }));
+  const add = () => form.setDraft(d => (d.packages.length >= max ? d : { ...d, packages: [...d.packages, blankPackage()] }));
   const remove = i => form.setDraft(d => ({ ...d, packages: d.packages.filter((_, j) => j !== i) }));
 
   return (
@@ -46,6 +49,12 @@ export default function PackagesForm({ backend, profile, onSaved }) {
           <Segmented value={textLang} onChange={setTextLang} layoutId="pkg-lang" size="sm" options={[['ka', 'ქართ'], ['en', 'EN']]} />
         </div>
       </div>
+
+      {draft.packages.length > max && (
+        <p className="rounded-xl bg-accent/8 px-4 py-3 text-[13.5px] leading-relaxed text-ink/85">
+          {t('studio.plan.pkgHidden', { n: max })} <a href="#pricing" className="underline decoration-line underline-offset-4">{t('studio.plan.renew')}</a>
+        </p>
+      )}
 
       <LayoutGroup>
         <motion.div layout className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -59,7 +68,7 @@ export default function PackagesForm({ backend, profile, onSaved }) {
                 exit={{ opacity: 0, scale: 0.94 }}
                 transition={{ duration: 0.45, ease }}
               >
-                <Card className={cn('grid h-full content-start gap-4 transition-colors', p.featured && many && 'border-ink/40')}>
+                <Card className={cn('grid h-full content-start gap-4 transition-[border-color,opacity]', p.featured && many && 'border-ink/40', i >= max && 'opacity-55')}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="meta">{t('studio.p.tier', { n: i + 1 })}</span>
                     <div className="flex items-center gap-1.5">
@@ -91,7 +100,7 @@ export default function PackagesForm({ backend, profile, onSaved }) {
                 </Card>
               </motion.div>
             ))}
-            {draft.packages.length < MAX_PACKAGES && (
+            {draft.packages.length < max ? (
               <motion.button
                 key="add"
                 layout
@@ -108,9 +117,25 @@ export default function PackagesForm({ backend, profile, onSaved }) {
                     <svg viewBox="0 0 16 16" className="size-4" aria-hidden><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
                   </span>
                   <span className="text-[14px]">{t('studio.p.add')}</span>
-                  <span className="meta">{draft.packages.length} / {MAX_PACKAGES}</span>
+                  <span className="meta">{draft.packages.length} / {max}</span>
                 </span>
               </motion.button>
+            ) : free && (
+              <motion.a
+                key="upgrade"
+                layout
+                href="#pricing"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.35, ease }}
+                className="group grid min-h-[220px] place-items-center rounded-[18px] border border-dashed border-line-2 px-6 text-center text-muted transition-colors hover:border-ink hover:text-ink"
+              >
+                <span className="grid justify-items-center gap-3">
+                  <span className="text-[14px] leading-relaxed">{t('studio.plan.pkgFull')}</span>
+                  <span className="meta transition-transform duration-300 group-hover:translate-x-0.5">{t('studio.plan.see')} →</span>
+                </span>
+              </motion.a>
             )}
           </AnimatePresence>
         </motion.div>

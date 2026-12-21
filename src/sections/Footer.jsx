@@ -25,8 +25,9 @@ export default function Footer() {
       </div>
 
       <div className="container-x mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-line py-6 text-[13px] text-muted">
-        <nav className="flex gap-6">
+        <nav className="flex flex-wrap gap-x-6 gap-y-2">
           <a href="#about" className="transition-colors hover:text-ink">{t('footer.about')}</a>
+          <a href="#pricing" className="transition-colors hover:text-ink">{t('footer.pricing')}</a>
           <a href="#terms" className="transition-colors hover:text-ink">{t('footer.terms')}</a>
           <a href="#privacy" className="transition-colors hover:text-ink">{t('footer.privacy')}</a>
         </nav>

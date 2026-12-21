@@ -89,6 +89,15 @@ do $$ begin
 end $$;
 create index if not exists profiles_status on public.profiles (status);
 
+-- Plans (src/lib/plans.js). Payment is manual: an admin sets the plan and the
+-- last day it runs. After that day the profile behaves as Free again.
+alter table public.profiles add column if not exists plan text not null default 'free';
+alter table public.profiles add column if not exists plan_until date;
+alter table public.profiles add column if not exists intro_offer boolean not null default false;
+alter table public.profiles add column if not exists studio_lead uuid references public.profiles (id) on delete set null;
+alter table public.profiles drop constraint if exists profiles_plan_check;
+alter table public.profiles add constraint profiles_plan_check check (plan in ('free', 'pro', 'studio'));
+
 -- ───────────────────────────────────────────────────────────── helpers
 
 -- security definer so policies can ask "is this user an admin?" without
@@ -97,6 +106,24 @@ create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((select is_admin from profiles where id = auth.uid()), false);
 $$;
+
+-- What a plan allows today. Free: 8 photos, 1 package. Pro and Studio: 100 and 4.
+create or replace function public.plan_works_limit(p_plan text, p_until date) returns integer
+language sql stable as $$
+  select case when p_plan in ('pro', 'studio') and p_until >= current_date then 100 else 8 end;
+$$;
+create or replace function public.plan_packages_limit(p_plan text, p_until date) returns integer
+language sql stable as $$
+  select case when p_plan in ('pro', 'studio') and p_until >= current_date then 4 else 1 end;
+$$;
+
+-- Public: how many of the 50 first-month-for-5-₾ offers are left (for the pricing page).
+create or replace function public.intro_offers_left() returns integer
+language sql stable security definer set search_path = public as $$
+  select greatest(0, 50 - (select count(*) from profiles where intro_offer))::integer;
+$$;
+revoke all on function public.intro_offers_left() from public;
+grant execute on function public.intro_offers_left() to anon, authenticated;
 
 -- New account → empty creator profile, filled from the sign-up form.
 create or replace function public.handle_new_user() returns trigger
@@ -135,6 +162,11 @@ begin
   if current_user not in ('anon', 'authenticated') then return new; end if;
   if public.is_admin() then
     if new.status is distinct from old.status then new.reviewed_at := now(); end if;
+    -- The 5 ₾ intro month: Pro only, 50 in total.
+    if new.intro_offer and not old.intro_offer then
+      if new.plan <> 'pro' then raise exception 'intro_plan' using errcode = 'P0001'; end if;
+      if (select count(*) from profiles where intro_offer) >= 50 then raise exception 'intro_full' using errcode = 'P0001'; end if;
+    end if;
     return new;
   end if;
 
@@ -144,6 +176,19 @@ begin
   new.review_note   := old.review_note;
   new.reviewed_at   := old.reviewed_at;
   new.submitted_at  := old.submitted_at;
+  -- Plans are set by an admin only.
+  new.plan          := old.plan;
+  new.plan_until    := old.plan_until;
+  new.intro_offer   := old.intro_offer;
+  new.studio_lead   := old.studio_lead;
+
+  -- Packages can't grow past the plan; editing or removing is always allowed.
+  if new.packages is distinct from old.packages
+     and jsonb_typeof(new.packages) = 'array'
+     and jsonb_array_length(new.packages) > public.plan_packages_limit(new.plan, new.plan_until)
+     and jsonb_array_length(new.packages) > coalesce(case when jsonb_typeof(old.packages) = 'array' then jsonb_array_length(old.packages) end, 0) then
+    raise exception 'plan_limit' using errcode = 'P0001';
+  end if;
 
   if new.status is distinct from old.status then
     if new.status = 'pending' and old.status in ('draft', 'rejected') then
@@ -176,6 +221,23 @@ end $$;
 drop trigger if exists guard_work on public.works;
 create trigger guard_work before update on public.works
   for each row execute function public.guard_work();
+
+-- Uploads stop at the plan's photo limit.
+create or replace function public.guard_work_limit() returns trigger
+language plpgsql security invoker set search_path = public as $$
+declare lim integer;
+begin
+  if current_user not in ('anon', 'authenticated') or public.is_admin() then return new; end if;
+  select public.plan_works_limit(plan, plan_until) into lim from profiles where id = new.creator_id;
+  if (select count(*) from works where creator_id = new.creator_id) >= coalesce(lim, 8) then
+    raise exception 'plan_limit' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists guard_work_limit on public.works;
+create trigger guard_work_limit before insert on public.works
+  for each row execute function public.guard_work_limit();
 
 -- Views and phone-number reveals, counted only for live profiles and
 -- never for the creator looking at their own page.

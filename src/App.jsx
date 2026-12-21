@@ -19,6 +19,7 @@ const Studio = lazy(() => import('./pages/Studio'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Shortlist = lazy(() => import('./pages/Shortlist'));
 const Legal = lazy(() => import('./pages/Legal'));
+const Pricing = lazy(() => import('./pages/Pricing'));
 const PAGE_ROUTES = ['#login', '#signup', '#studio', '#admin', '#shortlist', '#about', '#terms', '#privacy'];
 
 /**
@@ -102,6 +103,7 @@ function Shell() {
     about: () => <Legal page="about" />,
     terms: () => <Legal page="terms" />,
     privacy: () => <Legal page="privacy" />,
+    pricing: () => <Pricing />,
   }[route.name] ?? (() => <Home />);
 
   return (

@@ -13,7 +13,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
  * Swap for react-router once the app has a server that handles real paths.
  */
 const RouterContext = createContext(null);
-const PAGES = ['login', 'signup', 'studio', 'admin', 'shortlist', 'about', 'terms', 'privacy'];
+const PAGES = ['login', 'signup', 'studio', 'admin', 'shortlist', 'about', 'terms', 'privacy', 'pricing'];
 
 function parse(hash) {
   const h = hash.replace(/^#/, '');

@@ -1,4 +1,5 @@
 import { CATEGORIES } from '../../data/catalog';
+import { limitsOf } from '../plans';
 
 /**
  * One place that knows how database rows become the objects the public
@@ -69,6 +70,10 @@ export function newProfile({ id, email, name = '', role = 'portrait' }) {
     reviewed_at: null,
     views: 0,
     phone_reveals: 0,
+    plan: 'free',
+    plan_until: null,
+    intro_offer: false,
+    studio_lead: null,
   };
 }
 
@@ -119,6 +124,8 @@ export const cleanInstagram = s => (s || '').trim().replace(/^@/, '').replace(/^
 /** Database rows → the object the public site renders. */
 export function toCreator(p, works) {
   const name = bi(p.name_ka, p.name_en);
+  // Over the plan's limits (e.g. Pro has ended) the extra photos and packages are kept but not shown.
+  const limit = limitsOf(p);
   const creator = {
     id: p.id,
     slug: p.slug,
@@ -133,12 +140,12 @@ export function toCreator(p, works) {
     bio: bi(p.bio_ka, p.bio_en),
     contacts: { phone: p.phone, instagram: p.instagram, email: p.contact_email },
     languages: p.languages?.length ? p.languages : ['ka'],
-    packages: (p.packages ?? []).filter(k => k.price > 0),
+    packages: (p.packages ?? []).slice(0, limit.packages).filter(k => k.price > 0),
     gear: typeof p.gear === 'string' ? p.gear.trim() : '',
     response: p.response_hours,
     avatar: p.avatar_url ?? null,
   };
-  creator.works = works.filter(w => !w.hidden).map((w, i) => ({
+  creator.works = works.filter(w => !w.hidden).slice(0, limit.works).map((w, i) => ({
     id: w.id,
     no: String(200 + i).padStart(3, '0'),
     creator,

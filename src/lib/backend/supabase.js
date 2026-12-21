@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { missing, slugify } from './shape';
+import { limitsOf } from '../plans';
 import { processAvatar, processFile } from './media';
 
 /**
@@ -27,7 +28,15 @@ function authCode(error) {
   if (/rate limit/i.test(m) || c.startsWith('over_')) return 'rate';
   return 'network';
 }
-const fail = (error, code) => { throw new BackendError(code ?? 'network', error); };
+// Plan rules raised by the database (supabase/schema.sql) come back as their own codes.
+const dbCode = error => {
+  const m = error?.message ?? '';
+  if (/plan_limit/.test(m)) return 'planLimit';
+  if (/intro_full/.test(m)) return 'introFull';
+  if (/intro_plan/.test(m)) return 'introPlan';
+  return undefined;
+};
+const fail = (error, code) => { throw new BackendError(code ?? dbCode(error) ?? 'network', error); };
 
 export function createSupabaseBackend(url, key) {
   const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -161,6 +170,12 @@ export function createSupabaseBackend(url, key) {
 
     async addWork(file, meta = {}, onStage = () => {}) {
       const u = await requireUser();
+      // Check the plan before processing and uploading; the database checks again on insert.
+      const [{ data: me }, { count: have }] = await Promise.all([
+        sb.from('profiles').select('plan, plan_until').eq('id', u.id).single(),
+        sb.from('works').select('id', { count: 'exact', head: true }).eq('creator_id', u.id),
+      ]);
+      if (me && (have ?? 0) >= limitsOf(me).works) fail(null, 'planLimit');
       onStage('processing');
       const m = await processFile(file);
       onStage('uploading');
@@ -257,6 +272,20 @@ export function createSupabaseBackend(url, key) {
         .eq('id', profileId);
       if (error) fail(error);
       emit();
+    },
+
+    async setPlan(profileId, patch) {
+      const allowed = ['plan', 'plan_until', 'intro_offer', 'studio_lead'];
+      const clean = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
+      const { error } = await sb.from('profiles').update(clean).eq('id', profileId);
+      if (error) fail(error);
+      emit();
+    },
+
+    async introLeft() {
+      const { data, error } = await sb.rpc('intro_offers_left');
+      if (error) return null;
+      return data;
     },
 
     async setWorkHidden(workId, hidden) {

@@ -2,7 +2,7 @@
 // { h, p: [paragraphs] } in both languages. Plain text only.
 import { BRAND } from '../lib/brand';
 
-export const LEGAL_UPDATED = '2026-12-20';
+export const LEGAL_UPDATED = '2026-12-21';
 
 export const LEGAL = {
   about: {
@@ -98,14 +98,37 @@ export const LEGAL = {
         },
       },
       {
-        h: { ka: '5. პასუხისმგებლობა', en: '5. Liability' },
+        h: { ka: '5. ფასიანი გეგმები', en: '5. Paid plans' },
+        p: {
+          ka: [
+            `კლიენტებისთვის ${BRAND.ka} უფასოა. ფოტოგრაფებს აქვთ სამი გეგმა: „უფასო“ (8 ფოტო, 1 პაკეტი), „Pro“ (19 ₾ თვეში ან 190 ₾ წელიწადში; 100 ფოტო, 4 პაკეტი) და „Studio“ (49 ₾ თვეში ან 490 ₾ წელიწადში; 3 ფოტოგრაფამდე, თითოეულს Pro-ს ლიმიტებით). ფასები მოცემულია ლარში. მიმდინარე ფასები და შესაძლებლობები ყოველთვის ჩანს გვერდზე „ფასები“.`,
+            'გადახდა ხდება საბანკო გადარიცხვით. გეგმას ჩავრთავთ თანხის მიღების დღეს და განვსაზღვრავთ მის ბოლო დღეს, რომელსაც სტუდიაში დაინახავ. გეგმა ავტომატურად არ განახლდება და ბარათიდან თანხა არ ჩამოიჭრება. ვადის ამოწურვამდე ერთი კვირით ადრე სტუდიაში შეგახსენებთ.',
+            'ბოლო დღის შემდეგ პროფილი უფასო გეგმაზე გადადის. არაფერი იშლება: ჩანს პირველი 8 ფოტო და 1 პაკეტი, დანარჩენი შენახულია და გეგმის განახლებისთანავე ისევ გამოჩნდება.',
+            'პირველ 50 ფოტოგრაფს შეუძლია Pro-ს პირველი თვე 5 ₾-ად აიღოს — ერთხელ, მხოლოდ ინდივიდუალურ Pro გეგმაზე. მომდევნო თვიდან მოქმედებს ჩვეულებრივი ფასი, ან გეგმა უბრალოდ არ გრძელდება.',
+            'გეგმა არ ცვლის ფოტოგრაფის ადგილს საიტზე — რიგი ერთნაირია ყველასთვის. ის აძლევს მეტ ადგილს ნამუშევრებისთვის და დამატებით ინსტრუმენტებს.',
+            'დაწყებული პერიოდის თანხა არ ბრუნდება, გარდა იმ შემთხვევისა, როცა სერვისი ჩვენი მიზეზით ვერ მიიღე ან ჩვენ დავარღვიეთ ეს წესები. წლიური გეგმის შეწყვეტის შემთხვევაში დაგვიკავშირდი და სამართლიან გამოსავალს ვიპოვით. პროფილის მოხსნისას წესების დარღვევის გამო თანხა არ ბრუნდება.',
+            'ფასები შეიძლება შეიცვალოს. ცვლილება არ ეხება უკვე გადახდილ პერიოდს და ძალაში შედის მხოლოდ მომდევნო გადახდიდან; წინასწარ შეგატყობინებთ ელფოსტით.',
+          ],
+          en: [
+            `${BRAND.en} is free for clients. Photographers have three plans: Free (8 photos, 1 package), Pro (19 ₾ a month or 190 ₾ a year; 100 photos, 4 packages) and Studio (49 ₾ a month or 490 ₾ a year; up to 3 photographers, each with Pro limits). Prices are in Georgian lari. Current prices and features are always on the Pricing page.`,
+            'Payment is by bank transfer. We switch the plan on the day the money arrives and set its last day, which you can see in your studio. Plans do not renew automatically and no card is charged. Your studio reminds you a week before the plan ends.',
+            'After the last day the profile moves to Free. Nothing is deleted: the first 8 photos and 1 package stay visible, and the rest are kept and shown again as soon as the plan is renewed.',
+            'The first 50 photographers can take their first month of Pro for 5 ₾ — once, on the individual Pro plan only. From the next month the normal price applies, or the plan simply ends.',
+            'A plan never changes where a photographer appears on the site — the order is the same for everyone. It gives more room for work and extra tools.',
+            'Money for a period that has started is not refunded, unless you could not use the service because of us or we broke these terms. If you want to end a yearly plan early, write to us and we will find a fair solution. There is no refund when a profile is removed for breaking these terms.',
+            'Prices may change. A change never affects a period already paid for and applies only from your next payment; we will tell you by email in advance.',
+          ],
+        },
+      },
+      {
+        h: { ka: '6. პასუხისმგებლობა', en: '6. Liability' },
         p: {
           ka: ['ვცდილობთ, საიტი სწორად და შეუფერხებლად მუშაობდეს, მაგრამ ვერ ვიძლევით გარანტიას. ფოტოგრაფების მიერ მითითებული ფასები და ინფორმაცია მათი პასუხისმგებლობაა.'],
           en: ['We try to keep the site accurate and running, but we cannot guarantee it. Prices and details on a profile are the photographer\'s responsibility.'],
         },
       },
       {
-        h: { ka: '6. ცვლილებები', en: '6. Changes' },
+        h: { ka: '7. ცვლილებები', en: '7. Changes' },
         p: {
           ka: ['წესები შეიძლება განახლდეს. მნიშვნელოვან ცვლილებებზე ფოტოგრაფებს ელფოსტით შევატყობინებთ. ეს წესები რეგულირდება საქართველოს კანონმდებლობით.'],
           en: ['These terms may change. We will email photographers about significant changes. These terms are governed by the laws of Georgia.'],
@@ -139,10 +162,12 @@ export const LEGAL = {
         p: {
           ka: [
             'ვინახავთ ელფოსტას, სახელს, პროფილის ტექსტებს, საკონტაქტო მონაცემებს, ფასებს და ფოტოებს. ყველაფერი, რასაც პროფილზე წერ, გარდა ელფოსტისა და პაროლისა, საჯაროა მოდერაციის შემდეგ.',
+            'თუ ფასიან გეგმას იძენ, ვინახავთ გეგმას, მის ბოლო დღეს და გადახდის ჩანაწერს (თანხა, თარიღი, გადამხდელის სახელი), რადგან ეს საბუღალტრო აღრიცხვისთვისაა საჭირო. ბარათის მონაცემებს არ ვინახავთ.',
             'ფოტოები ატვირთვამდე, შენსავე ბრაუზერში მუშავდება: იცვლება ზომა და იშლება ყველა მეტამონაცემი, მათ შორის GPS-კოორდინატები. ვინახავთ მხოლოდ კამერის დეტალებს — მოდელს, ობიექტივს, დიაფრაგმას, ექსპოზიციას და ISO-ს — რომ კადრის ქვეშ გამოჩნდეს.',
           ],
           en: [
             'We store your email, name, profile texts, contact details, rates and photos. Everything you put on your profile, except your email and password, is public once approved.',
+            'If you buy a paid plan, we keep the plan, its last day and the payment record (amount, date, payer\'s name), because accounting requires it. We never store card details.',
             'Photos are processed in your own browser before upload: they are resized and all metadata is removed, including GPS location. We keep only the camera details — model, lens, aperture, shutter speed and ISO — so they can be shown under the photo.',
           ],
         },

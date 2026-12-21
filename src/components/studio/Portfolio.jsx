@@ -3,6 +3,7 @@ import { AnimatePresence, Reorder, motion, useDragControls } from 'framer-motion
 import { useI18n } from '../../lib/i18n';
 import { CATEGORIES } from '../../data/catalog';
 import { MIN_WORKS } from '../../lib/backend/shape';
+import { limitsOf, planOf } from '../../lib/plans';
 import { exifLine } from '../../lib/backend/exif';
 import { cn } from '../../lib/util';
 import { CheckIcon } from '../Icons';
@@ -23,6 +24,16 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const input = useRef(null);
   const running = useRef(false);
   const pending = useRef([]);
+
+  const limit = limitsOf(profile).works;
+  const free = planOf(profile).id === 'free';
+  const inFlight = queue.filter(q => q.stage !== 'done' && q.stage !== 'error').length;
+  const room = Math.max(0, limit - works.length - inFlight);
+  const full = room === 0 && !inFlight;
+  const [trimmed, setTrimmed] = useState(false);
+  // Photos past the limit (counting only those not hidden by a moderator) stay saved but aren't shown.
+  const shownIds = new Set(works.filter(w => !w.hidden).slice(0, limit).map(w => w.id));
+  const overLimit = works.filter(w => !w.hidden && !shownIds.has(w.id)).length;
 
   const update = (key, patch) => setQueue(q => q.map(x => (x.key === key ? { ...x, ...patch } : x)));
 
@@ -45,7 +56,9 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   };
 
   const add = files => {
-    const items = [...files].map(file => ({
+    const all = [...files];
+    setTrimmed(all.length > room);
+    const items = all.slice(0, room).map(file => ({
       key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 7)}`,
       file,
       name: file.name,
@@ -64,7 +77,9 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
 
   return (
     <div className="grid gap-5 pb-24">
-      {/* drop zone */}
+      {full ? (
+        <LimitCard limit={limit} free={free} />
+      ) : (
       <motion.label
         onDragOver={e => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
@@ -81,7 +96,17 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         <p className="mt-5 text-[clamp(1.15rem,1rem+0.6vw,1.5rem)] font-medium tracking-[-0.02em]">{t('studio.drop.title')}</p>
         <p className="mt-2 text-[13px] text-muted">{t('studio.drop.sub')}</p>
         <span className="mt-6 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn">{t('studio.drop.choose')}</span>
+        <Usage n={works.length} max={limit} className="mt-6 w-48" />
       </motion.label>
+      )}
+
+      <AnimatePresence initial={false}>
+        {trimmed && !full && (
+          <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden text-[13px] text-muted">
+            {t(free ? 'studio.plan.worksFull' : 'studio.plan.worksMax', { max: limit })} <a href="#pricing" className="text-ink underline decoration-line underline-offset-4">{t('studio.plan.see')}</a>
+          </motion.p>
+        )}
+      </AnimatePresence>
 
       {/* upload queue */}
       <AnimatePresence initial={false}>
@@ -112,9 +137,14 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
           <p className="meta">{t('creators.works', { n: works.length })}</p>
           <p className="text-[12.5px] text-muted">{works.length ? t('studio.works.hint') : t('studio.works.empty', { n: MIN_WORKS })}</p>
         </div>
+        {overLimit > 0 && (
+          <p className="mx-2 mb-3 rounded-xl bg-accent/8 px-3 py-2.5 text-[13px] leading-relaxed text-ink/85">
+            {t('studio.plan.worksHidden', { n: overLimit })} <a href="#pricing" className="underline decoration-line underline-offset-4">{t('studio.plan.renew')}</a>
+          </p>
+        )}
         <Reorder.Group axis="y" values={works} onReorder={setWorks} className="grid gap-2">
           {works.map((w, i) => (
-            <WorkRow key={w.id} work={w} index={i} isCover={profile.cover_work_id === w.id} backend={backend}
+            <WorkRow key={w.id} work={w} index={i} offPlan={!w.hidden && !shownIds.has(w.id)} isCover={profile.cover_work_id === w.id} backend={backend}
               onCommitOrder={commitOrder}
               onChange={nw => setWorks(ws => ws.map(x => (x.id === nw.id ? nw : x)))}
               onDelete={() => setWorks(ws => ws.filter(x => x.id !== w.id))}
@@ -127,7 +157,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   );
 }
 
-function WorkRow({ work: w, index, isCover, backend, onChange, onDelete, onCover, onCommitOrder }) {
+function WorkRow({ work: w, index, offPlan, isCover, backend, onChange, onDelete, onCover, onCommitOrder }) {
   const { t, lang } = useI18n();
   const controls = useDragControls();
   const [confirm, setConfirm] = useState(false);
@@ -164,7 +194,7 @@ function WorkRow({ work: w, index, isCover, backend, onChange, onDelete, onCover
       </button>
 
       <div className="relative aspect-square overflow-hidden rounded-lg bg-surface-2" style={{ backgroundColor: w.tone }}>
-        {w.thumb_url && <img src={w.thumb_url} alt="" draggable="false" className={cn('size-full object-cover', w.hidden && 'opacity-40 grayscale')} />}
+        {w.thumb_url && <img src={w.thumb_url} alt="" draggable="false" className={cn('size-full object-cover transition-[opacity,filter] duration-300', (w.hidden || offPlan) && 'opacity-40 grayscale')} />}
         <span className="absolute left-1.5 top-1.5 rounded-full bg-surface/90 px-1.5 font-mono text-[10px] text-ink">{String(index + 1).padStart(2, '0')}</span>
       </div>
 
@@ -192,6 +222,7 @@ function WorkRow({ work: w, index, isCover, backend, onChange, onDelete, onCover
           <span className="text-ink/70">{t('exif.title')}:</span> {exifLine(w.exif) || t('exif.none')}
         </p>
         {w.hidden && <p className="text-[12px] text-accent">{t('studio.w.hidden')}</p>}
+        {offPlan && <p className="text-[12px] text-muted">{t('studio.w.offPlan')}</p>}
       </div>
 
       <div className="flex flex-col items-end gap-1 self-start">
@@ -232,5 +263,35 @@ function UploadGlyph({ active }) {
         <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     </motion.span>
+  );
+}
+
+/** "6 / 8" with a thin bar that fills as the plan's photo limit approaches. */
+export function Usage({ n, max, className }) {
+  const { t } = useI18n();
+  const pct = Math.min(100, (n / max) * 100);
+  return (
+    <span className={cn('grid gap-1.5', className)}>
+      <span className="relative h-1 overflow-hidden rounded-full bg-line">
+        <motion.span className={cn('absolute inset-y-0 left-0 rounded-full', pct >= 100 ? 'bg-accent' : 'bg-ink')} initial={false} animate={{ width: `${pct}%` }} transition={{ duration: 0.6, ease }} />
+      </span>
+      <span className="meta text-center">{t('studio.plan.usage', { n, max })}</span>
+    </span>
+  );
+}
+
+function LimitCard({ limit, free }) {
+  const { t } = useI18n();
+  return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }}
+      className="grid justify-items-center gap-4 rounded-[18px] border border-line bg-surface px-6 py-12 text-center">
+      <Usage n={limit} max={limit} className="w-48" />
+      <p className="max-w-md text-[15px] leading-relaxed">{t(free ? 'studio.plan.worksFull' : 'studio.plan.worksMax', { max: limit })}</p>
+      {free && (
+        <a href="#pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn transition-transform active:scale-[0.97]">
+          {t('studio.plan.see')} <span aria-hidden>→</span>
+        </a>
+      )}
+    </motion.div>
   );
 }

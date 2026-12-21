@@ -1,4 +1,5 @@
 import { newProfile, missing, slugify } from './shape';
+import { INTRO, PLANS, limitsOf } from '../plans';
 import { processAvatar, processFile } from './media';
 import { CREATORS } from '../../data/catalog';
 
@@ -174,6 +175,10 @@ const OWNER_FIELDS = new Set(['name_ka', 'name_en', 'role', 'city', 'bio_ka', 'b
   'languages', 'phone', 'instagram', 'contact_email', 'cover_work_id', 'packages', 'gear', 'slug']);
 const WORK_FIELDS = new Set(['title_ka', 'title_en', 'categories', 'city']);
 
+const PLAN_FIELDS = ['plan', 'plan_until', 'intro_offer', 'studio_lead'];
+const pickPlan = patch => Object.fromEntries(Object.entries(patch).filter(([k]) => PLAN_FIELDS.includes(k)));
+const introUsed = () => Object.values(db.profiles).filter(p => p.intro_offer).length;
+
 /* ------------------------------------------------------------------- API */
 
 export const local = {
@@ -226,6 +231,10 @@ export const local = {
   async updateProfile(patch) {
     const u = requireUser();
     const p = db.profiles[u.id];
+    // Same rule as the database: packages can't grow past the plan. Editing or removing
+    // is always fine, so a photographer whose Pro ended can still tidy up.
+    const n = patch.packages?.length ?? 0;
+    if ('packages' in patch && n > limitsOf(p).packages && n > (p.packages?.length ?? 0)) throw new AuthError('planLimit');
     for (const [k, v] of Object.entries(patch)) if (OWNER_FIELDS.has(k)) p[k] = v;
     if ('slug' in patch) p.slug = uniqueSlug(slugify(patch.slug), u.id);
     p.updated_at = now();
@@ -265,6 +274,7 @@ export const local = {
   /** onStage('processing' | 'uploading' | 'done') */
   async addWork(file, meta = {}, onStage = () => {}) {
     const u = requireUser();
+    if (worksOf(u.id).length >= limitsOf(db.profiles[u.id]).works) throw new AuthError('planLimit');
     onStage('processing');
     const m = await processFile(file);
     onStage('uploading');
@@ -363,6 +373,29 @@ export const local = {
     p.review_note = status === 'rejected' ? note : null;
     p.reviewed_at = now();
     save();
+  },
+
+  /** Admin: plan, end date, intro offer and studio membership. */
+  async setPlan(profileId, patch) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    const p = db.profiles[profileId];
+    if (!p) throw new AuthError('forbidden');
+    const next = { ...p, ...pickPlan(patch) };
+    if (!PLANS[next.plan]) throw new AuthError('forbidden');
+    if (next.intro_offer && !p.intro_offer) {
+      if (next.plan !== INTRO.plan) throw new AuthError('introPlan');
+      if (introUsed() >= INTRO.slots) throw new AuthError('introFull');
+    }
+    Object.assign(p, pickPlan(patch));
+    p.updated_at = now();
+    save();
+  },
+
+  /** Public: how many 5 ₾ intro months are still available. */
+  async introLeft() {
+    await ready;
+    return Math.max(0, INTRO.slots - introUsed());
   },
 
   async setWorkHidden(workId, hidden) {

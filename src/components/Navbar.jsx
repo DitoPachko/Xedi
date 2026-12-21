@@ -242,7 +242,7 @@ function BubbleMenu({ open, onNavigate, onClose }) {
     user ? [profile?.is_admin ? '#admin' : '#studio', profile?.is_admin ? 'nav.admin' : 'nav.studio'] : ['#signup', 'nav.join'],
   ];
   const accent = href => href === '#signup' || href === '#studio' || href === '#admin';
-  const small = [['#about', 'footer.about'], ['#terms', 'footer.terms'], ['#privacy', 'footer.privacy']];
+  const small = [['#about', 'footer.about'], ['#pricing', 'footer.pricing'], ['#terms', 'footer.terms'], ['#privacy', 'footer.privacy']];
   const line = i => ({
     hidden: { y: '110%' },
     show: { y: 0, transition: { duration: 0.7, delay: 0.08 + i * 0.06, ease: [0.16, 1, 0.3, 1] } },
