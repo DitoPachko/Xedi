@@ -1,4 +1,3 @@
-import { local } from './local';
 
 /**
  * Picks the backend once, at startup.
@@ -15,7 +14,7 @@ export function getBackend() {
   if (!backendPromise) {
     backendPromise = URL_ && KEY
       ? import('./supabase').then(m => m.createSupabaseBackend(URL_, KEY))
-      : Promise.resolve(local);
+      : import('./local').then(m => m.local);
   }
   return backendPromise;
 }

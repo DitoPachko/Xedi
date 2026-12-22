@@ -7,7 +7,6 @@ import { SmoothScroll, useLenis, useScrollTo } from './lib/smooth';
 import { LightboxProvider } from './components/Lightbox';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
-import CreatorProfile from './pages/CreatorProfile';
 import NotFound from './components/NotFound';
 import Footer from './sections/Footer';
 import { AuthProvider } from './lib/auth';
@@ -15,6 +14,13 @@ import { CatalogProvider } from './data/store';
 import { ShortlistProvider } from './lib/shortlist';
 
 // Account pages load on demand: visitors who only browse never download them.
+const loadProfile = () => import('./pages/CreatorProfile');
+const CreatorProfile = lazy(loadProfile);
+// Fetch the profile page in the background once the first screen has settled.
+if (typeof window !== 'undefined') {
+  const warm = () => (window.requestIdleCallback ?? (fn => setTimeout(fn, 1500)))(() => loadProfile());
+  if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true });
+}
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const Studio = lazy(() => import('./pages/Studio'));
 const Admin = lazy(() => import('./pages/Admin'));

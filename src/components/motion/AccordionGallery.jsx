@@ -12,10 +12,12 @@ import { cn, pad } from '../../lib/util';
  */
 export default function AccordionGallery({ items, renderMeta, renderLabel, onActiveChange, onOpen, initial = 0 }) {
   const [active, setActive] = useState(initial);
+  const [opened, setOpened] = useState(() => new Set([initial]));
 
   const activate = i => {
     if (i === active) return;
     setActive(i);
+    setOpened(o => (o.has(i) ? o : new Set(o).add(i)));
     onActiveChange?.(i);
   };
 
@@ -39,17 +41,21 @@ export default function AccordionGallery({ items, renderMeta, renderLabel, onAct
               isActive ? 'cursor-zoom-in' : 'cursor-pointer',
             )}
           >
-            <motion.img
+            {/* Narrow strips need only the small copy; the full photo loads once a panel opens. */}
+            <motion.div
               layout
-              src={item.src}
-              alt=""
-              draggable="false"
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute inset-0"
               animate={{ scale: isActive ? 1 : 1.12 }}
               transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
-            />
+            >
+              <img src={item.thumb ?? item.src} alt="" draggable="false" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              {item.thumb && opened.has(i) && (
+                <img src={item.src} alt="" draggable="false" loading="lazy" decoding="async"
+                  onLoad={e => { e.currentTarget.style.opacity = 1; }}
+                  style={{ opacity: 0 }}
+                  className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500" />
+              )}
+            </motion.div>
 
             {/* dim collapsed strips */}
             <motion.span
