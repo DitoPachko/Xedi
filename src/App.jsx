@@ -20,7 +20,7 @@ const Admin = lazy(() => import('./pages/Admin'));
 const Shortlist = lazy(() => import('./pages/Shortlist'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Pricing = lazy(() => import('./pages/Pricing'));
-const PAGE_ROUTES = ['#login', '#signup', '#studio', '#admin', '#shortlist', '#about', '#terms', '#privacy', '#pricing'];
+const PAGE_ROUTES = ['#login', '#signup', '#new-password', '#studio', '#admin', '#shortlist', '#about', '#terms', '#privacy', '#pricing'];
 
 /**
  * photohub.ge
@@ -91,11 +91,13 @@ function Shell() {
     else window.scrollTo(0, 0);
   };
 
-  const key = route.name === 'creator' ? `creator-${route.slug}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : route.name === 'login' || route.name === 'signup' ? 'auth' : route.name;
+  const key = route.name === 'creator' ? `creator-${route.slug}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : ['login', 'signup', 'reset'].includes(route.name) ? 'auth' : route.name;
   const page = {
     creator: () => <CreatorProfile slug={route.slug} onHome={goHome} />,
     login: () => <AuthPage mode="login" />,
     signup: () => <AuthPage mode="signup" />,
+    'new-password': () => <AuthPage mode="newPassword" />,
+    reset: () => <AuthPage mode="reset" />,
     studio: () => <Studio />,
     admin: () => <Admin />,
     shortlist: () => <Shortlist />,
@@ -120,7 +122,7 @@ function Shell() {
           <Suspense fallback={<div className="min-h-[100svh]" />}>{page()}</Suspense>
         </motion.main>
       </AnimatePresence>
-      {!['login', 'signup', 'studio', 'admin'].includes(route.name) && <Footer />}
+      {!['login', 'signup', 'reset', 'new-password', 'studio', 'admin'].includes(route.name) && <Footer />}
     </>
   );
 }

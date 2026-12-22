@@ -16,7 +16,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
  * the address bar is kept tidy here with history.replaceState.
  */
 const RouterContext = createContext(null);
-const PAGES = ['login', 'signup', 'studio', 'admin', 'shortlist', 'about', 'terms', 'privacy', 'pricing'];
+const PAGES = ['login', 'signup', 'reset', 'new-password', 'studio', 'admin', 'shortlist', 'about', 'terms', 'privacy', 'pricing'];
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export const CLEAN_URLS = typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && (

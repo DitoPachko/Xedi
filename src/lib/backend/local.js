@@ -233,6 +233,15 @@ export const local = {
 
   async signOut() { setSession(null); },
 
+  async updatePassword(password) {
+    const u = requireUser();
+    if (password.length < 8) throw new AuthError('password');
+    const row = db.users.find(x => x.id === u.id);
+    row.salt = row.salt ?? uid();
+    row.hash = await hash(password, row.salt);
+    save();
+  },
+
   async resetPassword(email) {
     await wait();
     if (!EMAIL.test(email.trim())) throw new AuthError('email');

@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { missing, slugify } from './shape';
 import { RESERVED, USERNAME_MAX, cleanUsername, usernameProblem } from '../username';
 import { CREATORS } from '../../data/catalog';
+import { CLEAN_URLS } from '../router';
 import { limitsOf } from '../plans';
 
 const PENDING_ROLE = 'khedi:pending-role';
@@ -121,7 +122,11 @@ export function createSupabaseBackend(url, key) {
 
     getSession: user,
     onAuthChange(fn) {
-      const { data } = sb.auth.onAuthStateChange((_e, session) => fn(session?.user ? { id: session.user.id, email: session.user.email } : null));
+      const { data } = sb.auth.onAuthStateChange((event, session) => {
+        // A reset link can land anywhere if the site address changed; always finish on #new-password.
+        if (event === 'PASSWORD_RECOVERY' && location.hash !== '#new-password') location.hash = '#new-password';
+        fn(session?.user ? { id: session.user.id, email: session.user.email } : null);
+      });
       return () => data.subscription.unsubscribe();
     },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -167,8 +172,15 @@ export function createSupabaseBackend(url, key) {
 
     async signOut() { await sb.auth.signOut(); },
 
+    async updatePassword(password) {
+      if (password.length < 8) fail(null, 'password');
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) fail(error, /different from the old/i.test(error.message) ? 'samePassword' : /weak|short/i.test(error.message) ? 'password' : undefined);
+    },
+
     async resetPassword(email) {
-      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname + '#studio' });
+      // The link opens a reset session on #new-password, where the new password is set.
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + (CLEAN_URLS ? '/' : location.pathname) + '#new-password' });
       if (error) fail(error, authCode(error));
     },
 

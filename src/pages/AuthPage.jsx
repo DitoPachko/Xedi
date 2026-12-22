@@ -23,19 +23,19 @@ export default function AuthPage({ mode: initial }) {
   const { t } = useI18n();
   const { backend, user, profile } = useAuth();
   const { navigate } = useRouter();
-  const [mode, setMode] = useState(initial);         // login | signup | reset
+  const [mode, setMode] = useState(initial);         // login | signup | reset | newPassword
   const [confirmFor, setConfirmFor] = useState(null);
 
   useEffect(() => setMode(initial), [initial]);
 
   // Already signed in → straight to the Studio (or moderation).
   useEffect(() => {
-    if (user && profile) navigate(profile.is_admin ? '#admin' : '#studio');
-  }, [user, profile, navigate]);
+    if (user && profile && mode !== 'newPassword') navigate(profile.is_admin ? '#admin' : '#studio');
+  }, [user, profile, navigate, mode]);
 
   const switchMode = m => {
     setMode(m);
-    if (m !== 'reset') { try { history.replaceState(null, '', `#${m}`); } catch { /* sandboxed */ } }
+    try { history.replaceState(null, '', `#${m}`); } catch { /* sandboxed */ }
   };
 
   return (
@@ -52,6 +52,8 @@ export default function AuthPage({ mode: initial }) {
                 <p className="mt-4 text-[15px] leading-relaxed text-muted">{t('auth.confirmSub', { email: confirmFor })}</p>
                 <SpecularButton className="mt-8" variant="ghost" onClick={() => { setConfirmFor(null); switchMode('login'); }}>{t('auth.tabLogin')}</SpecularButton>
               </Panel>
+            ) : mode === 'newPassword' ? (
+              <Panel key="new"><NewPasswordForm backend={backend} user={user} onDone={() => navigate(profile?.is_admin ? '#admin' : '#studio')} onRestart={() => navigate('#reset')} /></Panel>
             ) : mode === 'reset' ? (
               <Panel key="reset"><ResetForm backend={backend} onBack={() => switchMode('login')} /></Panel>
             ) : (
@@ -292,6 +294,58 @@ function ResetForm({ backend, onBack }) {
         <div className="mt-8 grid gap-5">
           <Input compact label={t('auth.email')} type="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setError(null); }} error={error} />
           <SpecularButton type="submit" size="lg" disabled={state === 'busy'} className="w-full">{state === 'busy' ? <Spinner /> : t('auth.resetSend')}</SpecularButton>
+        </div>
+      )}
+    </form>
+  );
+}
+
+/** After the email link: the reset session is open, so ask for the new password twice. */
+function NewPasswordForm({ backend, user, onDone, onRestart }) {
+  const { t } = useI18n();
+  const errorText = useErrorText();
+  const [pw, setPw] = useState('');
+  const [again, setAgain] = useState('');
+  const [errors, setErrors] = useState({});
+  const [state, setState] = useState('idle');        // idle | busy | done
+
+  const submit = async e => {
+    e.preventDefault();
+    const errs = {};
+    if (pw.length < 8) errs.pw = t('err.password');
+    else if (pw !== again) errs.again = t('err.passwordMatch');
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    setState('busy');
+    try {
+      await backend.updatePassword(pw);
+      setState('done');
+      setTimeout(onDone, 1400);
+    } catch (err) { setErrors({ pw: errorText(err) }); setState('idle'); }
+  };
+
+  // Opened without a valid link (expired, used, or typed by hand).
+  if (!user) {
+    return (
+      <div>
+        <h1 className="text-[clamp(1.6rem,1.2rem+1.1vw,2.1rem)] font-medium leading-[1.08] tracking-[-0.03em]">{t('auth.newTitle')}</h1>
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">{t('auth.newExpired')}</p>
+        <SpecularButton className="mt-8" onClick={onRestart}>{t('auth.resetSend')}</SpecularButton>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <h1 className="text-[clamp(1.6rem,1.2rem+1.1vw,2.1rem)] font-medium leading-[1.08] tracking-[-0.03em]">{t('auth.newTitle')}</h1>
+      <p className="mt-3 text-[15px] leading-relaxed text-muted">{t('auth.newSub')}</p>
+      {state === 'done' ? (
+        <Notice className="mt-8"><span className="flex items-start gap-2"><CheckIcon className="mt-0.5 size-4 shrink-0 text-available" />{t('auth.newDone')}</span></Notice>
+      ) : (
+        <div className="mt-8 grid gap-5">
+          <Input compact label={t('auth.newPassword')} type="password" autoComplete="new-password" value={pw} onChange={e => { setPw(e.target.value); setErrors({}); }} error={errors.pw} />
+          <Input compact label={t('auth.newAgain')} type="password" autoComplete="new-password" value={again} onChange={e => { setAgain(e.target.value); setErrors({}); }} error={errors.again} />
+          <SpecularButton type="submit" size="lg" disabled={state === 'busy'} className="w-full">{state === 'busy' ? <Spinner /> : t('auth.newSave')}</SpecularButton>
         </div>
       )}
     </form>

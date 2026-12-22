@@ -549,6 +549,15 @@ export const DICT = {
     'admin.featureProfile': "ფოკუსში ჩვენება",
     'admin.featureProfileSub': "მთავარ გვერდზე, „ფოტოგრაფი ფოკუსში“. Max-ის ფოტოგრაფები იქ ავტომატურად ხვდებიან.",
     'admin.featureWork': "„ახლო ხედით“-ში ჩვენება",
+    'auth.newTitle': "ახალი პაროლი",
+    'auth.newSub': "მოიფიქრე ახალი პაროლი — მინიმუმ 8 სიმბოლო.",
+    'auth.newPassword': "ახალი პაროლი",
+    'auth.newAgain': "გაიმეორე პაროლი",
+    'auth.newSave': "პაროლის შენახვა",
+    'auth.newDone': "პაროლი შეიცვალა. გადაგიყვანთ სტუდიაში…",
+    'auth.newExpired': "ბმული ვადაგასულია ან უკვე გამოყენებულია. მოითხოვე ახალი.",
+    'err.passwordMatch': "პაროლები არ ემთხვევა.",
+    'err.samePassword': "ახალი პაროლი ძველისგან უნდა განსხვავდებოდეს.",
 
   },
 
@@ -1096,6 +1105,15 @@ export const DICT = {
     'admin.featureProfile': "Show in Spotlight",
     'admin.featureProfileSub': "On the front page, under “Photographers in focus”. Max photographers are there automatically.",
     'admin.featureWork': "Show in “Up close”",
+    'auth.newTitle': "New password",
+    'auth.newSub': "Choose a new password — at least 8 characters.",
+    'auth.newPassword': "New password",
+    'auth.newAgain': "Repeat the password",
+    'auth.newSave': "Save password",
+    'auth.newDone': "Password changed. Taking you to the Studio…",
+    'auth.newExpired': "This link has expired or was already used. Ask for a new one.",
+    'err.passwordMatch': "The passwords don’t match.",
+    'err.samePassword': "The new password must be different from the old one.",
 
   },
 };
