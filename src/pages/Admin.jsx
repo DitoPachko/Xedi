@@ -9,9 +9,10 @@ import { INTRO, PLANS, addTime, planOf, today } from '../lib/plans';
 import SpecularButton from '../components/motion/SpecularButton';
 import { Notice, Segmented, Spinner, TextArea, useErrorText } from '../components/studio/ui';
 import { roleLabel } from '../lib/role';
+import { Stars } from '../components/profile/Reviews';
 
 const ease = [0.16, 1, 0.3, 1];
-const FILTERS = ['pending', 'approved', 'rejected', 'draft', 'paid'];
+const FILTERS = ['pending', 'approved', 'rejected', 'draft', 'paid', 'reviews'];
 // Paying photographers come first in the review queue.
 const paidFirst = (a, b) => Number(planOf(b.profile).active) - Number(planOf(a.profile).active);
 const KA_MONTHS = ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'];
@@ -28,23 +29,26 @@ const fmtDate = (iso, lang) => {
  */
 export default function Admin() {
   const { t, lang } = useI18n();
-  const { backend, user, profile, loading } = useAuth();
+  const { backend, user, profile, loading, checkAlerts } = useAuth();
   const { navigate } = useRouter();
   const { reload } = useCatalog();
   const [rows, setRows] = useState(null);
   const [filter, setFilter] = useState('pending');
   const [open, setOpen] = useState(null);
   const [introLeft, setIntroLeft] = useState(null);
+  const [reviews, setReviews] = useState([]);
 
   const load = useCallback(async () => {
     if (!backend || !profile?.is_admin) return;
     try { setRows(await backend.listForReview()); } catch { setRows([]); }
     backend.introLeft?.().then(setIntroLeft).catch(() => {});
-  }, [backend, profile]);
+    backend.listPendingReviews?.().then(setReviews).catch(() => setReviews([]));
+    checkAlerts?.();
+  }, [backend, profile, checkAlerts]);
   useEffect(() => { load(); }, [load]);
 
   const inFilter = (r, f) => (f === 'paid' ? !!planOf(r.profile).paid : r.profile.status === f);
-  const counts = useMemo(() => Object.fromEntries(FILTERS.map(f => [f, rows?.filter(r => inFilter(r, f)).length ?? 0])), [rows]);
+  const counts = useMemo(() => Object.fromEntries(FILTERS.map(f => [f, f === 'reviews' ? reviews.length : rows?.filter(r => inFilter(r, f)).length ?? 0])), [rows, reviews]);
   const visible = (rows?.filter(r => inFilter(r, filter)) ?? []).sort(
     filter === 'paid' ? (a, b) => (a.profile.plan_until ?? '').localeCompare(b.profile.plan_until ?? '') : paidFirst,
   );
@@ -77,7 +81,7 @@ export default function Admin() {
             <button key={f} role="tab" type="button" aria-selected={filter === f} onClick={() => { setFilter(f); setOpen(null); }}
               className={cn('relative inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] transition-colors', filter === f ? 'text-canvas' : 'border border-line bg-surface text-ink/80 hover:text-ink')}>
               {filter === f && <motion.span layoutId="admin-filter" transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-full bg-ink" />}
-              <span className="relative">{f === 'paid' ? t('admin.plan') : t(`st.${f}`)}</span>
+              <span className="relative">{f === 'paid' ? t('admin.plan') : f === 'reviews' ? t('rev.title') : t(`st.${f}`)}</span>
               <span className={cn('relative font-mono text-[11px]', filter === f ? 'text-canvas/70' : 'text-muted')}>{counts[f]}</span>
             </button>
           ))}
@@ -90,7 +94,11 @@ export default function Admin() {
       </p>
 
       <div className="mt-6 grid gap-3">
-        {rows === null ? (
+        {filter === 'reviews' ? (
+          <ReviewQueue items={reviews} lang={lang}
+            onApprove={id => act(() => backend.approveReview(id))}
+            onDelete={id => act(() => backend.deleteReview(id))} />
+        ) : rows === null ? (
           <div className="grid place-items-center py-20"><Spinner className="size-6 text-muted" /></div>
         ) : visible.length === 0 ? (
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-[18px] border border-dashed border-line-2 py-16 text-center text-muted">{t('admin.empty')}</motion.p>
@@ -214,6 +222,37 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
         )}
       </AnimatePresence>
     </motion.article>
+  );
+}
+
+/** Reviews from clients, waiting to be shown or thrown away. */
+function ReviewQueue({ items, lang, onApprove, onDelete }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(null);
+  const run = async (id, fn) => { setBusy(id); try { await fn(id); } finally { setBusy(null); } };
+  if (!items.length) {
+    return <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-[18px] border border-dashed border-line-2 py-16 text-center text-muted">{t('rev.queueEmpty')}</motion.p>;
+  }
+  return (
+    <AnimatePresence initial={false}>
+      {items.map(r => (
+        <motion.article key={r.id} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.4, ease }}
+          className="rounded-[18px] border border-line bg-surface p-5 shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex flex-wrap items-center gap-3 text-[15px]">
+              <span className="font-medium">{r.name}</span><Stars value={r.rating} />
+              {r.creator && <span className="text-[13px] text-muted">→ <a href={profileHref(r.creator.slug)} className="underline-offset-4 hover:underline">{r.creator.name}</a></span>}
+            </p>
+            <span className="meta">{fmtDay(r.created_at, lang)}</span>
+          </div>
+          <p className="mt-3 max-w-3xl whitespace-pre-line text-[14.5px] leading-relaxed">{r.body}</p>
+          <div className="mt-4 flex gap-2">
+            <SpecularButton size="sm" dot disabled={!!busy} onClick={() => run(r.id, onApprove)}>{busy === r.id ? <Spinner /> : t('rev.approve')}</SpecularButton>
+            <SpecularButton size="sm" variant="ghost" disabled={!!busy} onClick={() => run(r.id, onDelete)}>{t('studio.w.delete')}</SpecularButton>
+          </div>
+        </motion.article>
+      ))}
+    </AnimatePresence>
   );
 }
 

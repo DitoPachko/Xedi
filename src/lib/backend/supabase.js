@@ -42,6 +42,7 @@ const dbCode = error => {
   if (/intro_full/.test(m)) return 'introFull';
   if (/intro_plan/.test(m)) return 'introPlan';
   if (/request_closed/.test(m)) return 'requestClosed';
+  if (/review_closed/.test(m)) return 'reviewClosed';
   if (/\brate\b/.test(m)) return 'rate';
   return undefined;
 };
@@ -362,14 +363,52 @@ export function createSupabaseBackend(url, key) {
       if (error) fail(error);
     },
 
-    /** Admin: profiles waiting for review. Photographer: unread client requests. */
+    /** Admin: profiles and reviews waiting for a look. Photographer: unread client requests. */
     async alertCount(admin) {
-      const q = admin
-        ? sb.from('profiles').select('id', { count: 'exact', head: true }).eq('status', 'pending').eq('is_admin', false)
-        : sb.from('requests').select('id', { count: 'exact', head: true }).eq('status', 'new');
-      const { count, error } = await q;
+      if (!admin) {
+        const { count, error } = await sb.from('requests').select('id', { count: 'exact', head: true }).eq('status', 'new');
+        if (error) fail(error);
+        return count ?? 0;
+      }
+      const [p, r] = await Promise.all([
+        sb.from('profiles').select('id', { count: 'exact', head: true }).eq('status', 'pending').eq('is_admin', false),
+        sb.from('reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      ]);
+      if (p.error) fail(p.error);
+      return (p.count ?? 0) + (r.count ?? 0);
+    },
+
+    /* ---------------------------------------------------------- reviews */
+
+    async listReviews(creatorId) {
+      const { data, error } = await sb.from('reviews').select('id, name, rating, body, created_at')
+        .eq('creator_id', creatorId).eq('status', 'approved').order('created_at', { ascending: false }).limit(200);
       if (error) fail(error);
-      return count ?? 0;
+      return data;
+    },
+
+    async sendReview(creatorId, f) {
+      const { error } = await sb.rpc('send_review', { p_creator: creatorId, p_name: f.name.trim(), p_rating: f.rating, p_body: f.body.trim() });
+      if (error) fail(error);
+    },
+
+    /** Admin: reviews waiting for approval, with whom they are about. */
+    async listPendingReviews() {
+      const { data, error } = await sb.from('reviews').select('*, profiles(slug, name_ka, name_en)').eq('status', 'pending').order('created_at');
+      if (error) fail(error);
+      return data.map(({ profiles: p, ...r }) => ({ ...r, creator: p ? { slug: p.slug, name: p.name_ka || p.name_en } : null }));
+    },
+
+    async approveReview(id) {
+      const { error } = await sb.from('reviews').update({ status: 'approved' }).eq('id', id);
+      if (error) fail(error);
+      emit();
+    },
+
+    async deleteReview(id) {
+      const { error } = await sb.from('reviews').delete().eq('id', id);
+      if (error) fail(error);
+      emit();
     },
 
     async listForReview() {

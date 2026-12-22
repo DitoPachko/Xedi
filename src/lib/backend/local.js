@@ -83,9 +83,9 @@ let db = load();
 function load() {
   try {
     const d = JSON.parse(store.get(DB_KEY));
-    if (d?.users && d.profiles && d.works) { delete d.stories; d.daily ??= []; d.requests ??= []; return d; }
+    if (d?.users && d.profiles && d.works) { delete d.stories; d.daily ??= []; d.requests ??= []; d.reviews ??= []; return d; }
   } catch { /* fresh */ }
-  return { users: [], profiles: {}, works: {}, daily: [], requests: [] };
+  return { users: [], profiles: {}, works: {}, daily: [], requests: [], reviews: [] };
 }
 function save() {
   store.set(DB_KEY, JSON.stringify(db));
@@ -407,12 +407,52 @@ export const local = {
     save();
   },
 
-  /** Admin: profiles waiting for review. Photographer: unread client requests. */
+  /** Admin: profiles and reviews waiting for a look. Photographer: unread client requests. */
   async alertCount(admin) {
     const u = currentUser();
     if (!u) return 0;
-    if (admin) return isAdmin(u.id) ? Object.values(db.profiles).filter(p => p.status === 'pending' && !p.is_admin).length : 0;
+    if (admin) return isAdmin(u.id) ? Object.values(db.profiles).filter(p => p.status === 'pending' && !p.is_admin).length + db.reviews.filter(r => r.status === 'pending').length : 0;
     return db.requests.filter(r => r.creator_id === u.id && r.status === 'new').length;
+  },
+
+  async listReviews(creatorId) {
+    await ready;
+    return db.reviews.filter(r => r.creator_id === creatorId && r.status === 'approved')
+      .sort((a, b) => b.created_at.localeCompare(a.created_at)).map(({ id, name, rating, body, created_at }) => ({ id, name, rating, body, created_at }));
+  },
+
+  async sendReview(creatorId, f) {
+    await wait();
+    if (db.profiles[creatorId]?.status !== 'approved') throw new AuthError('reviewClosed');
+    if (db.reviews.filter(r => r.creator_id === creatorId && r.status === 'pending').length >= 10) throw new AuthError('rate');
+    const rating = Math.round(f.rating);
+    const name = f.name.trim().slice(0, 60); const body = f.body.trim().slice(0, 1000);
+    if (!name || rating < 1 || rating > 5 || body.length < 10) throw new AuthError('forbidden');
+    db.reviews.push({ id: uid(), creator_id: creatorId, name, rating, body, status: 'pending', created_at: now() });
+    save();
+  },
+
+  async listPendingReviews() {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    return db.reviews.filter(r => r.status === 'pending').sort((a, b) => a.created_at.localeCompare(b.created_at)).map(r => {
+      const p = db.profiles[r.creator_id];
+      return { ...r, creator: p ? { slug: p.slug, name: p.name_ka || p.name_en } : null };
+    });
+  },
+
+  async approveReview(id) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    const r = db.reviews.find(x => x.id === id);
+    if (r) { r.status = 'approved'; save(); }
+  },
+
+  async deleteReview(id) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    db.reviews = db.reviews.filter(x => x.id !== id);
+    save();
   },
 
   async listRequests() {

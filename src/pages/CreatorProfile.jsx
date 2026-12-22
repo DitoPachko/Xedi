@@ -9,6 +9,7 @@ import ContactCard from '../components/profile/ContactCard';
 import { PackagesPanel, PhotosPanel, TabBar, TabPanel } from '../components/profile/PortfolioTabs';
 import CreatorCard from '../components/CreatorCard';
 import RequestForm from '../components/profile/RequestForm';
+import Reviews from '../components/profile/Reviews';
 import { PLANS } from '../lib/plans';
 import SpecularButton from '../components/motion/SpecularButton';
 import NotFound from '../components/NotFound';
@@ -103,6 +104,7 @@ export default function CreatorProfile({ slug, onHome }) {
             {tab === 'photos' && <TabPanel id="photos"><PhotosPanel creator={creator} /></TabPanel>}
             {tab === 'packages' && <TabPanel id="packages"><PackagesPanel creator={creator} onBook={book} /></TabPanel>}
           </AnimatePresence>
+          {creator.fromDb && !creator.preview && <Reviews creator={creator} />}
         </div>
       </div>
 

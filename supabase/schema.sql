@@ -381,6 +381,34 @@ end $$;
 revoke all on function public.send_request(uuid, text, text, date, text, text) from public;
 grant execute on function public.send_request(uuid, text, text, date, text, text) to anon, authenticated;
 
+-- Client reviews: anyone can write one; it shows on the profile once an admin approves it.
+create table if not exists public.reviews (
+  id          uuid primary key default gen_random_uuid(),
+  creator_id  uuid not null references public.profiles (id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 60),
+  rating      smallint not null check (rating between 1 and 5),
+  body        text not null check (char_length(body) between 10 and 1000),
+  status      text not null default 'pending' check (status in ('pending', 'approved')),
+  created_at  timestamptz not null default now()
+);
+create index if not exists reviews_creator_idx on public.reviews (creator_id, status, created_at desc);
+
+create or replace function public.send_review(p_creator uuid, p_name text, p_rating int, p_body text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles where id = p_creator and status = 'approved') then
+    raise exception 'review_closed' using errcode = 'P0001';
+  end if;
+  -- A brake on floods: at most 10 reviews waiting for one photographer at a time.
+  if (select count(*) from reviews where creator_id = p_creator and status = 'pending') >= 10 then
+    raise exception 'rate' using errcode = 'P0001';
+  end if;
+  insert into reviews (creator_id, name, rating, body)
+  values (p_creator, btrim(left(p_name, 60)), p_rating, btrim(left(p_body, 1000)));
+end $$;
+revoke all on function public.send_review(uuid, text, int, text) from public;
+grant execute on function public.send_review(uuid, text, int, text) to anon, authenticated;
+
 -- Drag-to-reorder: positions follow the order of ids; only the caller's works move.
 create or replace function public.reorder_works(ids uuid[]) returns void
 language sql security invoker set search_path = public as $$
@@ -467,6 +495,18 @@ drop policy if exists "requests: owner deletes" on public.requests;
 create policy "requests: owner deletes" on public.requests for delete
   using (creator_id = auth.uid() or public.is_admin());
 
+-- Reviews: approved ones are public; the admin sees and moderates the rest.
+alter table public.reviews enable row level security;
+drop policy if exists "reviews: public reads approved" on public.reviews;
+create policy "reviews: public reads approved" on public.reviews for select
+  using (status = 'approved' or public.is_admin());
+drop policy if exists "reviews: admin updates" on public.reviews;
+create policy "reviews: admin updates" on public.reviews for update
+  using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "reviews: admin deletes" on public.reviews;
+create policy "reviews: admin deletes" on public.reviews for delete
+  using (public.is_admin());
+
 -- ───────────────────────────────────────────────────────────── API access
 -- Newer Supabase projects don't give the website's roles access to tables made
 -- in SQL. Row-level security above still decides which rows each person sees.
@@ -476,10 +516,12 @@ grant update on public.profiles to authenticated;
 grant select, insert, update, delete on public.works to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
 -- Supabase grants everything on new tables by default; narrow these two.
-revoke all on public.profile_daily, public.requests from anon, authenticated;
+revoke all on public.profile_daily, public.requests, public.reviews from anon, authenticated;
 grant select on public.profile_daily to authenticated;
 grant select, delete on public.requests to authenticated;
 grant update (status) on public.requests to authenticated;
+grant select on public.reviews to anon, authenticated;
+grant update (status), delete on public.reviews to authenticated;
 
 -- ───────────────────────────────────────────────────────────── first admin
 -- After you sign up with your own email, make that account an admin:
