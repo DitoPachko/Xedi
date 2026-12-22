@@ -15,6 +15,7 @@ export function CatalogProvider({ children }) {
   const { backend, user } = useAuth();
   const [live, setLive] = useState([]);
   const [own, setOwn] = useState(null);
+  const [loaded, setLoaded] = useState(false);       // the database has answered at least once
 
   const load = useCallback(async () => {
     if (!backend) return;
@@ -22,6 +23,7 @@ export function CatalogProvider({ children }) {
       const rows = await backend.listPublished();
       setLive(rows.map(r => toCreator(r.profile, r.works)).filter(c => c.slug));
     } catch { /* keep what we have */ }
+    setLoaded(true);
     try {
       const mine = user ? await backend.getOwnBundle() : null;
       setOwn(mine && !mine.profile.is_admin ? toCreator(mine.profile, mine.works) : null);
@@ -29,6 +31,8 @@ export function CatalogProvider({ children }) {
   }, [backend, user]);
 
   useEffect(() => { load(); }, [load]);
+  // No database at all (or it never answers): stop waiting after a few seconds.
+  useEffect(() => { const id = setTimeout(() => setLoaded(true), 5000); return () => clearTimeout(id); }, []);
   useEffect(() => backend?.subscribe(load), [backend, load]);
 
   const value = useMemo(() => {
@@ -55,10 +59,11 @@ export function CatalogProvider({ children }) {
       spotlight,
       upClose,
       creatorBySlug: slug => bySlug.get(slug),
+      loaded,
       reload: load,
       track: (creator, kind) => { if (creator.fromDb && backend) backend.track(creator.id, kind).catch(() => {}); },
     };
-  }, [live, own, load, backend]);
+  }, [live, own, load, backend, loaded]);
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
 }

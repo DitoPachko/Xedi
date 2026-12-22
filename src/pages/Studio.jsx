@@ -22,7 +22,7 @@ const TABS = ['overview', 'profile', 'portfolio', 'packages', 'requests'];
 /** #studio — where a creator builds their page and sends it for review. */
 export default function Studio() {
   const { t } = useI18n();
-  const { backend, user, profile, setProfile, refresh, profileReady, profileError, loading } = useAuth();
+  const { backend, user, profile, setProfile, refresh, profileReady, profileError, checkAlerts, loading } = useAuth();
   const { navigate } = useRouter();
   const { reload } = useCatalog();
   const [tab, setTab] = useState('overview');
@@ -44,7 +44,7 @@ export default function Studio() {
   useEffect(() => {
     if (tab !== 'requests') return undefined;
     const fresh = requests.filter(r => r.status === 'new').map(r => r.id);
-    fresh.forEach(id => backend.setRequestStatus(id, 'read').catch(() => {}));
+    Promise.all(fresh.map(id => backend.setRequestStatus(id, 'read').catch(() => {}))).then(() => checkAlerts?.());
     return () => { if (fresh.length) setRequests(xs => xs.map(x => (fresh.includes(x.id) && x.status === 'new' ? { ...x, status: 'read' } : x))); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);

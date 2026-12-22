@@ -18,6 +18,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 const RouterContext = createContext(null);
 const PAGES = ['login', 'signup', 'reset', 'new-password', 'studio', 'admin', 'shortlist', 'about', 'terms', 'privacy', 'pricing'];
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** Sections of the home page an address may point at (#work, #creators…). */
+const SECTIONS = ['top', 'work', 'feed', 'feed-top', 'creators', 'join'];
 
 export const CLEAN_URLS = typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && (
   import.meta.env.VITE_CLEAN_URLS === '1' || /(^|\.)photohub\.ge$/.test(location.hostname) || location.hostname.endsWith('.vercel.app'));
@@ -39,6 +41,8 @@ function parse() {
     const p = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, '');
     if (SLUG.test(p)) return { name: 'creator', slug: p };
   }
+  // A plain word that is neither a page nor a home section: a wrong address.
+  if (/^[a-z][a-z0-9-]*$/.test(h) && !SECTIONS.includes(h)) return { name: 'notFound' };
   return { name: 'home', anchor: h || null };
 }
 

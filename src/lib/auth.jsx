@@ -48,8 +48,26 @@ export function AuthProvider({ children }) {
   useEffect(() => { setProfileReady(false); refresh(); }, [refresh]);
   useEffect(() => backend?.subscribe(refresh), [backend, refresh]);
 
+  // Alerts: new client requests for a photographer, profiles waiting for review for the admin.
+  // Checked on sign-in, every minute while the tab is open, and whenever the tab comes back.
+  const [alerts, setAlerts] = useState(0);
+  const isAdmin = !!profile?.is_admin;
+  const hasProfile = !!profile;
+  const checkAlerts = useCallback(async () => {
+    if (!backend?.alertCount || !user || !hasProfile) { setAlerts(0); return; }
+    try { setAlerts(await backend.alertCount(isAdmin)); } catch { /* keep the last count */ }
+  }, [backend, user, hasProfile, isAdmin]);
+  useEffect(() => {
+    checkAlerts();
+    const id = setInterval(() => { if (document.visibilityState === 'visible') checkAlerts(); }, 60000);
+    const onShow = () => document.visibilityState === 'visible' && checkAlerts();
+    document.addEventListener('visibilitychange', onShow);
+    const off = backend?.subscribe(checkAlerts);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onShow); off?.(); };
+  }, [checkAlerts, backend]);
+
   return (
-    <AuthContext.Provider value={{ backend, user, profile, setProfile, refresh, profileReady, profileError, loading: user === undefined }}>
+    <AuthContext.Provider value={{ backend, user, profile, setProfile, refresh, profileReady, profileError, alerts, checkAlerts, loading: user === undefined }}>
       {children}
     </AuthContext.Provider>
   );

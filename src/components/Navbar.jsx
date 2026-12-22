@@ -145,7 +145,7 @@ function ShortlistLink() {
 /** Log in, or — when signed in — a pill with the creator's face that opens the Studio. */
 function AccountButton() {
   const { t } = useI18n();
-  const { user, profile } = useAuth();
+  const { user, profile, alerts } = useAuth();
   const { navigate } = useRouter();
   if (user === undefined) return <span className="block h-9 w-20" />;
   if (!user) return <SpecularButton size="sm" onClick={() => navigate('#login')}>{t('nav.login')}</SpecularButton>;
@@ -156,7 +156,18 @@ function AccountButton() {
         {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="size-full object-cover" /> : (profile?.name_en || profile?.name_ka || user.email || '?')[0].toUpperCase()}
       </span>
       {t(admin ? 'nav.admin' : 'nav.profile')}
+      {alerts > 0 && <AlertDot n={alerts} label={t(admin ? 'alerts.admin' : 'alerts.requests', { n: alerts })} />}
     </SpecularButton>
+  );
+}
+
+/** A small red count: new requests, or profiles waiting for review. */
+export function AlertDot({ n, label, className }) {
+  return (
+    <span role="status" aria-label={label} title={label}
+      className={cn('inline-grid min-w-[18px] place-items-center rounded-full bg-accent px-1 font-mono text-[10.5px] leading-[18px] text-white', className)}>
+      {n > 99 ? '99+' : n}
+    </span>
   );
 }
 
@@ -214,8 +225,10 @@ export function ThemeToggle() {
 }
 
 function MenuButton({ open, label, onClick }) {
+  const { alerts } = useAuth();
   return (
-    <button type="button" aria-label={label} aria-expanded={open} onClick={onClick} className="grid size-9 place-items-center rounded-full bg-ink text-canvas lg:hidden">
+    <button type="button" aria-label={label} aria-expanded={open} onClick={onClick} className="relative grid size-9 place-items-center rounded-full bg-ink text-canvas lg:hidden">
+      {alerts > 0 && !open && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-canvas" aria-hidden />}
       <span className="relative block h-[9px] w-[16px]">
         <motion.span className="absolute left-0 top-0 h-[1.5px] w-full rounded bg-current" animate={open ? { y: 4, rotate: 45 } : { y: 0, rotate: 0 }} />
         <motion.span className="absolute bottom-0 left-0 h-[1.5px] w-full rounded bg-current" animate={open ? { y: -3.5, rotate: -45 } : { y: 0, rotate: 0 }} />
@@ -236,11 +249,11 @@ function BubbleMenu({ open, onNavigate, onClose }) {
     return () => removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  const { user, profile } = useAuth();
+  const { user, profile, alerts } = useAuth();
   const items = [
     ...LINKS,
     ['#shortlist', 'nav.shortlist', slugs.length || null],
-    user ? [profile?.is_admin ? '#admin' : '#studio', profile?.is_admin ? 'nav.admin' : 'nav.profile'] : ['#signup', 'nav.join'],
+    user ? [profile?.is_admin ? '#admin' : '#studio', profile?.is_admin ? 'nav.admin' : 'nav.profile', alerts || null] : ['#signup', 'nav.join'],
   ];
   const accent = href => href === '#signup' || href === '#studio' || href === '#admin';
   const small = [['#about', 'footer.about'], ['#terms', 'footer.terms'], ['#privacy', 'footer.privacy']];

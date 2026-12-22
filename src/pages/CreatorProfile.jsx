@@ -11,6 +11,7 @@ import CreatorCard from '../components/CreatorCard';
 import RequestForm from '../components/profile/RequestForm';
 import { PLANS } from '../lib/plans';
 import SpecularButton from '../components/motion/SpecularButton';
+import NotFound from '../components/NotFound';
 import { SectionHead } from '../components/Reveal';
 import { money } from '../lib/util';
 import { roleLabel } from '../lib/role';
@@ -25,7 +26,7 @@ export default function CreatorProfile({ slug, onHome }) {
   const { t, L, lang } = useI18n();
   const { navigate } = useRouter();
   const scrollTo = useScrollTo();
-  const { creators: CREATORS, creatorBySlug, track } = useCatalog();
+  const { creators: CREATORS, creatorBySlug, track, loaded } = useCatalog();
   const creator = creatorBySlug(slug);
   const [tab, setTab] = useState('photos');
   const [highlight, setHighlight] = useState(false);
@@ -52,12 +53,9 @@ export default function CreatorProfile({ slug, onHome }) {
   useEffect(() => { if (viewed) track({ fromDb: true, id: viewed }, 'view'); }, [viewed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!creator) {
-    return (
-      <div className="container-x grid min-h-[70svh] place-content-center justify-items-start gap-6 pt-32">
-        <p className="text-[clamp(1.6rem,1.2rem+1.6vw,2.6rem)] font-medium tracking-[-0.03em]">{t('profile.notFound')}</p>
-        <SpecularButton onClick={() => navigate('')}>{t('profile.home')}</SpecularButton>
-      </div>
-    );
+    // Real profiles arrive from the database a moment after the page opens.
+    if (!loaded) return <div className="min-h-[100svh]" />;
+    return <NotFound title={t('profile.notFound')} />;
   }
 
   const counts = {

@@ -40,14 +40,22 @@ const fileUrl = p => (p ? `${SB_URL}/storage/v1/object/public/media/${p.split('/
 const firstWork = ws => (ws ?? []).filter(w => !w.hidden).sort((a, b) => a.position - b.position)[0];
 
 async function profileMeta(slug, origin) {
-  const row = await sb(`profiles?slug=eq.${encodeURIComponent(slug)}&status=eq.approved&select=slug,name_ka,name_en,role,role_custom,city,bio_ka,bio_en,cover_work_id,works(id,full_path,position,hidden)`);
+  const row = await sb(`profiles?slug=eq.${encodeURIComponent(slug)}&status=eq.approved&select=slug,name_ka,name_en,role,role_custom,city,bio_ka,bio_en,avatar_path,instagram,cover_work_id,works(id,full_path,position,hidden)`);
   if (row) {
     const w = row.works?.find(x => x.id === row.cover_work_id && !x.hidden) ?? firstWork(row.works);
+    const name = pick(row.name_ka, row.name_en);
     return {
-      title: `${pick(row.name_ka, row.name_en)} — ${roleOf(row)}`,
+      title: `${name} — ${roleOf(row)}${CITY[row.city] ? `, ${CITY[row.city]}` : ''}`,
       description: clip(pick(row.bio_ka, row.bio_en) || `${roleOf(row)} · ${CITY[row.city] ?? ''}`, 200),
       image: fileUrl(w?.full_path),
       to: `/${row.slug}`,
+      // Structured data, so search engines read this page as a photographer in a city.
+      person: {
+        '@context': 'https://schema.org', '@type': 'Person', name, jobTitle: roleOf(row),
+        url: `${origin}/${row.slug}`, image: fileUrl(row.avatar_path) ?? fileUrl(w?.full_path) ?? undefined,
+        address: CITY[row.city] ? { '@type': 'PostalAddress', addressLocality: CITY[row.city], addressCountry: 'GE' } : undefined,
+        sameAs: row.instagram ? [`https://www.instagram.com/${row.instagram}`] : undefined,
+      },
     };
   }
   const c = CREATORS.find(x => x.slug === slug);
@@ -57,6 +65,7 @@ async function profileMeta(slug, origin) {
     description: clip(`${c.bio.ka} ${CITY[c.city] ?? ''}`, 200),
     image: `${origin}${(c.cover ?? c.works[0]).src.replace(/\.webp$/, '.jpg')}`,
     to: `/${c.slug}`,
+    sample: true,                                   // a placeholder: keep it out of search results
   };
 }
 
@@ -84,12 +93,16 @@ function withMeta(html, meta, url) {
     meta.image && `<meta name="twitter:image" content="${esc(meta.image)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<link rel="canonical" href="${esc(url)}">`,
+    meta.noindex && `<meta name="robots" content="noindex">`,
+    meta.person && `<script type="application/ld+json">${JSON.stringify(meta.person).replace(/</g, '\\u003c')}</script>`,
   ].filter(Boolean).join('\n  ');
   return html
     // Assets are linked as ./assets/…; make them resolve from the root at any depth.
     .replace(/(src|href)="\.\//g, '$1="/')
     .replace(/<title>[\s\S]*?<\/title>\s*/i, '')
     .replace(/<meta (name="description"|property="og:[^"]*"|name="twitter:[^"]*")[^>]*>\s*/gi, '')
+    .replace(/<link rel="canonical"[^>]*>\s*/gi, '')
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/gi, '')
     .replace(/<head>/i, `<head>\n  ${tags}`);
 }
 
@@ -100,7 +113,8 @@ export default async function handler(req, res) {
   const q = new URL(req.url, origin).searchParams;
   const slug = (q.get('p') || '').slice(0, 80);
 
-  const meta = (slug && await profileMeta(slug, origin)) || {
+  const found = slug ? await profileMeta(slug, origin) : null;
+  const meta = found || {
     title: `${BRAND.ka} — ფოტოგრაფები საქართველოში`,
     description: 'შერჩეული ფოტოგრაფები საქართველოში: ნამუშევრები, ფასები და პირდაპირი კონტაქტი.',
     image: `${origin}/media/w01.jpg`,
@@ -112,7 +126,9 @@ export default async function handler(req, res) {
     if (html) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
-      return res.status(200).send(withMeta(html, meta, `${origin}/${slug}`));
+      // Unknown username: the app shows its "not found" page; search engines get a real 404.
+      const tags = { ...meta, noindex: !found || found.sample };
+      return res.status(found ? 200 : 404).send(withMeta(html, tags, `${origin}/${slug}`));
     }
     // No shell (shouldn't happen): fall back to the hash address the app understands.
     res.setHeader('Location', `/#creator-${encodeURIComponent(slug)}`);

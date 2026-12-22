@@ -407,6 +407,14 @@ export const local = {
     save();
   },
 
+  /** Admin: profiles waiting for review. Photographer: unread client requests. */
+  async alertCount(admin) {
+    const u = currentUser();
+    if (!u) return 0;
+    if (admin) return isAdmin(u.id) ? Object.values(db.profiles).filter(p => p.status === 'pending' && !p.is_admin).length : 0;
+    return db.requests.filter(r => r.creator_id === u.id && r.status === 'new').length;
+  },
+
   async listRequests() {
     const u = requireUser();
     return db.requests.filter(r => r.creator_id === u.id).sort((a, b) => b.created_at.localeCompare(a.created_at));

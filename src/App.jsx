@@ -8,6 +8,7 @@ import { LightboxProvider } from './components/Lightbox';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import CreatorProfile from './pages/CreatorProfile';
+import NotFound from './components/NotFound';
 import Footer from './sections/Footer';
 import { AuthProvider } from './lib/auth';
 import { CatalogProvider } from './data/store';
@@ -75,8 +76,10 @@ function Shell() {
   const scrollToRef = useRef(scrollTo);
   scrollToRef.current = scrollTo;
   useEffect(() => {
-    if (route.name !== 'home' || !pendingAnchor.current) return;
-    const anchor = pendingAnchor.current;
+    if (route.name !== 'home') return;
+    // From a button (goHome) or an address such as /#creators.
+    const anchor = pendingAnchor.current ?? (route.anchor ? `#${route.anchor}` : null);
+    if (!anchor) return;
     pendingAnchor.current = null;
     setTimeout(() => scrollToRef.current(anchor), 650);
   }, [route]);
@@ -106,6 +109,7 @@ function Shell() {
     terms: () => <Legal page="terms" />,
     privacy: () => <Legal page="privacy" />,
     pricing: () => <Pricing />,
+    notFound: () => <NotFound />,
   }[route.name] ?? (() => <Home />);
 
   return (

@@ -558,6 +558,11 @@ export const DICT = {
     'auth.newExpired': "ბმული ვადაგასულია ან უკვე გამოყენებულია. მოითხოვე ახალი.",
     'err.passwordMatch': "პაროლები არ ემთხვევა.",
     'err.samePassword': "ახალი პაროლი ძველისგან უნდა განსხვავდებოდეს.",
+    'alerts.requests': "{n} ახალი მოთხოვნა",
+    'alerts.admin': "{n} პროფილი ელოდება შემოწმებას",
+    'nf.title': "ეს გვერდი არ არსებობს.",
+    'nf.sub': "შესაძლოა ბმული შეცდომით აკრიფე, ან ფოტოგრაფმა სახელი შეცვალა.",
+    'nf.creators': "ყველა ფოტოგრაფი",
 
   },
 
@@ -1114,6 +1119,11 @@ export const DICT = {
     'auth.newExpired': "This link has expired or was already used. Ask for a new one.",
     'err.passwordMatch': "The passwords don’t match.",
     'err.samePassword': "The new password must be different from the old one.",
+    'alerts.requests': "{n} new requests",
+    'alerts.admin': "{n} profiles waiting for review",
+    'nf.title': "This page doesn’t exist.",
+    'nf.sub': "The link may be mistyped, or the photographer changed their username.",
+    'nf.creators': "All photographers",
 
   },
 };

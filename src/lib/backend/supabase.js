@@ -362,6 +362,16 @@ export function createSupabaseBackend(url, key) {
       if (error) fail(error);
     },
 
+    /** Admin: profiles waiting for review. Photographer: unread client requests. */
+    async alertCount(admin) {
+      const q = admin
+        ? sb.from('profiles').select('id', { count: 'exact', head: true }).eq('status', 'pending').eq('is_admin', false)
+        : sb.from('requests').select('id', { count: 'exact', head: true }).eq('status', 'new');
+      const { count, error } = await q;
+      if (error) fail(error);
+      return count ?? 0;
+    },
+
     async listForReview() {
       const { data, error } = await sb.from('profiles')
         .select('*, works(*)')

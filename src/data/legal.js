@@ -150,10 +150,14 @@ export const LEGAL = {
           ka: [
             'საიტის დასათვალიერებლად ანგარიში არ გჭირდება. შენი რჩეული სია, ენა და თემა ინახება მხოლოდ შენს ბრაუზერში და ჩვენთან არ იგზავნება.',
             'ვითვლით, რამდენჯერ ნახეს პროფილი და რამდენჯერ გახსნეს ტელეფონის ნომერი. ეს რიცხვები ანონიმურია — არ ვინახავთ, ვინ ნახა.',
+            'საიტის საერთო სტატისტიკისთვის (რამდენი სტუმარი გვყავს, რომელი გვერდები ნახეს, რომელი ქვეყნიდან) ვიყენებთ Vercel Web Analytics-ს. ის ქუქი-ფაილებს არ იყენებს და სტუმრებს პირადად არ ცნობს.',
+            'თუ ფოტოგრაფს მოთხოვნას ან შეფასებას უგზავნი, ვინახავთ შენს მიერ ჩაწერილ სახელს, კონტაქტს და ტექსტს. მოთხოვნას ხედავს მხოლოდ ის ფოტოგრაფი; შეფასება შემოწმების შემდეგ ჩანს პროფილზე, მხოლოდ სახელით.',
           ],
           en: [
             'You do not need an account to browse. Your shortlist, language and theme are kept only in your browser and are never sent to us.',
             'We count how many times a profile was viewed and how many times its phone number was revealed. These counts are anonymous: we do not store who viewed what.',
+            'For overall site statistics (how many visitors, which pages, which countries) we use Vercel Web Analytics. It uses no cookies and does not identify individual visitors.',
+            'If you send a photographer a request or a review, we keep the name, contact and text you wrote. A request is seen only by that photographer; a review appears on the profile, with your name only, once it has been checked.',
           ],
         },
       },
