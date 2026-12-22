@@ -14,7 +14,7 @@ const empty = { name: '', contact: '', date: '', package: '', message: '', websi
  * A client's request to a Pro or Max photographer: who, how to reach them,
  * when, which package, and a few words. It lands in the photographer's Studio.
  */
-export default function RequestForm({ open, onClose, creator, pkg }) {
+export default function RequestForm({ open, onClose, creator, pkg, date }) {
   const { t, L } = useI18n();
   const { backend } = useAuth();
   const errorText = useErrorText();
@@ -31,8 +31,10 @@ export default function RequestForm({ open, onClose, creator, pkg }) {
     if (!open) return;
     setState(s => (s === 'sent' ? 'idle' : s));
     if (pkg) setF(x => ({ ...x, package: L(pkg.name) }));
+    if (date) setF(x => ({ ...x, date }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, pkg]);
+  }, [open, pkg, date]);
+  const dateBusy = !!f.date && (creator.busy ?? []).includes(f.date);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = e => e.key === 'Escape' && close.current();
@@ -114,6 +116,7 @@ export default function RequestForm({ open, onClose, creator, pkg }) {
                       options={[['', t('req.packageAny')], ...packages.map(p => [L(p.name), L(p.name)])]} />
                   )}
                 </div>
+                {dateBusy && <Notice>{t('cal.reqBusy')}</Notice>}
                 <TextArea label={t('req.message')} placeholder={t('req.messagePh')} rows={4} maxLength={1500} value={f.message} onChange={set('message')} />
                 {/* Left empty by people; bots tend to fill every field. */}
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden />

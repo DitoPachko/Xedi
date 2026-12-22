@@ -10,6 +10,7 @@ import { PackagesPanel, PhotosPanel, TabBar, TabPanel } from '../components/prof
 import CreatorCard from '../components/CreatorCard';
 import RequestForm from '../components/profile/RequestForm';
 import Reviews from '../components/profile/Reviews';
+import BusyCalendar from '../components/profile/BusyCalendar';
 import { PLANS } from '../lib/plans';
 import SpecularButton from '../components/motion/SpecularButton';
 import NotFound from '../components/NotFound';
@@ -32,7 +33,7 @@ export default function CreatorProfile({ slug, onHome }) {
   const [tab, setTab] = useState('photos');
   const [highlight, setHighlight] = useState(false);
   const [showBar, setShowBar] = useState(false);
-  const [request, setRequest] = useState({ open: false, pkg: null });
+  const [request, setRequest] = useState({ open: false, pkg: null, date: null });
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, 'change', v => setShowBar(v > 900));
 
@@ -65,7 +66,7 @@ export default function CreatorProfile({ slug, onHome }) {
 
   // Pro and Max photographers take requests through a form; the rest by phone and messages.
   const canRequest = creator.fromDb && !creator.preview && !!PLANS[creator.plan]?.requests;
-  const openRequest = pkg => setRequest({ open: true, pkg: pkg ?? null });
+  const openRequest = (pkg, date) => setRequest({ open: true, pkg: pkg ?? null, date: date ?? null });
 
   const book = pkg => {
     if (canRequest) { openRequest(pkg?.id ? pkg : null); return; }
@@ -104,6 +105,7 @@ export default function CreatorProfile({ slug, onHome }) {
             {tab === 'photos' && <TabPanel id="photos"><PhotosPanel creator={creator} /></TabPanel>}
             {tab === 'packages' && <TabPanel id="packages"><PackagesPanel creator={creator} onBook={book} /></TabPanel>}
           </AnimatePresence>
+          {!creator.preview && <BusyCalendar creator={creator} onPick={canRequest ? day => openRequest(null, day) : null} />}
           {creator.fromDb && !creator.preview && <Reviews creator={creator} />}
         </div>
       </div>
@@ -115,7 +117,7 @@ export default function CreatorProfile({ slug, onHome }) {
         </ul>
       </section>
 
-      {canRequest && <RequestForm open={request.open} pkg={request.pkg} creator={creator} onClose={() => setRequest(r => ({ ...r, open: false }))} />}
+      {canRequest && <RequestForm open={request.open} pkg={request.pkg} date={request.date} creator={creator} onClose={() => setRequest(r => ({ ...r, open: false }))} />}
 
       {/* phone booking bar */}
       <AnimatePresence>

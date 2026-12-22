@@ -6,9 +6,9 @@ import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../../lib/role';
 import UsernameField from './UsernameField';
 import { LANGS, THIS_YEAR, cleanInstagram, normalizePhone, validPhone } from '../../lib/backend/shape';
 import { initials } from '../../lib/util';
-import { Card, CardTitle, Chip, Input, SaveBar, Segmented, Select, Spinner, TextArea, Toggle, useDraft, useErrorText } from './ui';
+import { Card, CardTitle, Chip, Input, SaveBar, Segmented, Select, Spinner, TextArea, useDraft, useErrorText } from './ui';
 
-const FIELDS = ['name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'since', 'rate', 'response_hours', 'languages', 'available', 'phone', 'instagram', 'contact_email', 'slug'];
+const FIELDS = ['name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'since', 'rate', 'response_hours', 'languages', 'phone', 'instagram', 'contact_email', 'slug'];
 const BIO_MAX = 600;
 
 export default function ProfileForm({ backend, profile, onSaved }) {
@@ -68,9 +68,6 @@ export default function ProfileForm({ backend, profile, onSaved }) {
               </Chip>
             ))}
           </div>
-        </div>
-        <div className="mt-7 border-t border-line pt-6">
-          <Toggle checked={d.available} onChange={v => set('available', v)} label={t('studio.f.available')} />
         </div>
       </Card>
 

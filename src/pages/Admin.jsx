@@ -10,6 +10,7 @@ import SpecularButton from '../components/motion/SpecularButton';
 import { Notice, Segmented, Spinner, TextArea, useErrorText } from '../components/studio/ui';
 import { roleLabel } from '../lib/role';
 import { Stars } from '../components/profile/Reviews';
+import { VerifiedMark } from '../components/PlanBadge';
 
 const ease = [0.16, 1, 0.3, 1];
 const FILTERS = ['pending', 'approved', 'rejected', 'draft', 'paid', 'reviews'];
@@ -110,6 +111,7 @@ export default function Admin() {
                 onStatus={(status, note) => act(() => backend.setStatus(r.profile.id, status, note))}
                 onHide={(workId, hidden) => act(() => backend.setWorkHidden(workId, hidden))}
                 onFeature={(kind, id, on) => act(() => backend.setFeatured(kind, id, on))}
+                onVerify={(id, on) => act(() => backend.setVerified(id, on))}
               />
             ))}
           </AnimatePresence>
@@ -119,7 +121,7 @@ export default function Admin() {
   );
 }
 
-function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle, onStatus, onHide, onFeature, lang }) {
+function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle, onStatus, onHide, onFeature, onVerify, lang }) {
   const { t, L } = useI18n();
   const errorText = useErrorText();
   const { profile: p, works } = row;
@@ -190,6 +192,11 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
                   className={cn('flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors', p.featured ? 'border-accent/60 bg-accent/10' : 'border-line hover:border-line-2')}>
                   <span><span className="block font-medium">{t('admin.featureProfile')}</span><span className="block text-[12px] text-muted">{t('admin.featureProfileSub')}</span></span>
                   <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', p.featured ? 'bg-accent text-white' : 'bg-surface-2 text-muted')}><Star filled={!!p.featured} /></span>
+                </button>
+                <button type="button" onClick={() => onVerify(p.id, !p.verified)} aria-pressed={!!p.verified}
+                  className={cn('flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors', p.verified ? 'border-[#2f6fdb]/50 bg-[#2f6fdb]/10' : 'border-line hover:border-line-2')}>
+                  <span><span className="block font-medium">{t('admin.verify')}</span><span className="block text-[12px] text-muted">{t('admin.verifySub')}</span></span>
+                  <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', p.verified ? 'bg-surface' : 'bg-surface-2 opacity-40 grayscale')}><VerifiedMark on className="size-5" /></span>
                 </button>
                 <PlanControls profile={p} rows={rows} introLeft={introLeft} backend={backend} onSaved={onPlanSaved} />
                 {p.review_note && <Notice><span className="meta mb-1 block">{t('studio.note')}</span>{p.review_note}</Notice>}

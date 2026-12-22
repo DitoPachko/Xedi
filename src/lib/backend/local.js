@@ -175,7 +175,7 @@ const takenSlugs = selfId => new Set([
 
 
 /** The columns an owner may change. status, is_admin, counters: not. */
-const OWNER_FIELDS = new Set(['name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
+const OWNER_FIELDS = new Set(['busy_dates', 'name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
   'languages', 'phone', 'instagram', 'contact_email', 'cover_work_id', 'packages', 'gear', 'slug', 'albums']);
 const WORK_FIELDS = new Set(['title_ka', 'title_en', 'categories', 'city', 'album_id']);
 
@@ -529,6 +529,15 @@ export const local = {
     const row = kind === 'work' ? db.works[id] : db.profiles[id];
     if (!row) throw new AuthError('forbidden');
     row.featured = !!featured;
+    save();
+  },
+
+  /** Admin: the ✓ next to a photographer's name. */
+  async setVerified(id, verified) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    if (!db.profiles[id]) throw new AuthError('forbidden');
+    db.profiles[id].verified = !!verified;
     save();
   },
 };

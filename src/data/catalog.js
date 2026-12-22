@@ -105,6 +105,23 @@ export const WORKS = ROWS.map(([id, creator, kind, categories, city, w, h, ka, e
 
 CREATORS.forEach(c => { c.works = WORKS.filter(w => w.creator === c); c.albums = []; });
 
+// Sample bookings: a few days in the coming months, mostly weekends, stable per photographer.
+{
+  const base = new Date(); base.setHours(12, 0, 0, 0);
+  const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  CREATORS.forEach((c, ci) => {
+    const out = new Set();
+    let seed = [...c.slug].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32);
+    for (let i = 0; i < 90; i++) {
+      const d = new Date(base); d.setDate(d.getDate() + i);
+      const weekend = d.getDay() === 0 || d.getDay() === 6;
+      if (rnd() < (weekend ? 0.3 : 0.06) + (ci % 3) * 0.04) out.add(iso(d));
+    }
+    c.busy = [...out].sort();
+  });
+}
+
 // A sample photographer on Max, to show the badge and the boost.
 bySlug.get('nino-beridze').plan = 'max';
 

@@ -148,6 +148,12 @@ alter table public.works add column if not exists album_id text;
 -- Front-page picks, set by an admin: a photographer in "Spotlight", a photo in "Up close".
 alter table public.profiles add column if not exists featured boolean not null default false;
 alter table public.works add column if not exists featured boolean not null default false;
+-- Checked by an admin: shows a ✓ next to the name.
+alter table public.profiles add column if not exists verified boolean not null default false;
+-- Days the photographer is already booked; clients see them crossed out.
+alter table public.profiles add column if not exists busy_dates date[] not null default '{}';
+alter table public.profiles drop constraint if exists profiles_busy_dates_check;
+alter table public.profiles add constraint profiles_busy_dates_check check (cardinality(busy_dates) <= 500);
 alter table public.works drop constraint if exists works_album_id_check;
 alter table public.works add constraint works_album_id_check check (length(album_id) <= 40);
 
@@ -249,6 +255,7 @@ begin
   new.intro_offer   := old.intro_offer;
   new.studio_lead   := old.studio_lead;
   new.featured      := old.featured;
+  new.verified      := old.verified;
 
   -- Packages can't grow past the plan; editing or removing is always allowed.
   if new.packages is distinct from old.packages

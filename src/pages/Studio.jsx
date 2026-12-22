@@ -14,10 +14,11 @@ import ProfileForm from '../components/studio/ProfileForm';
 import Portfolio from '../components/studio/Portfolio';
 import PackagesForm from '../components/studio/PackagesForm';
 import Stats from '../components/studio/Stats';
+import BusyDates from '../components/studio/BusyDates';
 import Requests from '../components/studio/Requests';
 
 const ease = [0.16, 1, 0.3, 1];
-const TABS = ['overview', 'profile', 'portfolio', 'packages', 'requests'];
+const TABS = ['overview', 'profile', 'portfolio', 'packages', 'calendar', 'requests'];
 
 /** #studio — where a creator builds their page and sends it for review. */
 export default function Studio() {
@@ -136,6 +137,7 @@ export default function Studio() {
             {tab === 'profile' && <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />}
             {tab === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
             {tab === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
+            {tab === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
             {tab === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} />}
           </motion.div>
         </AnimatePresence>

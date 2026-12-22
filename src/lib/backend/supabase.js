@@ -454,5 +454,11 @@ export function createSupabaseBackend(url, key) {
       if (error) fail(error);
       emit();
     },
+
+    async setVerified(id, verified) {
+      const { error } = await sb.from('profiles').update({ verified: !!verified }).eq('id', id);
+      if (error) fail(error);
+      emit();
+    },
   };
 }

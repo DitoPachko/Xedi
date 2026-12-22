@@ -16,3 +16,17 @@ export default function PlanBadge({ plan, className }) {
     </span>
   );
 }
+
+/** The ✓ an admin gives after checking a photographer is who they say they are. */
+export function VerifiedMark({ on, className }) {
+  const { t } = useI18n();
+  if (!on) return null;
+  return (
+    <span title={t('badge.verified')} className={cn('inline-grid shrink-0 place-items-center align-middle text-[#2f6fdb]', className ?? 'size-[1em]')}>
+      <svg viewBox="0 0 24 24" className="size-full" role="img" aria-label={t('badge.verified')}>
+        <path fill="currentColor" d="M12 1.5l2.4 1.8 3-.2 1 2.8 2.6 1.6-.7 2.9 1.2 2.7-2.2 2 .1 3-2.9.9-1.5 2.6-2.9-.6L12 22.5l-2.4-1.8-3 .2-1-2.8-2.6-1.6.7-2.9-1.2-2.7 2.2-2-.1-3 2.9-.9L7 2.4l2.9.6z" />
+        <path d="M7.8 12.3l2.8 2.8 5.6-5.8" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}

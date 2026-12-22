@@ -5,7 +5,7 @@ import { ArrowLeftIcon } from '../Icons';
 import { SplitHeading } from '../Reveal';
 import { roleLabel } from '../../lib/role';
 import ShortlistButton from '../ShortlistButton';
-import PlanBadge from '../PlanBadge';
+import PlanBadge, { VerifiedMark } from '../PlanBadge';
 
 const ease = [0.16, 1, 0.3, 1];
 const YEAR = 2026;
@@ -77,6 +77,7 @@ export default function ProfileHero({ creator: c, onBack }) {
           </motion.span>
           <div className="min-w-0">
             <motion.p className="meta mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
+              {c.verified && <span className="inline-flex items-center gap-1.5 text-ink"><VerifiedMark on className="size-4" />{t('badge.verified')}</span>}
               <PlanBadge plan={c.plan} />
               <span>{roleLabel(t, c)} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}</span>
             </motion.p>

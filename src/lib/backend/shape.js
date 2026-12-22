@@ -157,6 +157,8 @@ export function toCreator(p, works) {
     albums: cleanAlbums(p.albums).map(a => ({ id: a.id, title: { ka: a.title, en: a.title } })),
     plan: planOf(p).id,
     featured: !!p.featured,
+    verified: !!p.verified,
+    busy: futureDates(p.busy_dates),
   };
   creator.works = works.filter(w => !w.hidden).slice(0, limit.works).map((w, i) => ({
     id: w.id,
@@ -181,4 +183,15 @@ export function toCreator(p, works) {
     ?? creator.works[0]
     ?? null;
   return creator;
+}
+
+/** Booked days from today on, sorted: the past is of no use to a client. */
+export function futureDates(list) {
+  if (!Array.isArray(list)) return [];
+  const from = todayIso();
+  return [...new Set(list.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= from))].sort();
+}
+function todayIso() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
