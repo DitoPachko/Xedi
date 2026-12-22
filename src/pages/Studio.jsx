@@ -138,7 +138,7 @@ export default function Studio() {
             {tab === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
             {tab === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
             {tab === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
-            {tab === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} />}
+            {tab === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} onSaved={onSaved} />}
           </motion.div>
         </AnimatePresence>
       </div>

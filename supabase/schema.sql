@@ -530,6 +530,94 @@ grant update (status) on public.requests to authenticated;
 grant select on public.reviews to anon, authenticated;
 grant update (status), delete on public.reviews to authenticated;
 
+-- ───────────────────────────────────────────────────────────── email alerts
+-- The database tells the website (api/notify) when something needs an email;
+-- the website sends it through Resend. The shared secret stays in the private
+-- schema, which the website's visitors can't read. Read it once with
+--   select value from private.settings where key = 'notify_secret';
+-- and save it in Vercel as NOTIFY_SECRET.
+alter table public.profiles add column if not exists email_alerts boolean not null default true;
+
+do $$ begin create extension if not exists pg_net; exception when others then raise notice 'pg_net not available: emails are off'; end $$;
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.settings (key text primary key, value text not null);
+revoke all on private.settings from public, anon, authenticated;
+insert into private.settings values ('notify_url', 'https://www.photohub.ge/api/notify') on conflict (key) do nothing;
+insert into private.settings values ('notify_secret', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict (key) do nothing;
+
+create or replace function private.notify(payload jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_url text; v_secret text;
+begin
+  select value into v_url from private.settings where key = 'notify_url';
+  select value into v_secret from private.settings where key = 'notify_secret';
+  if v_url is null or v_secret is null or coalesce(payload->>'to', '') in ('', '[]', 'null') then return; end if;
+  execute 'select net.http_post(url := $1, body := $2, headers := $3)'
+    using v_url, payload, jsonb_build_object('Content-Type', 'application/json', 'x-notify-secret', v_secret);
+exception when others then
+  -- An email must never stop a request, a review or a profile from being saved.
+  raise notice 'notify failed: %', sqlerrm;
+end $$;
+
+create or replace function private.admin_emails() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(u.email), '[]') from profiles p join auth.users u on u.id = p.id
+  where p.is_admin and u.email is not null;
+$$;
+
+-- New client request → the photographer.
+create or replace function private.on_request() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare p profiles; v_email text;
+begin
+  select * into p from profiles where id = new.creator_id;
+  select email into v_email from auth.users where id = new.creator_id;
+  if p.email_alerts and v_email is not null then
+    perform private.notify(jsonb_build_object('kind', 'request', 'to', jsonb_build_array(v_email),
+      'photographer', coalesce(nullif(p.name_ka, ''), p.name_en), 'client', new.name, 'contact', new.contact,
+      'date', new.event_date, 'package', new.package, 'message', new.message));
+  end if;
+  return null;
+end $$;
+drop trigger if exists notify_request on public.requests;
+create trigger notify_request after insert on public.requests for each row execute function private.on_request();
+
+-- New review → the admins.
+create or replace function private.on_review() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare p profiles;
+begin
+  select * into p from profiles where id = new.creator_id;
+  perform private.notify(jsonb_build_object('kind', 'review', 'to', private.admin_emails(),
+    'photographer', coalesce(nullif(p.name_ka, ''), p.name_en), 'slug', p.slug, 'client', new.name, 'rating', new.rating, 'message', new.body));
+  return null;
+end $$;
+drop trigger if exists notify_review on public.reviews;
+create trigger notify_review after insert on public.reviews for each row execute function private.on_review();
+
+-- Profile sent for review → the admins. Approved or rejected → the photographer.
+create or replace function private.on_profile_status() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_email text;
+begin
+  if new.status is not distinct from old.status or new.is_admin then return null; end if;
+  if new.status = 'pending' then
+    perform private.notify(jsonb_build_object('kind', 'profile', 'to', private.admin_emails(),
+      'photographer', coalesce(nullif(new.name_ka, ''), new.name_en), 'slug', new.slug));
+  elsif new.status in ('approved', 'rejected') then
+    select email into v_email from auth.users where id = new.id;
+    if v_email is not null then
+      perform private.notify(jsonb_build_object('kind', new.status, 'to', jsonb_build_array(v_email),
+        'photographer', coalesce(nullif(new.name_ka, ''), new.name_en), 'slug', new.slug, 'message', new.review_note));
+    end if;
+  end if;
+  return null;
+end $$;
+drop trigger if exists notify_profile_status on public.profiles;
+create trigger notify_profile_status after update of status on public.profiles for each row execute function private.on_profile_status();
+
 -- ───────────────────────────────────────────────────────────── first admin
 -- After you sign up with your own email, make that account an admin:
 --   update public.profiles set is_admin = true

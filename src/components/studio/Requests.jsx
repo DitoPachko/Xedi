@@ -4,7 +4,7 @@ import { useI18n } from '../../lib/i18n';
 import { PLANS, planOf } from '../../lib/plans';
 import { cn, fmtDay } from '../../lib/util';
 import { MailIcon, PhoneIcon, WhatsAppIcon } from '../Icons';
-import { Card } from './ui';
+import { Card, Toggle } from './ui';
 
 const ease = [0.16, 1, 0.3, 1];
 
@@ -25,11 +25,16 @@ function replyLinks(contact) {
  * Requests clients sent from the profile page, newest first. Opening the tab
  * marks new ones as read; "Done" files them away; delete removes them.
  */
-export default function Requests({ backend, profile, items, setItems }) {
+export default function Requests({ backend, profile, items, setItems, onSaved }) {
   const { t, lang } = useI18n();
   const open = !!PLANS[planOf(profile).id]?.requests;
   const [filter, setFilter] = useState('open');
   const [confirm, setConfirm] = useState(null);
+  const [mail, setMail] = useState(profile.email_alerts !== false);
+  const toggleMail = async on => {
+    setMail(on);
+    try { await onSaved?.(await backend.updateProfile({ email_alerts: on })); } catch { setMail(!on); }
+  };
 
   const setStatus = async (id, status) => {
     setItems(xs => xs.map(x => (x.id === id ? { ...x, status } : x)));
@@ -69,6 +74,11 @@ export default function Requests({ backend, profile, items, setItems }) {
         </div>
         <p className="text-[12.5px] text-muted">{t('reqs.hint')}</p>
       </div>
+
+      <Card className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <Toggle checked={mail} onChange={toggleMail} label={t('reqs.mail')} />
+        <p className="text-[12.5px] text-muted">{t('reqs.mailSub')}</p>
+      </Card>
 
       {!shown.length && <Card><p className="text-[14px] text-muted">{t(filter === 'open' ? 'reqs.empty' : 'reqs.emptyDone')}</p></Card>}
 

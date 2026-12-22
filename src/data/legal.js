@@ -179,8 +179,8 @@ export const LEGAL = {
       {
         h: { ka: 'ვის ვუზიარებთ', en: 'Who we share with' },
         p: {
-          ka: ['მონაცემებს არ ვყიდით და რეკლამისთვის არ ვიყენებთ. ისინი ინახება ჰოსტინგისა და მონაცემთა ბაზის პროვაიდერებთან, რომლებიც საიტის მუშაობისთვისაა საჭირო.'],
-          en: ['We do not sell data or use it for advertising. It is stored with the hosting and database providers the site needs to run.'],
+          ka: ['მონაცემებს არ ვყიდით და რეკლამისთვის არ ვიყენებთ. ისინი ინახება ჰოსტინგისა და მონაცემთა ბაზის პროვაიდერებთან, რომლებიც საიტის მუშაობისთვისაა საჭირო. შეტყობინების წერილებს ვაგზავნით Resend-ის მეშვეობით.'],
+          en: ['We do not sell data or use it for advertising. It is stored with the hosting and database providers the site needs to run. Notification emails are sent through Resend.'],
         },
       },
       {

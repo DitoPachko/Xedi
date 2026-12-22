@@ -602,6 +602,8 @@ export const DICT = {
     'cal.filterCount': "{n} ფოტოგრაფი თავისუფალია",
     'cal.filterClear': "გასუფთავება",
     'cal.filterNone': "ამ დღეს თავისუფალი ფოტოგრაფი ვერ მოიძებნა. სცადე სხვა თარიღი.",
+    'reqs.mail': "ახალი მოთხოვნა ელფოსტაზეც მომწერე",
+    'reqs.mailSub': "წერილი მოვა შენს ანგარიშის ელფოსტაზე.",
 
   },
 
@@ -1202,6 +1204,8 @@ export const DICT = {
     'cal.filterCount': "{n} photographers free",
     'cal.filterClear': "Clear",
     'cal.filterNone': "No one is free that day. Try another date.",
+    'reqs.mail': "Also email me new requests",
+    'reqs.mailSub': "Sent to your account email.",
 
   },
 };
