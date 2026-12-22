@@ -156,6 +156,7 @@ export function toCreator(p, works) {
     avatar: p.avatar_url ?? null,
     albums: cleanAlbums(p.albums).map(a => ({ id: a.id, title: { ka: a.title, en: a.title } })),
     plan: planOf(p).id,
+    featured: !!p.featured,
   };
   creator.works = works.filter(w => !w.hidden).slice(0, limit.works).map((w, i) => ({
     id: w.id,
@@ -173,6 +174,7 @@ export function toCreator(p, works) {
     video: null,
     exif: w.exif ?? null,
     albumId: w.album_id ?? null,
+    featured: !!w.featured,
   }));
   creator.cover = creator.works.find(w => w.id === p.cover_work_id)
     ?? creator.works.find(w => w.kind === 'photo' && w.w >= w.h)

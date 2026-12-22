@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { CREATORS, WORKS } from './catalog';
+import { CREATORS, SPOTLIGHT, UP_CLOSE, WORKS } from './catalog';
 import { toCreator } from '../lib/backend/shape';
 import { useAuth } from '../lib/auth';
 
@@ -44,9 +44,16 @@ export function CatalogProvider({ children }) {
     // Sample pages stay reachable by link (the showcase sections point at them), just not listed.
     const bySlug = new Map([...CREATORS, ...creators].map(c => [c.slug, c]));
     if (own && !bySlug.has(own.slug)) { own.preview = true; bySlug.set(own.slug, own); }
+    // Front page: Max photographers and the admin's picks lead; samples fill the rest.
+    const picked = [...listed.filter(c => c.featured), ...creators.filter(c => c.fromDb && c.plan === 'max' && !c.featured)].slice(0, SPOT_MAX);
+    const spotlight = [...picked, ...SPOTLIGHT.filter(c => !picked.some(p => p.slug === c.slug))].slice(0, Math.max(SPOT_MIN, picked.length));
+    const shots = listed.flatMap(c => c.works.filter(w => w.featured)).slice(0, CLOSE_N);
+    const upClose = [...shots, ...UP_CLOSE].slice(0, CLOSE_N);
     return {
       creators,
       works,
+      spotlight,
+      upClose,
       creatorBySlug: slug => bySlug.get(slug),
       reload: load,
       track: (creator, kind) => { if (creator.fromDb && backend) backend.track(creator.id, kind).catch(() => {}); },
@@ -81,6 +88,11 @@ export function withoutReplaced(creators, works, real) {
       .filter(c => c.works.length),
   };
 }
+
+/** Spotlight: at least 4 cards, up to 6 real ones. Up close: 7 photos. */
+const SPOT_MIN = 4;
+const SPOT_MAX = 6;
+const CLOSE_N = 7;
 
 /** How many photos of each Max photographer lead the feed. */
 const BOOSTED = 4;

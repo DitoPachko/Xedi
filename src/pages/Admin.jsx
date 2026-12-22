@@ -101,6 +101,7 @@ export default function Admin() {
                 onToggle={() => setOpen(o => (o === r.profile.id ? null : r.profile.id))}
                 onStatus={(status, note) => act(() => backend.setStatus(r.profile.id, status, note))}
                 onHide={(workId, hidden) => act(() => backend.setWorkHidden(workId, hidden))}
+                onFeature={(kind, id, on) => act(() => backend.setFeatured(kind, id, on))}
               />
             ))}
           </AnimatePresence>
@@ -110,7 +111,7 @@ export default function Admin() {
   );
 }
 
-function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle, onStatus, onHide, lang }) {
+function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle, onStatus, onHide, onFeature, lang }) {
   const { t, L } = useI18n();
   const errorText = useErrorText();
   const { profile: p, works } = row;
@@ -160,6 +161,11 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
                         className="absolute inset-x-1.5 bottom-1.5 rounded-full bg-surface/95 py-1 text-[11px] opacity-0 shadow-card transition-opacity focus:opacity-100 group-hover:opacity-100">
                         {t(w.hidden ? 'admin.show' : 'admin.hide')}
                       </button>
+                      <button type="button" onClick={() => onFeature('work', w.id, !w.featured)} aria-pressed={!!w.featured} title={t('admin.featureWork')} aria-label={t('admin.featureWork')}
+                        className={cn('absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full shadow-card transition-opacity focus:opacity-100 group-hover:opacity-100',
+                          w.featured ? 'bg-accent text-white opacity-100' : 'bg-surface/95 text-ink opacity-0')}>
+                        <Star filled={!!w.featured} />
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -172,6 +178,11 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
                   <dt className="text-muted">{t('contact.email')}</dt><dd className="truncate font-mono text-[12.5px]">{p.contact_email || '—'}</dd>
                   <dt className="text-muted">{t('profile.from')}</dt><dd>{money(p.rate, lang)} ₾</dd>
                 </dl>
+                <button type="button" onClick={() => onFeature('profile', p.id, !p.featured)} aria-pressed={!!p.featured}
+                  className={cn('flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors', p.featured ? 'border-accent/60 bg-accent/10' : 'border-line hover:border-line-2')}>
+                  <span><span className="block font-medium">{t('admin.featureProfile')}</span><span className="block text-[12px] text-muted">{t('admin.featureProfileSub')}</span></span>
+                  <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', p.featured ? 'bg-accent text-white' : 'bg-surface-2 text-muted')}><Star filled={!!p.featured} /></span>
+                </button>
                 <PlanControls profile={p} rows={rows} introLeft={introLeft} backend={backend} onSaved={onPlanSaved} />
                 {p.review_note && <Notice><span className="meta mb-1 block">{t('studio.note')}</span>{p.review_note}</Notice>}
                 {error && <Notice tone="error">{error}</Notice>}
@@ -205,6 +216,12 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
     </motion.article>
   );
 }
+
+const Star = ({ filled }) => (
+  <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+    <path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+  </svg>
+);
 
 function PlanChip({ profile, lang }) {
   const { t } = useI18n();

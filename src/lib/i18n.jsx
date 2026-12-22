@@ -546,6 +546,9 @@ export const DICT = {
     'stats.k.instagram': "Instagram",
     'stats.k.email': "ელფოსტა",
     'stats.k.request': "მოთხოვნები",
+    'admin.featureProfile': "ფოკუსში ჩვენება",
+    'admin.featureProfileSub': "მთავარ გვერდზე, „ფოტოგრაფი ფოკუსში“. Max-ის ფოტოგრაფები იქ ავტომატურად ხვდებიან.",
+    'admin.featureWork': "„ახლო ხედით“-ში ჩვენება",
 
   },
 
@@ -1090,6 +1093,9 @@ export const DICT = {
     'stats.k.instagram': "Instagram",
     'stats.k.email': "Email",
     'stats.k.request': "Requests",
+    'admin.featureProfile': "Show in Spotlight",
+    'admin.featureProfileSub': "On the front page, under “Photographers in focus”. Max photographers are there automatically.",
+    'admin.featureWork': "Show in “Up close”",
 
   },
 };

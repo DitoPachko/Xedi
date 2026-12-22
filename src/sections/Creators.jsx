@@ -12,7 +12,7 @@ export default function Creators() {
 
   return (
     <section id="creators" className="relative py-24 md:py-36">
-      <SectionHead index="05" title={t('creators.title')} sub={t('creators.sub')} />
+      <SectionHead index="04" title={t('creators.title')} sub={t('creators.sub')} />
       <motion.ul
         className="container-x grid grid-cols-1 gap-4 [perspective:1200px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
         initial="hidden"

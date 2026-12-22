@@ -145,6 +145,9 @@ alter table public.profiles drop constraint if exists profiles_albums_check;
 alter table public.profiles add constraint profiles_albums_check
   check (jsonb_typeof(albums) = 'array' and jsonb_array_length(albums) <= 100 and length(albums::text) <= 20000);
 alter table public.works add column if not exists album_id text;
+-- Front-page picks, set by an admin: a photographer in "Spotlight", a photo in "Up close".
+alter table public.profiles add column if not exists featured boolean not null default false;
+alter table public.works add column if not exists featured boolean not null default false;
 alter table public.works drop constraint if exists works_album_id_check;
 alter table public.works add constraint works_album_id_check check (length(album_id) <= 40);
 
@@ -245,6 +248,7 @@ begin
   new.plan_until    := old.plan_until;
   new.intro_offer   := old.intro_offer;
   new.studio_lead   := old.studio_lead;
+  new.featured      := old.featured;
 
   -- Packages can't grow past the plan; editing or removing is always allowed.
   if new.packages is distinct from old.packages
@@ -284,6 +288,7 @@ begin
   if current_user not in ('anon', 'authenticated') or public.is_admin() then return new; end if;
   new.creator_id := old.creator_id;
   new.hidden     := old.hidden;
+  new.featured   := old.featured;
   new.full_path  := old.full_path;
   new.thumb_path := old.thumb_path;
   return new;
@@ -299,6 +304,7 @@ language plpgsql security invoker set search_path = public as $$
 declare lim integer;
 begin
   if current_user not in ('anon', 'authenticated') or public.is_admin() then return new; end if;
+  new.featured := false;
   select public.plan_works_limit(plan, plan_until) into lim from profiles where id = new.creator_id;
   if (select count(*) from works where creator_id = new.creator_id) >= coalesce(lim, 50) then
     raise exception 'plan_limit' using errcode = 'P0001';

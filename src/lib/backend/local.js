@@ -464,4 +464,14 @@ export const local = {
     db.works[workId].hidden = hidden;
     save();
   },
+
+  /** Admin: front-page picks — a photographer for Spotlight, a photo for Up close. */
+  async setFeatured(kind, id, featured) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    const row = kind === 'work' ? db.works[id] : db.profiles[id];
+    if (!row) throw new AuthError('forbidden');
+    row.featured = !!featured;
+    save();
+  },
 };
