@@ -33,14 +33,16 @@ export function CatalogProvider({ children }) {
 
   const value = useMemo(() => {
     const listed = live.filter(c => c.cover);           // a creator needs at least one visible work
-    const all = [...CREATORS, ...listed];
+    const samples = withoutReplaced(CREATORS, WORKS, listed.flatMap(c => c.works));
+    const all = [...samples.creators, ...listed];
     // Max photographers come first in the list, and a few of their photos lead the feed.
     const first = c => (c.plan === 'max' ? 0 : 1);
     const creators = all.map((c, i) => [c, i]).sort((a, b) => first(a[0]) - first(b[0]) || a[1] - b[1]).map(([c]) => c);
     const lead = roundRobin(creators.filter(c => c.plan === 'max').map(c => c.works.slice(0, BOOSTED)));
     const leadIds = new Set(lead.map(w => w.id));
-    const works = [...lead, ...[...listed.flatMap(c => c.works), ...WORKS].filter(w => !leadIds.has(w.id))];
-    const bySlug = new Map(creators.map(c => [c.slug, c]));
+    const works = [...lead, ...[...listed.flatMap(c => c.works), ...samples.works].filter(w => !leadIds.has(w.id))];
+    // Sample pages stay reachable by link (the showcase sections point at them), just not listed.
+    const bySlug = new Map([...CREATORS, ...creators].map(c => [c.slug, c]));
     if (own && !bySlug.has(own.slug)) { own.preview = true; bySlug.set(own.slug, own); }
     return {
       creators,
@@ -52,6 +54,32 @@ export function CatalogProvider({ children }) {
   }, [live, own, load, backend]);
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
+}
+
+/**
+ * Sample content steps aside as real content arrives: every real photo takes the place of one
+ * sample photo in its main category (the last ones go first). A sample photographer with no
+ * photos left leaves the list too.
+ */
+export function withoutReplaced(creators, works, real) {
+  const due = {};
+  real.forEach(w => { const c = w.categories?.[0]; if (c) due[c] = (due[c] ?? 0) + 1; });
+  const gone = new Set();
+  for (let i = works.length - 1; i >= 0; i--) {
+    const c = works[i].categories[0];
+    if (due[c] > 0) { gone.add(works[i].id); due[c] -= 1; }
+  }
+  if (!gone.size) return { creators, works };
+  return {
+    works: works.filter(w => !gone.has(w.id)),
+    creators: creators
+      .map(c => {
+        if (!c.works.some(w => gone.has(w.id))) return c;
+        const left = c.works.filter(w => !gone.has(w.id));
+        return { ...c, works: left, cover: gone.has(c.cover?.id) ? left[0] : c.cover };
+      })
+      .filter(c => c.works.length),
+  };
 }
 
 /** How many photos of each Max photographer lead the feed. */
