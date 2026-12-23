@@ -14,6 +14,16 @@ const ease = [0.16, 1, 0.3, 1];
 const spring = { type: 'spring', stiffness: 420, damping: 36 };
 
 /**
+ * Look of the three plan cards. To go back to the earlier look, set both to false.
+ * compact: smaller cards (padding, price, list, button).
+ * standardFirst: on phones the cards go Standard, Pro, Max (instead of Pro on top).
+ * phoneRows: on phones a card shows its limits and what is new in it (or this many rows),
+ *   the rest behind "N more". 0 = always show every row.
+ */
+const LOOK = { compact: true, standardFirst: true, phoneRows: 5 };
+const C = LOOK.compact;
+
+/**
  * /pricing: Standard, Pro and Max, plus Studio for teams. Free is not sold here:
  * it is what a photographer has before paying, and Studio shows its limits.
  * Paid on the Bank of Georgia's page (card, Apple Pay, Google Pay, BOG app);
@@ -172,7 +182,7 @@ export default function Pricing() {
       </AnimatePresence>
 
       <LayoutGroup>
-        <div className="mt-12 grid gap-7 lg:grid-cols-3 lg:items-start lg:gap-4">
+        <div className={cn('grid lg:grid-cols-3 lg:items-start lg:gap-4', C ? 'mx-auto mt-10 max-w-[420px] gap-5 lg:max-w-none' : 'mt-12 gap-7')}>
           {cards.map((c, i) => (
             <PlanCard key={c.id} {...c} period={period} index={i} current={mine?.id === c.id} paid={!!have} lang={lang} />
           ))}
@@ -251,11 +261,17 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
   const price = plan.price[period];
   const was = plan.was?.[period];
   const external = cta.href?.startsWith('mailto:');
+  const [all, setAll] = useState(false);
+  // On phones: keep the limits (first three rows) and what this plan adds; fold the rest.
+  const hasNew = rows.some(row => row.fresh);
+  const keep = rows.map((row, i) => !LOOK.phoneRows || i < 3 || row.fresh || row.unlimited || (!hasNew && i < LOOK.phoneRows));
+  const folded = keep.filter(k => !k).length;
+  const fold = folded >= 2;
   return (
     <motion.article
       initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1 + index * 0.08, ease }}
       className={cn(
-        'relative flex flex-col rounded-[24px] border p-5 md:p-6',
+        'relative flex flex-col border', C ? 'rounded-[20px] p-4 md:p-5' : 'rounded-[24px] p-5 md:p-6',
         featured ? 'border-ink bg-ink text-canvas shadow-lift'
           // Max: its own warm tint and edge, so it reads as the premium plan at a glance.
           : id === 'max' ? 'border-accent/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_9%,var(--surface)),var(--surface)_55%)] shadow-card'
@@ -263,13 +279,13 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         current && !featured && 'ring-2 ring-ink',
         muted && 'opacity-60',
         // Pro, the one most people take: a little larger, lit from below, above its neighbours.
-        popular && 'order-first lg:order-none',
-        popular && 'z-10 ring-1 ring-accent/50 shadow-[0_40px_90px_-30px_color-mix(in_oklab,var(--accent)_70%,transparent)] lg:-my-3 lg:scale-[1.025] lg:py-8',
+        popular && !LOOK.standardFirst && 'order-first lg:order-none',
+        popular && 'z-10 ring-1 ring-accent/50 shadow-[0_40px_90px_-30px_color-mix(in_oklab,var(--accent)_70%,transparent)] lg:-my-3 lg:scale-[1.025]', popular && (C ? 'lg:py-6' : 'lg:py-8'),
       )}
     >
       {popular && <Popular />}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-3 text-[20px] font-medium">
+        <h2 className={cn('flex items-center gap-3 font-medium', C ? 'text-[18px]' : 'text-[20px]')}>
           {t(`plan.${id}`)}
           {/* tier marks: one, two, three */}
           <span className="flex gap-1" aria-hidden>
@@ -284,41 +300,41 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
           <span className="rounded-full bg-accent px-3 py-1 text-[11.5px] text-white">{badge}</span>
         ) : null}
       </div>
-      <p className={cn('mt-1.5 text-[13.5px]', featured ? 'text-canvas/65' : 'text-muted')}>{t(`pricing.tag.${id}`)}</p>
+      <p className={cn(C ? 'mt-1 text-[13px]' : 'mt-1.5 text-[13.5px]', featured ? 'text-canvas/65' : 'text-muted')}>{t(`pricing.tag.${id}`)}</p>
 
       {/* on sale: the old price crossed out, with a sale tag */}
       {was > price && (
-        <p className="mt-5 flex flex-wrap items-center gap-2">
-          <del className={cn('relative font-mono text-[24px] leading-none no-underline', featured ? 'text-canvas/70' : 'text-ink/60')}>{money(was, lang)} ₾
+        <p className={cn('flex flex-wrap items-center gap-2', C ? 'mt-4' : 'mt-5')}>
+          <del className={cn('relative font-mono leading-none no-underline', C ? 'text-[20px]' : 'text-[24px]', featured ? 'text-canvas/70' : 'text-ink/60')}>{money(was, lang)} ₾
             {/* the old price, struck out with a bold slash */}
             <span aria-hidden className="absolute -inset-x-1 top-1/2 h-[2.5px] -translate-y-1/2 -rotate-[10deg] rounded-full bg-accent" />
           </del>
           <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11.5px] font-medium text-white">{t('pricing.sale', { n: Math.round((1 - price / was) * 100) })}</span>
         </p>
       )}
-      <div className={cn('flex items-baseline gap-2', was > price ? 'mt-2' : 'mt-6')}>
-        <span className="relative inline-grid overflow-hidden font-mono text-[clamp(2.3rem,2rem+1.1vw,2.9rem)] leading-none tracking-[-0.04em] tabular-nums">
+      <div className={cn('flex items-baseline gap-2', was > price ? 'mt-2' : C ? 'mt-4' : 'mt-6')}>
+        <span className={cn('relative inline-grid overflow-hidden font-mono leading-none tracking-[-0.04em] tabular-nums', C ? 'text-[clamp(2rem,1.8rem+0.8vw,2.45rem)]' : 'text-[clamp(2.3rem,2rem+1.1vw,2.9rem)]')}>
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span key={price} initial={{ y: '-60%', opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '60%', opacity: 0 }} transition={{ duration: 0.45, ease }} className="[grid-area:1/1]">
               {money(price, lang)}
             </motion.span>
           </AnimatePresence>
         </span>
-        <span className="text-[20px]">₾</span>
+        <span className={C ? 'text-[17px]' : 'text-[20px]'}>₾</span>
         <span className={cn('text-[13.5px]', featured ? 'text-canvas/65' : 'text-muted')}>
           {price === 0 ? t('pricing.forever') : t(period === 'year' ? 'pricing.perYear' : 'pricing.perMonth')}
         </span>
       </div>
       {price > 0 && (
-        <p className={cn('mt-2 font-mono text-[12px]', featured ? 'text-canvas/55' : 'text-muted')}>
+        <p className={cn('font-mono text-[12px]', C ? 'mt-1.5' : 'mt-2', featured ? 'text-canvas/55' : 'text-muted')}>
           {t('pricing.perDay', { n: (price / (period === 'year' ? 365 : 30)).toLocaleString(lang === 'ka' ? 'ka-GE' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
         </p>
       )}
-      {note && <p className={cn('mt-3 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[12.5px]', featured ? 'bg-canvas/12 text-canvas' : 'bg-accent/10 text-accent')}><span className="size-1.5 rounded-full bg-accent" />{note}</p>}
+      {note && <p className={cn('mt-3 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[12.5px]', featured ? 'bg-canvas/12 text-canvas' : 'bg-accent/10 text-accent')}><span className="size-1.5 shrink-0 rounded-full bg-accent" />{typeof note === 'string' ? note.replace(/ ₾/g, '\u00a0₾') : note}</p>}
 
-      <ul className="mt-6 grid gap-3 text-[14px]">
+      <ul className={cn('grid', C ? 'mt-4 gap-2 text-[13.5px]' : 'mt-6 gap-3 text-[14px]')}>
         {rows.map(({ label: [key, vars], on, fresh, unlimited }, i) => (
-          <li key={i} className={cn('flex items-start gap-3', !on && (featured ? 'text-canvas/45' : 'text-muted'), fresh && 'font-medium')}>
+          <li key={i} className={cn('flex items-start gap-3', fold && !all && !keep[i] && 'max-lg:hidden', !on && (featured ? 'text-canvas/45' : 'text-muted'), fresh && 'font-medium')}>
             {unlimited ? (
               <span className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[14px] font-semibold leading-none text-white" aria-hidden>∞</span>
             ) : on ? (
@@ -330,18 +346,25 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
               <Cross delay={0.35 + i * 0.06} />
             )}
             {unlimited ? (
-              <span className="bg-gradient-to-r from-accent to-[#6E93FF] bg-clip-text text-[15.5px] font-semibold text-transparent">{t(key, vars ?? undefined)}</span>
+              <span className={cn('bg-gradient-to-r from-accent to-[#6E93FF] bg-clip-text font-semibold text-transparent', C ? 'text-[14.5px]' : 'text-[15.5px]')}>{t(key, vars ?? undefined)}</span>
             ) : (
               <span className="flex flex-wrap items-baseline gap-x-2">{t(key, vars ?? undefined)}</span>
             )}
           </li>
         ))}
       </ul>
+      {fold && (
+        <button type="button" onClick={() => setAll(a => !a)} aria-expanded={all}
+          className={cn('mt-3 inline-flex w-fit items-center gap-1.5 text-[13px] font-medium underline-offset-4 hover:underline lg:hidden', featured ? 'text-canvas/80' : 'text-ink/70')}>
+          {all ? t('pricing.less') : t('pricing.more', { n: folded })}
+          <span aria-hidden className={cn('transition-transform', all && 'rotate-180')}>↓</span>
+        </button>
+      )}
 
-      <div className="mt-auto pt-7">
+      <div className={cn('mt-auto', C ? 'pt-5' : 'pt-7')}>
         {(() => {
           const cls = cn(
-            'group flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98] disabled:opacity-60',
+            C ? 'h-11' : 'h-12', 'group flex w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98] disabled:opacity-60',
             popular ? 'bg-accent text-white shadow-[0_12px_30px_-10px_var(--accent)]'
               : featured ? 'bg-canvas text-ink'
               : id === 'max' ? 'bg-ink text-canvas'

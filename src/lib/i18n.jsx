@@ -784,6 +784,8 @@ export const DICT = {
     'album.catNone': "ჟანრი: არ არის",
     'admin.albumEmpty': "ალბომი ცარიელია. ფოტოს აქ გადმოსატანად, სხვა ალბომში ფოტოზე აირჩიე ეს ალბომი",
     'pricing.sale': "ფასდაკლება −{n}%",
+    'pricing.more': "კიდევ {n} შესაძლებლობა",
+    'pricing.less': "ნაკლების ჩვენება",
 
   },
 
@@ -1566,6 +1568,8 @@ export const DICT = {
     'album.catNone': "Genre: none",
     'admin.albumEmpty': "This album is empty. To move a photo here, pick this album on a photo in another album",
     'pricing.sale': "Sale −{n}%",
+    'pricing.more': "{n} more features",
+    'pricing.less': "Show less",
 
   },
 };
