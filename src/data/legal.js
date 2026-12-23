@@ -51,10 +51,10 @@ export const LEGAL = {
         h: { ka: 'შუამავლის გარეშე', en: 'No middlemen' },
         p: {
           ka: [
-            `კლიენტი ფოტოგრაფს პირდაპირ უკავშირდება: ტელეფონით, WhatsApp-ით, Telegram-ით ან Instagram-ით. ${BRAND.ka} არ იღებს საკომისიოს და არ ერევა შეთანხმებაში.`,
+            `კლიენტი ფოტოგრაფს პირდაპირ უკავშირდება: ტელეფონით, WhatsApp-ით, Telegram-ით ან Instagram-ით. ${BRAND.ka} არ ერევა მათ შეთანხმებაში.`,
           ],
           en: [
-            `Clients reach photographers directly by phone, WhatsApp, Telegram or Instagram. ${BRAND.en} takes no commission and stays out of the deal.`,
+            `Clients reach photographers directly by phone, WhatsApp, Telegram or Instagram. ${BRAND.en} stays out of the deal.`,
           ],
         },
       },
