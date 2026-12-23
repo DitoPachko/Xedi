@@ -39,8 +39,10 @@ export default function Hero() {
       <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-[85%] bg-gradient-to-t from-canvas via-canvas/90 md:h-[72%] to-transparent" />
       <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-canvas to-transparent" />
 
-      {/* Phones: words at the top, numbers at the bottom of the first screen. Desktop: all at the bottom. */}
+      {/* Phones: words a little above the middle, numbers at the bottom of the first screen. Desktop: all at the bottom. */}
       <motion.div style={{ opacity: fade, y: lift }} className="container-x flex w-full flex-col md:block">
+        {/* Phones: part of the free height goes above the words, so they sit nearer the middle. */}
+        <div aria-hidden className="flex-[0.55] md:hidden" />
         {available > 0 && <motion.p
           className="meta mb-4 flex items-center gap-3 md:mb-7"
           initial={{ opacity: 0, y: 10 }}
@@ -70,7 +72,7 @@ export default function Hero() {
           </motion.div>
 
           <motion.dl
-            className="mt-auto flex justify-between border-t border-line pt-4 md:mt-0 md:justify-end md:gap-12 md:border-0 md:pt-0 [@media(max-height:560px)]:hidden"
+            className="mt-auto flex justify-between border-t border-line pt-4 md:mt-0 md:justify-end md:gap-12 md:border-0 md:pt-0 [@media(max-height:600px)]:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 1, delay: 0.8 }}
