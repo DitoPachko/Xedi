@@ -686,7 +686,7 @@ create or replace function public.plan_price(p_plan text, p_period text) returns
 language sql immutable as $$
   select case p_plan || '/' || p_period
     when 'standard/month' then 10 when 'standard/year' then 100
-    when 'pro/month' then 39 when 'pro/year' then 390
+    when 'pro/month' then 20 when 'pro/year' then 200
     when 'max/month' then 149 when 'max/year' then 1490 end::numeric;
 $$;
 

@@ -272,12 +272,13 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
   const { t } = useI18n();
   const plan = PLANS[id];
   const price = plan.price[period];
+  const was = plan.was?.[period];
   const external = cta.href?.startsWith('mailto:');
   return (
     <motion.article
       initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1 + index * 0.08, ease }}
       className={cn(
-        'relative flex flex-col rounded-[26px] border p-6 md:p-7',
+        'relative flex flex-col rounded-[24px] border p-5 md:p-6',
         featured ? 'border-ink bg-ink text-canvas shadow-lift'
           // Max: its own warm tint and edge, so it reads as the premium plan at a glance.
           : id === 'max' ? 'border-accent/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_9%,var(--surface)),var(--surface)_55%)] shadow-card'
@@ -286,12 +287,12 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         muted && 'opacity-60',
         // Pro, the one most people take: a little larger, lit from below, above its neighbours.
         popular && 'order-first lg:order-none',
-        popular && 'z-10 ring-1 ring-accent/50 shadow-[0_40px_90px_-30px_color-mix(in_oklab,var(--accent)_70%,transparent)] lg:-my-5 lg:scale-[1.035] lg:py-11',
+        popular && 'z-10 ring-1 ring-accent/50 shadow-[0_40px_90px_-30px_color-mix(in_oklab,var(--accent)_70%,transparent)] lg:-my-3 lg:scale-[1.025] lg:py-8',
       )}
     >
       {popular && <Popular />}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-3 text-[22px] font-medium">
+        <h2 className="flex items-center gap-3 text-[20px] font-medium">
           {t(`plan.${id}`)}
           {/* tier marks: one, two, three */}
           <span className="flex gap-1" aria-hidden>
@@ -308,15 +309,22 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
       </div>
       <p className={cn('mt-1.5 text-[13.5px]', featured ? 'text-canvas/65' : 'text-muted')}>{t(`pricing.tag.${id}`)}</p>
 
-      <div className="mt-8 flex items-baseline gap-2">
-        <span className="relative inline-grid overflow-hidden font-mono text-[clamp(2.6rem,2.2rem+1.4vw,3.4rem)] leading-none tracking-[-0.04em] tabular-nums">
+      {/* on sale: the old price crossed out, with a sale tag */}
+      {was > price && (
+        <p className="mt-5 flex flex-wrap items-center gap-2">
+          <span className={cn('font-mono text-[18px] line-through decoration-accent decoration-2', featured ? 'text-canvas/55' : 'text-muted')}>{money(was, lang)} ₾</span>
+          <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11.5px] font-medium text-white">{t('pricing.sale', { n: Math.round((1 - price / was) * 100) })}</span>
+        </p>
+      )}
+      <div className={cn('flex items-baseline gap-2', was > price ? 'mt-2' : 'mt-6')}>
+        <span className="relative inline-grid overflow-hidden font-mono text-[clamp(2.3rem,2rem+1.1vw,2.9rem)] leading-none tracking-[-0.04em] tabular-nums">
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span key={price} initial={{ y: '-60%', opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '60%', opacity: 0 }} transition={{ duration: 0.45, ease }} className="[grid-area:1/1]">
               {money(price, lang)}
             </motion.span>
           </AnimatePresence>
         </span>
-        <span className="text-[22px]">₾</span>
+        <span className="text-[20px]">₾</span>
         <span className={cn('text-[13.5px]', featured ? 'text-canvas/65' : 'text-muted')}>
           {price === 0 ? t('pricing.forever') : t(period === 'year' ? 'pricing.perYear' : 'pricing.perMonth')}
         </span>
@@ -328,7 +336,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
       )}
       {note && <p className={cn('mt-3 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[12.5px]', featured ? 'bg-canvas/12 text-canvas' : 'bg-accent/10 text-accent')}><span className="size-1.5 rounded-full bg-accent" />{note}</p>}
 
-      <ul className="mt-8 grid gap-3.5 text-[14.5px]">
+      <ul className="mt-6 grid gap-3 text-[14px]">
         {rows.map(({ label: [key, vars], on, fresh, unlimited }, i) => (
           <li key={i} className={cn('flex items-start gap-3', !on && (featured ? 'text-canvas/45' : 'text-muted'), fresh && 'font-medium')}>
             {unlimited ? (
@@ -350,7 +358,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         ))}
       </ul>
 
-      <div className="mt-auto pt-10">
+      <div className="mt-auto pt-7">
         {(() => {
           const cls = cn(
             'group flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98] disabled:opacity-60',

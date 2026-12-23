@@ -20,7 +20,7 @@
 export const PLANS = {
   free: { id: 'free', rank: 0, works: 15, packages: 1, albums: 1, seats: 1, price: { month: 0, year: 0 } },
   standard: { id: 'standard', rank: 1, works: 50, packages: 3, albums: 5, seats: 1, calendar: true, stats: 'basic', price: { month: 10, year: 100 } },
-  pro: { id: 'pro', rank: 2, works: 1000, packages: 6, albums: 30, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, price: { month: 39, year: 390 } },
+  pro: { id: 'pro', rank: 2, works: 1000, packages: 6, albums: 30, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, price: { month: 20, year: 200 }, was: { month: 39, year: 390 } },
   max: { id: 'max', rank: 3, works: 10000, packages: 20, albums: 100, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, first: true, spotlight: true, price: { month: 149, year: 1490 } },
   studio: { id: 'studio', rank: 2, works: 1000, packages: 6, albums: 30, seats: 3, calendar: true, stats: 'full', requests: true, badge: true, price: { month: 99, year: 990 } },
 };

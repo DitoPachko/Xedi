@@ -384,7 +384,7 @@ export const DICT = {
     'pricing.perYear': "/ წელი",
     'pricing.forever': "სამუდამოდ",
     'pricing.introKicker': "პირველი 50 ფოტოგრაფისთვის",
-    'pricing.intro': "Pro-ს პირველი თვე სტანდარტის ფასად: 10 ₾. შემდეგ 39 ₾ თვეში, თუ გააგრძელებ",
+    'pricing.intro': "Pro-ს პირველი თვე სტანდარტის ფასად: 10 ₾. შემდეგ 20 ₾ თვეში, თუ გააგრძელებ",
     'pricing.introLeft': "დარჩა {n} / 50",
     'pricing.introGone': "პირველი თვის შეთავაზება ამოიწურა",
     'pricing.popular': "ყველაზე პოპულარული",
@@ -413,7 +413,7 @@ export const DICT = {
     'pricing.q3': "ფასიანი გეგმა საიტზე უფრო მაღლა მაჩვენებს?",
     'pricing.a3': "დიახ. სიაში პირველები Max-ის ფოტოგრაფები ჩანან, შემდეგ Pro, შემდეგ სტანდარტი და ბოლოს უფასო პროფილები. Max-ის ფოტოგრაფები რიგრიგობით ჩანან მთავარ გვერდზეც. პირველი ადგილი რომ ფასს არ კარგავდეს, Max თითო ჟანრში მხოლოდ 3 ფოტოგრაფს აქვს",
     'pricing.q4': "პირველი თვის შეთავაზება ვის ეკუთვნის?",
-    'pricing.a4': "პირველ 50 ფოტოგრაფს, ერთხელ: Pro-ს პირველი თვე 10 ₾-ად. მომდევნო თვიდან ფასი 39 ₾-ია, ან უბრალოდ არ აგრძელებ",
+    'pricing.a4': "პირველ 50 ფოტოგრაფს, ერთხელ: Pro-ს პირველი თვე 10 ₾-ად. მომდევნო თვიდან ფასი 20 ₾-ია, ან უბრალოდ არ აგრძელებ",
     'pricing.q5': "შეიძლება თანხის დაბრუნება?",
     'pricing.a5': "არა, გადახდილი თანხა არ ბრუნდება. გაუქმების შემდეგ გეგმა გადახდილი პერიოდის ბოლომდე მოქმედებს და მეტი თანხა აღარ ჩამოგეჭრება",
     'pricing.mailSubject': "photohub.ge: {plan}",
@@ -783,6 +783,7 @@ export const DICT = {
     'album.cat': "ალბომის ჟანრი",
     'album.catNone': "ჟანრი: არ არის",
     'admin.albumEmpty': "ალბომი ცარიელია. ფოტოს აქ გადმოსატანად, სხვა ალბომში ფოტოზე აირჩიე ეს ალბომი",
+    'pricing.sale': "ფასდაკლება −{n}%",
 
   },
 
@@ -1165,7 +1166,7 @@ export const DICT = {
     'pricing.perYear': "/ year",
     'pricing.forever': "forever",
     'pricing.introKicker': "For the first 50 photographers",
-    'pricing.intro': "Your first month of Pro for the price of Standard: 10 ₾. Then 39 ₾ a month if you continue",
+    'pricing.intro': "Your first month of Pro for the price of Standard: 10 ₾. Then 20 ₾ a month if you continue",
     'pricing.introLeft': "{n} of 50 left",
     'pricing.introGone': "The first-month offer has run out",
     'pricing.popular': "Most popular",
@@ -1194,7 +1195,7 @@ export const DICT = {
     'pricing.q3': "Does a paid plan put me higher on the site?",
     'pricing.a3': "Yes. Max photographers are listed first, then Pro, then Standard, then free pages. Max photographers also take turns on the home page. So first place keeps its value, only 3 photographers per genre can have Max",
     'pricing.q4': "Who gets the first-month offer?",
-    'pricing.a4': "The first 50 photographers, once: the first month of Pro for 10 ₾. From the next month it is 39 ₾, or you simply don't renew",
+    'pricing.a4': "The first 50 photographers, once: the first month of Pro for 10 ₾. From the next month it is 20 ₾, or you simply don't renew",
     'pricing.q5': "Can I get a refund?",
     'pricing.a5': "No, payments aren’t refunded. After you cancel, your plan stays on until the end of the paid period and nothing more is charged",
     'pricing.mailSubject': "photohub.ge: {plan}",
@@ -1564,6 +1565,7 @@ export const DICT = {
     'album.cat': "Album genre",
     'album.catNone': "Genre: none",
     'admin.albumEmpty': "This album is empty. To move a photo here, pick this album on a photo in another album",
+    'pricing.sale': "Sale −{n}%",
 
   },
 };
