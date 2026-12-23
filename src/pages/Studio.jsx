@@ -118,9 +118,23 @@ export default function Studio() {
 
   return (
     <div className="pb-16 pt-28 md:pt-32">
-      <header className="container-x flex items-start justify-between gap-4 md:items-end">
-        <div className="flex min-w-0 flex-col gap-4 md:flex-row md:items-center md:gap-5">
-          {/* the same ring as on the public page: orange for Pro, red for Max */}
+      <header className="container-x">
+        {/* the page's name first, on top; copy link and log out on the right */}
+        <div className="flex items-center justify-between gap-4">
+          <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="truncate whitespace-nowrap pb-[0.1em] text-[clamp(1.45rem,1.1rem+1.4vw,2.4rem)] font-medium leading-[1.1] tracking-[-0.035em]">
+            {t('studio.title')}
+          </motion.h1>
+          <div className="flex shrink-0 items-center gap-2">
+            {profile.slug && <CopyIcon url={shareUrl(profile)} />}
+            {/* computers only: on phones log out sits at the end of the page and in the menu */}
+            <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="hidden h-10 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink md:block">
+              {t('studio.logout')}
+            </button>
+          </div>
+        </div>
+
+        {/* then the photo with the same ring as on the public page (orange for Pro, red for Max), the name and the badges */}
+        <div className="mt-5 flex min-w-0 items-center gap-4 md:gap-5">
           <motion.span
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -133,22 +147,13 @@ export default function Studio() {
             </span>
           </motion.span>
           <div className="min-w-0">
-            <p className="meta mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="truncate text-[17px] font-medium leading-tight md:text-[19px]">{name}</p>
+            <p className="meta mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
               <PlanBadge plan={plan} />
               <span className="inline-flex items-center gap-2 whitespace-nowrap"><StatusDot status={profile.status} />{t(`st.${profile.status}`)}</span>
             </p>
-            <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="truncate whitespace-nowrap pb-[0.1em] text-[clamp(1.45rem,1.1rem+1.4vw,2.4rem)] font-medium leading-[1.1] tracking-[-0.035em]">
-              {t('studio.title')}
-            </motion.h1>
           </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {profile.slug && <CopyIcon url={shareUrl(profile)} />}
-          {/* computers only: on phones log out sits at the end of the page and in the menu */}
-          <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="hidden h-10 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink md:block">
-            {t('studio.logout')}
-          </button>
         </div>
       </header>
 
