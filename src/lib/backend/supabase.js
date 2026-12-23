@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { missing, ratingSummary as summary, slugify } from './shape';
+import { cleanAlbums, missing, ratingSummary as summary, slugify } from './shape';
 import { RESERVED, USERNAME_MAX, cleanUsername, usernameProblem } from '../username';
 import { CLEAN_URLS } from '../router';
 import { limitsOf } from '../plans';
@@ -484,6 +484,20 @@ export function createSupabaseBackend(url, key) {
 
     async setWorkHidden(workId, hidden) {
       const { error } = await sb.from('works').update({ hidden }).eq('id', workId);
+      if (error) fail(error);
+      emit();
+    },
+
+    /** Admin: a photographer's album list (add, rename, remove), saved as given. */
+    async setAlbums(profileId, albums) {
+      const { error } = await sb.from('profiles').update({ albums: cleanAlbums(albums) }).eq('id', profileId);
+      if (error) fail(error);
+      emit();
+    },
+
+    /** Admin: put one of a photographer's photos into one of their albums (null: no album). */
+    async setWorkAlbum(workId, albumId) {
+      const { error } = await sb.from('works').update({ album_id: albumId || null }).eq('id', workId);
       if (error) fail(error);
       emit();
     },

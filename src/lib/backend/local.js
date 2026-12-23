@@ -1,4 +1,4 @@
-import { newProfile, missing, ratingSummary } from './shape';
+import { cleanAlbums, newProfile, missing, ratingSummary } from './shape';
 import { cleanUsername, usernameProblem } from '../username';
 import { INTRO, MAX_SEATS, PLANS, limitsOf, rankOf, today } from '../plans';
 import { processAvatar, processFile } from './media';
@@ -565,6 +565,22 @@ export const local = {
     const u = requireUser();
     if (!isAdmin(u.id)) throw new AuthError('forbidden');
     db.works[workId].hidden = hidden;
+    save();
+  },
+
+  /** Admin: a photographer's album list (add, rename, remove), saved as given. */
+  async setAlbums(profileId, albums) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    db.profiles[profileId].albums = cleanAlbums(albums);
+    save();
+  },
+
+  /** Admin: put one of a photographer's photos into one of their albums (null: no album). */
+  async setWorkAlbum(workId, albumId) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    db.works[workId].album_id = albumId || null;
     save();
   },
 

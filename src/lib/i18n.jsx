@@ -779,6 +779,7 @@ export const DICT = {
     'profile.backToMine': "ჩემს პროფილზე დაბრუნება",
     'studio.editProfile': "პროფილის რედაქტირება",
     'studio.asGuestShort2': "სტუმრის თვალით",
+    'admin.addAlbum': "ალბომის დამატება",
 
   },
 
@@ -1556,6 +1557,7 @@ export const DICT = {
     'profile.backToMine': "Back to my profile",
     'studio.editProfile': "Edit profile",
     'studio.asGuestShort2': "As a guest",
+    'admin.addAlbum': "Add album",
 
   },
 };
