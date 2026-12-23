@@ -350,7 +350,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
               <Cross delay={0.35 + i * 0.06} />
             )}
             {unlimited ? (
-              <span className="bg-gradient-to-r from-accent to-[#e0794a] bg-clip-text text-[15.5px] font-semibold text-transparent">{t(key, vars ?? undefined)}</span>
+              <span className="bg-gradient-to-r from-accent to-[#F5A24A] bg-clip-text text-[15.5px] font-semibold text-transparent">{t(key, vars ?? undefined)}</span>
             ) : (
               <span className="flex flex-wrap items-baseline gap-x-2">{t(key, vars ?? undefined)}</span>
             )}
@@ -385,7 +385,7 @@ function Popular() {
     <span className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2">
       <motion.span
         initial={{ opacity: 0, y: 6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.7, delay: 0.45, ease }}
-        className="relative inline-flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-r from-[#c2512f] via-[#e0794a] to-[#c2512f] px-4 py-1.5 text-[12px] font-medium tracking-[0.01em] text-white shadow-[0_10px_30px_-10px_rgba(194,81,47,0.8)]"
+        className="relative inline-flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-r from-[#C9590A] via-[#F28C28] to-[#C9590A] px-4 py-1.5 text-[12px] font-medium tracking-[0.01em] text-white shadow-[0_10px_30px_-10px_rgba(201,89,10,0.8)]"
       >
         <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden><path d="M5 0l1.3 3.7L10 5 6.3 6.3 5 10 3.7 6.3 0 5l3.7-1.3z" fill="currentColor" /></svg>
         {t('pricing.popular')}
