@@ -210,5 +210,6 @@ ${meta.image ? `<meta property="og:image" content="${esc(meta.image)}">\n<meta n
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0; url=${to}">
 <link rel="canonical" href="${url}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head><body><script>location.replace(${JSON.stringify(meta.to).replace(/</g, "\\u003c")})</script><a href="${to}">${esc(meta.title)}</a></body></html>`);
 }
