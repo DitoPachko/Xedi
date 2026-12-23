@@ -135,41 +135,40 @@ export default function Pricing() {
 
   return (
     <div className="container-x pb-28 pt-32 md:pt-40">
-      {/* on the free plan: what it has (little) and what it lacks, readable in a second */}
-      {mine?.id === 'free' && (
-        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
-          className="mb-7 w-fit max-w-full rounded-[16px] border border-line bg-surface/70 px-3 py-2.5 text-[12.5px] leading-tight shadow-card backdrop-blur">
-          <span className="inline-block rounded-full bg-ink px-2.5 py-1 text-[11.5px] font-medium leading-none text-canvas">{t('pricing.freePack')}</span>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            {[t('pricing.f.works', { n: PLANS.free.works }), t('pricing.f.albums', { n: PLANS.free.albums }), t('pricing.f.packages', { n: PLANS.free.packages })].map(x => (
-              <span key={x} className="inline-flex items-center gap-1.5 text-ink"><CheckIcon className="size-2.5 text-muted" />{x}</span>
-            ))}
-          </p>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-line pt-2 text-muted">
-            {['pricing.f.calendar', 'pricing.f.counts', 'pricing.freeStats'].map(k => (
-              <span key={k} className="inline-flex items-center gap-1.5"><svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg><span className="line-through decoration-muted/50">{t(k)}</span></span>
-            ))}
-            <span className="inline-flex items-center gap-1.5 text-ink/80">
-              <svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M5 1.5v7M2 5.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              {t('pricing.freeLast')}
-            </span>
-          </p>
-        </motion.div>
-      )}
-      <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-        <div>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="meta mb-5">{t('pricing.kicker')}</motion.p>
-          <motion.h1
-            initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }}
-            className="pb-[0.1em] text-[clamp(2.4rem,1.4rem+3.6vw,4.5rem)] font-medium leading-[1]"
-          >
-            {t('pricing.title')}
-          </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.08, ease }} className="mt-6 max-w-[52ch] text-[17px] leading-relaxed text-muted">
-            {t('pricing.lede')}
-          </motion.p>
+      <header>
+        <motion.h1
+          initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }}
+          className="pb-[0.1em] text-[clamp(2.4rem,1.4rem+3.6vw,4.5rem)] font-medium leading-[1]"
+        >
+          {t('pricing.title')}
+        </motion.h1>
+        <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.08, ease }} className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-muted">
+          {t('pricing.lede')}
+        </motion.p>
+        {/* on the free plan: a plain, dull "package": what it has (little) and what it lacks */}
+        {mine?.id === 'free' && (
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
+            className="mt-7 w-fit max-w-full rounded-[16px] border border-dashed border-[#9C9385]/50 bg-[color-mix(in_oklab,#9C9385_13%,var(--surface))] px-3 py-2.5 text-[12.5px] leading-tight">
+            <span className="inline-block rounded-full bg-[#8C8478] px-2.5 py-1 text-[11.5px] font-medium leading-none text-white">{t('pricing.freePack')}</span>
+            <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              {[t('pricing.f.works', { n: PLANS.free.works }), t('pricing.f.albums', { n: PLANS.free.albums }), t('pricing.f.packages', { n: PLANS.free.packages })].map(x => (
+                <span key={x} className="inline-flex items-center gap-1.5 text-ink"><CheckIcon className="size-2.5 text-muted" />{x}</span>
+              ))}
+            </p>
+            <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-dashed border-[#9C9385]/45 pt-2 text-muted">
+              {['pricing.f.calendar', 'pricing.f.counts', 'pricing.freeStats'].map(k => (
+                <span key={k} className="inline-flex items-center gap-1.5"><svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg><span className="line-through decoration-muted/50">{t(k)}</span></span>
+              ))}
+              <span className="inline-flex items-center gap-1.5 text-ink/80">
+                <svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M5 1.5v7M2 5.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                {t('pricing.freeLast')}
+              </span>
+            </p>
+          </motion.div>
+        )}
+        <div className="mt-10 flex justify-center">
+          <PeriodToggle period={period} setPeriod={setPeriod} />
         </div>
-        <PeriodToggle period={period} setPeriod={setPeriod} />
       </header>
 
 
@@ -244,7 +243,7 @@ export default function Pricing() {
 function PeriodToggle({ period, setPeriod }) {
   const { t } = useI18n();
   return (
-    <div className="grid justify-items-start gap-2 lg:justify-items-end">
+    <div className="grid justify-items-center gap-2">
     <div role="radiogroup" aria-label={t('pricing.kicker')} className="relative flex w-max items-center gap-1 rounded-full border border-line bg-surface-2/60 p-1">
       {['month', 'year'].map(p => (
         <button
