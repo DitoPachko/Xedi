@@ -14,9 +14,9 @@ export default function FreePlanBox() {
   const lacks = ['pricing.f.calendar', 'pricing.f.counts', 'pricing.freeStats'];
   return (
     <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className="w-fit max-w-full rounded-[16px] border border-line bg-[color-mix(in_oklab,#9C9385_10%,var(--surface))] px-3 py-2 text-[12px] leading-tight shadow-card">
+      className="w-fit max-w-full rounded-[16px] border border-line bg-surface px-3 py-2 text-[12px] leading-tight shadow-card">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="rounded-full bg-[#8C8478] px-2 py-[3px] text-[11px] font-medium leading-none text-white">{t('pricing.freePack')}</span>
+        <span className="rounded-full border border-line bg-surface-2 px-2 py-[3px] text-[11px] font-medium leading-none text-ink">{t('pricing.freePack')}</span>
         <a href="/pricing" className="ml-auto inline-flex items-center gap-1 text-[11.5px] font-medium text-ink/80 hover:text-ink">{t('studio.plan.compare')} <span aria-hidden>→</span></a>
       </div>
       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">

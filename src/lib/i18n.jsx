@@ -789,7 +789,7 @@ export const DICT = {
     'pricing.yourPlan': "შენი გეგმა",
     'pricing.onFreeShort': "{works} ფოტო · {albums} ალბომი · {packages} პაკეტი",
     'pricing.maxRibbon': "ექსკლუზიური",
-    'pricing.freePack': "შენი პაკეტი: უფასო პაკეტი",
+    'pricing.freePack': "შენი პაკეტი: უფასო",
     'pricing.freeLast': "სიაში ბოლოში",
     'pricing.freeHas': "რა შედის",
     'pricing.freeLacks': "რა არ შედის",
