@@ -388,7 +388,10 @@ export function createSupabaseBackend(url, key) {
       if (error) fail(error);
       const r = await fetch('/api/pay/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.id }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.url) fail(null, 'payment');
+      if (!r.ok || !j.url) {
+        console.error('payment', r.status, j);
+        fail(null, 'payment');
+      }
       return j.url;
     },
 

@@ -7,6 +7,26 @@ export const SITE = (process.env.VITE_SITE_URL || 'https://www.photohub.ge').rep
 const BOG_AUTH = 'https://oauth2.bog.ge/auth/realms/bog/protocol/openid-connect/token';
 const BOG_API = 'https://api.bog.ge/payments/v1';
 
+/** Which settings are present (never their values) and whether BOG accepts our keys. */
+export async function health() {
+  const has = {
+    supabase: !!(SB_URL && SB_KEY),
+    BOG_CLIENT_ID: !!process.env.BOG_CLIENT_ID,
+    BOG_CLIENT_SECRET: !!process.env.BOG_CLIENT_SECRET,
+    NOTIFY_SECRET: !!process.env.NOTIFY_SECRET,
+  };
+  let bank = 'skipped';
+  if (has.BOG_CLIENT_ID && has.BOG_CLIENT_SECRET) {
+    cached = null;
+    try { await token(); bank = 'ok'; } catch (e) { bank = e.message; }
+  }
+  let database = 'skipped';
+  if (has.supabase && has.NOTIFY_SECRET) {
+    try { await db('pay_get', { p_id: '00000000-0000-0000-0000-000000000000' }); database = 'ok'; } catch (e) { database = /forbidden/.test(e.message) ? 'NOTIFY_SECRET does not match the database' : e.message.slice(0, 160); }
+  }
+  return { ...has, bank, database };
+}
+
 export const configured = () => !!(SB_URL && SB_KEY && process.env.BOG_CLIENT_ID && process.env.BOG_CLIENT_SECRET && process.env.NOTIFY_SECRET);
 
 /** Call one of the database's pay_* functions with the server secret. */
