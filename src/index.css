@@ -37,6 +37,7 @@
   --accent:    #2F5FD0;
   --on-accent: #FFFFFF;
   --danger:    #C84B31;          /* errors and deleting */
+  --max-red:   #C1121F;          /* Max plan: a deep camera red */
   --available: #1E9E55;          /* green: free for booking, on paper */
   --on-photo:  #F7F5F1;          /* text set over photographs, both themes */
 
@@ -75,6 +76,7 @@
   --accent:    #5B85F5;
   --on-accent: #FFFFFF;
   --danger:    #E05A3F;
+  --max-red:   #E5383B;
   --available: #2ECC71;          /* emerald, for availability dots only */
 
   /* Inner top highlight = the lit edge of a physical object */
@@ -243,20 +245,3 @@ h2:not(.meta):not(.sr-only),
 .range-thumb:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(from var(--color-accent) r g b / 0.3); }
 .range-thumb:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px rgb(from var(--color-accent) r g b / 0.3); }
 
-/* Max plan card: a light that slowly circles its edge, and a sheen passing over. */
-@property --max-a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-.max-ring {
-  position: absolute; inset: -2px; border-radius: inherit; padding: 2px; pointer-events: none;
-  background: conic-gradient(from var(--max-a), #7C5CFF, #5B85F5 25%, #38BDF8 40%, #7C5CFF 55%, rgba(124,92,255,0.15) 75%, #7C5CFF);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: max-spin 7s linear infinite;
-}
-.max-sheen {
-  position: absolute; inset: -20% auto -20% -60%; width: 45%;
-  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.22), transparent);
-  transform: skewX(-12deg); animation: max-sheen 6.5s ease-in-out 1.2s infinite;
-}
-@keyframes max-spin { to { --max-a: 360deg; } }
-@keyframes max-sheen { 0%, 70% { left: -60%; } 100% { left: 130%; } }
-@media (prefers-reduced-motion: reduce) { .max-ring, .max-sheen { animation: none; } }

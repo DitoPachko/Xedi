@@ -17,7 +17,7 @@ const spring = { type: 'spring', stiffness: 420, damping: 36 };
  * Look of the three plan cards. To go back to the earlier look, set both to false.
  * compact: smaller cards (padding, price, list, button).
  * standardFirst: on phones the cards go Standard, Pro, Max (instead of Pro on top).
- * maxShine: Max gets a slowly turning light around its edge, a passing sheen and its own ribbon.
+ * maxShine: Max is in a deep camera red (its details, title, button and its own ribbon).
  * navyPro: the highlighted card is deep blue in both themes (false: black on light, white on dark).
  */
 const LOOK = { compact: true, standardFirst: true, navyPro: true, maxShine: true };
@@ -145,27 +145,6 @@ export default function Pricing() {
         <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.08, ease }} className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-muted">
           {t('pricing.lede')}
         </motion.p>
-        {/* on the free plan: a plain, dull "package": what it has (little) and what it lacks */}
-        {mine?.id === 'free' && (
-          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
-            className="mt-7 w-fit max-w-full rounded-[16px] border border-dashed border-[#9C9385]/50 bg-[color-mix(in_oklab,#9C9385_13%,var(--surface))] px-3 py-2.5 text-[12.5px] leading-tight">
-            <span className="inline-block rounded-full bg-[#8C8478] px-2.5 py-1 text-[11.5px] font-medium leading-none text-white">{t('pricing.freePack')}</span>
-            <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              {[t('pricing.f.works', { n: PLANS.free.works }), t('pricing.f.albums', { n: PLANS.free.albums }), t('pricing.f.packages', { n: PLANS.free.packages })].map(x => (
-                <span key={x} className="inline-flex items-center gap-1.5 text-ink"><CheckIcon className="size-2.5 text-muted" />{x}</span>
-              ))}
-            </p>
-            <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-dashed border-[#9C9385]/45 pt-2 text-muted">
-              {['pricing.f.calendar', 'pricing.f.counts', 'pricing.freeStats'].map(k => (
-                <span key={k} className="inline-flex items-center gap-1.5"><svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg><span className="line-through decoration-muted/50">{t(k)}</span></span>
-              ))}
-              <span className="inline-flex items-center gap-1.5 text-ink/80">
-                <svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M5 1.5v7M2 5.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                {t('pricing.freeLast')}
-              </span>
-            </p>
-          </motion.div>
-        )}
         <div className="mt-10 flex justify-center">
           <PeriodToggle period={period} setPeriod={setPeriod} />
         </div>
@@ -206,6 +185,27 @@ export default function Pricing() {
       </LayoutGroup>
 
       <StudioAddon period={period} lang={lang} href={mail('studio')} current={mine?.id === 'studio'} />
+      {/* on the free plan: a plain, dull "package": what it has (little) and what it lacks */}
+      {mine?.id === 'free' && (
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
+          className="mt-8 w-fit max-w-full rounded-[16px] border border-dashed border-[#9C9385]/50 bg-[color-mix(in_oklab,#9C9385_13%,var(--surface))] px-3 py-2.5 text-[12.5px] leading-tight">
+          <span className="inline-block rounded-full bg-[#8C8478] px-2.5 py-1 text-[11.5px] font-medium leading-none text-white">{t('pricing.freePack')}</span>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            {[t('pricing.f.works', { n: PLANS.free.works }), t('pricing.f.albums', { n: PLANS.free.albums }), t('pricing.f.packages', { n: PLANS.free.packages })].map(x => (
+              <span key={x} className="inline-flex items-center gap-1.5 text-ink"><CheckIcon className="size-2.5 text-muted" />{x}</span>
+            ))}
+          </p>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-dashed border-[#9C9385]/45 pt-2 text-muted">
+            {['pricing.f.calendar', 'pricing.f.counts', 'pricing.freeStats'].map(k => (
+              <span key={k} className="inline-flex items-center gap-1.5"><svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg><span className="line-through decoration-muted/50">{t(k)}</span></span>
+            ))}
+            <span className="inline-flex items-center gap-1.5 text-ink/80">
+              <svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M5 1.5v7M2 5.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              {t('pricing.freeLast')}
+            </span>
+          </p>
+        </motion.div>
+      )}
 
       <section className="mt-24 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
         <h2 className="text-[clamp(1.6rem,1.2rem+1.4vw,2.4rem)] font-medium leading-[1.05]">{t('pricing.how')}</h2>
@@ -279,13 +279,13 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
   const external = cta.href?.startsWith('mailto:');
   return (
     <motion.article
-      style={featured && LOOK.navyPro ? NAVY : undefined}
+      style={featured && LOOK.navyPro ? NAVY : id === 'max' && LOOK.maxShine ? { '--accent': 'var(--max-red)' } : undefined}
       initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1 + index * 0.08, ease }}
       className={cn(
         'relative flex flex-col border', C ? 'rounded-[20px] p-4 md:p-5' : 'rounded-[24px] p-5 md:p-6',
         featured ? 'border-ink bg-ink text-canvas shadow-lift'
           // Max: its own warm tint and edge, so it reads as the premium plan at a glance.
-          : id === 'max' ? (LOOK.maxShine ? 'border-transparent shadow-[0_30px_80px_-35px_rgba(124,92,255,0.55)] ' : 'border-accent/35 ') + (LOOK.maxShine ? 'bg-[linear-gradient(180deg,color-mix(in_oklab,#7C5CFF_12%,var(--surface)),var(--surface)_60%)]' : 'bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_9%,var(--surface)),var(--surface)_55%)] shadow-card')
+          : id === 'max' ? (LOOK.maxShine ? 'border-accent/45 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_6%,var(--surface)),var(--surface)_50%)] shadow-card' : 'border-accent/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_9%,var(--surface)),var(--surface)_55%)] shadow-card')
           : 'border-line bg-surface shadow-card',
         current && !featured && 'ring-2 ring-ink',
         muted && 'opacity-60',
@@ -298,15 +298,13 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
       {id === 'max' && LOOK.maxShine && !featured && (
         <>
           {/* Max: a light that circles the edge, and a soft sheen passing over now and then */}
-          <span aria-hidden className="max-ring" />
-          <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"><span className="max-sheen" /></span>
           <MaxRibbon />
         </>
       )}
       <div className="flex items-center justify-between gap-3">
         <h2 className={cn('flex items-center gap-3 font-medium', C ? 'text-[18px]' : 'text-[20px]')}>
           {id === 'max' && LOOK.maxShine && !featured
-            ? <span className="bg-gradient-to-r from-[#7C5CFF] to-[#4F7BF0] bg-clip-text text-transparent">{t(`plan.${id}`)}</span>
+            ? <span className="text-accent">{t(`plan.${id}`)}</span>
             : t(`plan.${id}`)}
           {/* tier marks: one, two, three */}
           <span className="flex gap-1" aria-hidden>
@@ -367,7 +365,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
               <Cross delay={0.35 + i * 0.06} />
             )}
             {unlimited ? (
-              <span className={cn('bg-gradient-to-r from-accent to-[#6E93FF] bg-clip-text font-semibold text-transparent', C ? 'text-[14.5px]' : 'text-[15.5px]')}>{t(key, vars ?? undefined)}</span>
+              <span className={cn('font-semibold text-accent', C ? 'text-[14.5px]' : 'text-[15.5px]')}>{t(key, vars ?? undefined)}</span>
             ) : (
               <span className="flex flex-wrap items-baseline gap-x-2">{t(key, vars ?? undefined)}</span>
             )}
@@ -381,7 +379,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
             C ? 'h-11' : 'h-12', 'group flex w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98] disabled:opacity-60',
             popular ? 'bg-accent text-white shadow-[0_12px_30px_-10px_var(--accent)]'
               : featured ? 'bg-canvas text-ink'
-              : id === 'max' ? (LOOK.maxShine ? 'bg-gradient-to-r from-[#7C5CFF] to-[#4F7BF0] text-white shadow-[0_12px_30px_-10px_rgba(124,92,255,0.8)]' : 'bg-ink text-canvas')
+              : id === 'max' ? (LOOK.maxShine ? 'bg-accent text-white hover:brightness-110' : 'bg-ink text-canvas')
               : 'border border-line bg-surface-2/60 text-ink hover:border-ink',
           );
           const inner = cta.busy ? <Spinner /> : <>{cta.label}<span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span></>;
@@ -400,8 +398,8 @@ function MaxRibbon() {
   const { t } = useI18n();
   return (
     <span className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2">
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-r from-[#5B3FD9] via-[#7C5CFF] to-[#3E6FE0] px-4 py-1.5 text-[12px] font-medium text-white shadow-[0_10px_30px_-10px_rgba(124,92,255,0.8)]">
-        <span aria-hidden>♛</span>{t('pricing.maxRibbon')}
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--max-red)] px-3.5 py-1 text-[12px] font-medium text-white">
+        <span aria-hidden className="size-1.5 rounded-full bg-white" />{t('pricing.maxRibbon')}
       </span>
     </span>
   );
