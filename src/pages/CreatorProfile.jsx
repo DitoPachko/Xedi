@@ -101,7 +101,8 @@ export default function CreatorProfile({ slug, onHome }) {
           </p>
         </div>
       )}
-      <ProfileHero creator={creator} onBack={() => onHome('#creators')} />
+      {/* their own page: the back button returns to their studio */}
+      <ProfileHero creator={creator} onBack={mine ? () => navigate('/studio') : () => onHome('#creators')} backLabel={mine ? t('profile.backToMine') : undefined} />
 
       {/* Phones: photos first, then the full contact card, then calendar and reviews.
           Computers: the contact card stays beside everything, sticky. */}

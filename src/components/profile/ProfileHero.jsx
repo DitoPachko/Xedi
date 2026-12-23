@@ -20,7 +20,7 @@ const YEAR = 2026;
  * monogram, name, role · city, availability, bio and quick facts.
  * The cover's own tone lights the page behind it.
  */
-export default function ProfileHero({ creator: c, onBack }) {
+export default function ProfileHero({ creator: c, onBack, backLabel }) {
   const { t, L, lang } = useI18n();
   const { works: feed, track } = useCatalog();
   // Background: a still, deeply blurred wall of photos (this photographer's first, then the site's).
@@ -67,7 +67,7 @@ export default function ProfileHero({ creator: c, onBack }) {
           className="mb-6 inline-flex items-center gap-2 rounded-full md:mb-8 border border-line bg-surface/90 px-4 py-2 text-[13px] text-ink shadow-card backdrop-blur transition-colors hover:border-accent"
         >
           <ArrowLeftIcon className="size-3.5" />
-          {t('profile.back')}
+          {backLabel ?? t('profile.back')}
         </motion.button>
 
         <div className="flex flex-wrap items-end gap-x-6 gap-y-5">
