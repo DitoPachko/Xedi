@@ -139,7 +139,6 @@ export default function Pricing() {
         <PeriodToggle period={period} setPeriod={setPeriod} />
       </header>
 
-      {!have && <IntroBanner left={left} />}
 
       {mine?.id === 'free' && (
         <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-muted">
@@ -245,28 +244,6 @@ function PeriodToggle({ period, setPeriod }) {
   );
 }
 
-function IntroBanner({ left }) {
-  const { t } = useI18n();
-  if (left == null) return null;
-  const used = INTRO.slots - left;
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.15, ease }}
-      className="mt-12 grid gap-4 rounded-[22px] border border-line bg-surface p-5 shadow-card md:grid-cols-[minmax(0,1fr)_260px] md:items-center md:p-6"
-    >
-      <div>
-        <p className="meta mb-2 flex items-center gap-2"><span className="size-1.5 rounded-full bg-accent" />{t('pricing.introKicker')}</p>
-        <p className="text-[clamp(1.05rem,0.95rem+0.4vw,1.3rem)] leading-snug">{left > 0 ? t('pricing.intro') : t('pricing.introGone')}</p>
-      </div>
-      <div className="grid gap-2">
-        <div className="relative h-1.5 overflow-hidden rounded-full bg-line">
-          <motion.span className="absolute inset-y-0 left-0 rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${(used / INTRO.slots) * 100}%` }} transition={{ duration: 1.2, delay: 0.3, ease }} />
-        </div>
-        <p className="meta text-right">{t('pricing.introLeft', { n: left })}</p>
-      </div>
-    </motion.div>
-  );
-}
 
 function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, period, index, current, lang }) {
   const { t } = useI18n();
