@@ -765,6 +765,9 @@ export const DICT = {
     'album.otherAlbums': "სხვა ალბომები ({n})",
     'contact.call': "დარეკვა",
     'album.shareShort': "გაზიარება",
+    'auth.bannerLogin': "შენი გვერდი და მოთხოვნები ერთ ადგილას",
+    'auth.showcaseTitle': "საქართველოს ფოტოგრაფების პლატფორმა",
+    'auth.bannerSignup': "უფასო გვერდი შენი ნამუშევრებით და ფასებით",
 
   },
 
@@ -1528,6 +1531,9 @@ export const DICT = {
     'album.otherAlbums': "Other albums ({n})",
     'contact.call': "Call",
     'album.shareShort': "Share",
+    'auth.bannerLogin': "Your page and requests in one place",
+    'auth.showcaseTitle': "The platform for photographers in Georgia",
+    'auth.bannerSignup': "A free page with your work and prices",
 
   },
 };

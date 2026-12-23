@@ -135,13 +135,23 @@ function ShortlistLink() {
   );
 }
 
+/** A small person mark for the log-in button. */
+function LoginIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-[15px] shrink-0" aria-hidden>
+      <circle cx="10" cy="7" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M3.8 17c.9-3 3.3-4.6 6.2-4.6s5.3 1.6 6.2 4.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** Log in, or — when signed in — a pill with the creator's face that opens the Studio. */
 function AccountButton() {
   const { t } = useI18n();
   const { user, profile, alerts } = useAuth();
   const { navigate } = useRouter();
   if (user === undefined) return <span className="block h-9 w-20" />;
-  if (!user) return <SpecularButton size="sm" onClick={() => navigate('/login')}>{t('nav.login')}</SpecularButton>;
+  if (!user) return <SpecularButton size="sm" className="!pl-3.5" onClick={() => navigate('/login')}><LoginIcon />{t('nav.login')}</SpecularButton>;
   const admin = profile?.is_admin;
   return (
     <SpecularButton size="sm" variant="ghost" className="!pl-1.5" onClick={() => navigate(admin ? '/admin' : '/studio')}>
@@ -307,7 +317,7 @@ function BubbleMenu({ open, onNavigate, onClose }) {
             className="flex items-center justify-between gap-3 border-t border-line pt-5"
           >
             <LangToggle className="menu" />
-            {!user && <SpecularButton variant="ghost" onClick={e => onNavigate('/login', e)}>{t('nav.login')}</SpecularButton>}
+            {!user && <SpecularButton className="!pl-4" onClick={e => onNavigate('/login', e)}><LoginIcon />{t('nav.login')}</SpecularButton>}
           </motion.div>
         </motion.div>
       )}

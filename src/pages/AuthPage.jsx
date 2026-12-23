@@ -3,11 +3,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
-import { useCatalog } from '../data/store';
+import PhotoWall from '../components/PhotoWall';
 import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../lib/role';
 import UsernameField from '../components/studio/UsernameField';
 import { cleanUsername, usernameProblem } from '../lib/username';
-import { cn, glow } from '../lib/util';
+import { cn } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
 import { Input, Notice, Segmented, Select, Spinner, useErrorText } from '../components/studio/ui';
@@ -39,7 +39,7 @@ export default function AuthPage({ mode: initial }) {
   };
 
   return (
-    <div className="container-x grid min-h-[100svh] gap-10 pb-16 pt-24 lg:grid-cols-[1.05fr_1fr] lg:items-start lg:gap-16 lg:pt-[88px]">
+    <div className="container-x grid min-h-[100svh] grid-cols-[minmax(0,1fr)] gap-8 pb-16 pt-[88px] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start lg:gap-16 lg:pt-[88px]">
       <Showcase mode={mode} />
 
       {/* Top-aligned, not centred: the form grows when you switch to sign-up and nothing above it may move. */}
@@ -365,42 +365,46 @@ function DemoNote({ admin }) {
 /** The photograph and three promises beside the form. */
 function Showcase({ mode }) {
   const { t } = useI18n();
-  // A real photograph from the site when there is one: a landscape cover reads best here.
-  const { creators } = useCatalog();
-  const covers = creators.map(c => c.cover).filter(Boolean);
-  const shot = covers[mode === 'signup' ? Math.min(1, covers.length - 1) : 0] ?? null;
   const perks = ['auth.perk1', 'auth.perk2', 'auth.perk3'];
   return (
-    <div className="relative hidden h-[min(760px,calc(100svh-8rem))] min-h-[480px] overflow-hidden rounded-[22px] border border-line shadow-lift lg:sticky lg:top-[88px] lg:block">
-      {!shot && <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_60%_at_70%_25%,rgba(214,80,58,.35),transparent_70%),#141414]" />}
-      <AnimatePresence initial={false}>
-        {shot && <motion.img
-          key={shot.id}
-          src={shot.src}
-          alt=""
-          initial={{ opacity: 0, scale: 1.06 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 1.1, ease }}
-          className="absolute inset-0 h-full w-full object-cover"
-        />}
-      </AnimatePresence>
-      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-      <div aria-hidden className="absolute -bottom-1/3 left-0 h-2/3 w-full" style={{ background: `radial-gradient(60% 60% at 30% 70%, ${glow(shot?.tone ?? '#d6503a', 0.35)}, transparent)` }} />
-      <ul className="absolute inset-x-0 bottom-0 grid gap-3 p-8 text-on-photo">
-        {perks.map((k, i) => (
-          <motion.li
-            key={k}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 + i * 0.08, ease }}
-            className="flex items-center gap-3 text-[15px]"
-          >
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur"><CheckIcon className="size-3.5" /></span>
-            {t(k)}
-          </motion.li>
-        ))}
-      </ul>
-    </div>
+    <>
+      {/* Phones: a short photo banner above the form, so the page opens with pictures, not just fields. */}
+      <div className="relative -mb-2 h-[132px] overflow-hidden rounded-[20px] border border-line bg-[radial-gradient(80%_120%_at_85%_20%,rgba(214,80,58,.4),transparent_70%),#141414] shadow-lift lg:hidden">
+        <PhotoWall count={30} cols={7} className="animate-[wall-in_1.2s_ease-out]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/5" />
+        <div className="absolute inset-y-0 left-0 flex max-w-[72%] flex-col justify-center gap-2 p-5 text-on-photo">
+          <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/70">photohub.ge</span>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.p key={mode} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.35, ease }} className="text-[14.5px] font-medium leading-snug">
+              {t(mode === 'signup' ? 'auth.bannerSignup' : 'auth.bannerLogin')}
+            </motion.p>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Computers: a tall card with the wall of photos and the three promises. */}
+      <div className="relative hidden h-[min(760px,calc(100svh-8rem))] min-h-[480px] overflow-hidden rounded-[22px] border border-line bg-[radial-gradient(70%_60%_at_70%_25%,rgba(214,80,58,.35),transparent_70%),#141414] shadow-lift lg:sticky lg:top-[88px] lg:block">
+        <PhotoWall count={42} cols={6} className="animate-[wall-in_1.4s_ease-out]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/0" />
+        <div aria-hidden className="absolute -bottom-1/3 left-0 h-2/3 w-full bg-[radial-gradient(60%_60%_at_30%_70%,rgba(214,80,58,.28),transparent)]" />
+        <div className="absolute inset-x-0 bottom-0 p-8 text-on-photo">
+          <p className="max-w-[18ch] text-[clamp(1.6rem,1rem+1.4vw,2.3rem)] font-medium leading-[1.05] tracking-[-0.03em]">{t('auth.showcaseTitle')}</p>
+          <ul className="mt-6 grid gap-3 border-t border-white/15 pt-6">
+            {perks.map((k, i) => (
+              <motion.li
+                key={k}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.3 + i * 0.08, ease }}
+                className="flex items-center gap-3 text-[15px]"
+              >
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/15"><CheckIcon className="size-3.5" /></span>
+                {t(k)}
+              </motion.li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </>
   );
 }
