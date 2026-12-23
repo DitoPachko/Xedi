@@ -29,7 +29,7 @@ export const displayUrl = url => url.replace(/^https?:\/\//, '').replace(/\/inde
 const W = 1080;
 const H = 1350;
 const PHOTO_H = 990;
-const C = { paper: '#F4F2EE', ink: '#141413', muted: '#6E6A63', accent: '#C84B31', line: 'rgba(20,20,19,0.12)' };
+const C = { paper: '#F4F2EE', ink: '#141413', muted: '#6E6A63', accent: '#2F5FD0', line: 'rgba(20,20,19,0.12)' };
 const SANS = '"Mark GEO CAPS", "Noto Sans Georgian", "Helvetica Neue", Arial, sans-serif';
 const MONO = '"IBM Plex Mono", "Mark GEO CAPS", "Noto Sans Georgian", monospace';
 const DISPLAY = '"Mark GEO CAPS", "Noto Sans Georgian", sans-serif';
