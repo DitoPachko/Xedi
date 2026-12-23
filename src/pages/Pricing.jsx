@@ -48,7 +48,7 @@ export default function Pricing() {
       const url = await backend.startPayment(plan, period);
       window.location.assign(url);
     } catch (e) {
-      setPayError(errorText(e));
+      setPayError({ text: errorText(e), detail: e?.detail });
       setPaying(null);
     }
   };
@@ -114,7 +114,7 @@ export default function Pricing() {
       <AnimatePresence>
         {payError && (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-8">
-            <Notice tone="error">{payError}</Notice>
+            <Notice tone="error">{payError.text}{payError.detail && <span className="mt-1 block font-mono text-[11.5px] opacity-70">{payError.detail}</span>}</Notice>
           </motion.div>
         )}
       </AnimatePresence>

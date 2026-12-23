@@ -390,7 +390,7 @@ export function createSupabaseBackend(url, key) {
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.url) {
         console.error('payment', r.status, j);
-        fail(null, 'payment');
+        throw Object.assign(new BackendError('payment'), { detail: [r.status, j.error, j.step].filter(Boolean).join(' · ') });
       }
       return j.url;
     },
