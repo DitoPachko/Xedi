@@ -117,8 +117,8 @@ function AvatarCard({ backend, profile, onSaved }) {
   };
 
   return (
-    <Card className="flex flex-wrap items-center gap-6">
-      <motion.div layout className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface-2 text-[26px] font-medium tracking-[-0.03em] shadow-card">
+    <Card className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:flex sm:gap-6">
+      <motion.div layout className="relative grid size-20 shrink-0 place-items-center sm:size-24 overflow-hidden rounded-full border border-line bg-surface-2 text-[26px] font-medium tracking-[-0.03em] shadow-card">
         {profile.avatar_url ? <motion.img key={profile.avatar_url} src={profile.avatar_url} alt="" initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} className="size-full object-cover" /> : initials(name)}
         {busy && <span className="absolute inset-0 grid place-items-center bg-surface/70"><Spinner className="size-5" /></span>}
       </motion.div>
@@ -128,7 +128,7 @@ function AvatarCard({ backend, profile, onSaved }) {
         {error && <p className="mt-2 text-[13px] text-accent" role="alert">{error}</p>}
       </div>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onFile} />
-      <button type="button" onClick={() => input.current?.click()} disabled={busy} className="h-10 rounded-full border border-line bg-surface px-5 text-[13.5px] font-medium shadow-card transition-colors hover:border-ink">
+      <button type="button" onClick={() => input.current?.click()} disabled={busy} className="col-span-2 h-10 w-fit rounded-full border border-line bg-surface px-5 text-[13.5px] font-medium shadow-card transition-colors hover:border-ink sm:col-auto">
         {t(profile.avatar_url ? 'studio.f.change' : 'studio.f.upload')}
       </button>
     </Card>

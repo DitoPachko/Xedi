@@ -3,7 +3,7 @@ import { useScrollTo } from '../lib/smooth';
 import { shareUrl } from '../lib/shareCard';
 import { CopyIcon, RING } from '../components/profile/ProfileHero';
 import PlanBadge, { VerifiedMark } from '../components/PlanBadge';
-import { animate, motion, useMotionValue } from 'framer-motion';
+import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useRouter, profileHref } from '../lib/router';
@@ -25,9 +25,10 @@ import ScrollTabs from '../components/ScrollTabs';
 import Onboarding, { resetOnboarded, shouldOnboard } from '../components/studio/Onboarding';
 
 const ease = [0.16, 1, 0.3, 1];
-const TABS = ['overview', 'profile', 'portfolio', 'packages', 'calendar', 'requests'];
-// room taken at the top by the menu bar and the sticky section bar
-const OFFSET = 150;
+const TABS = ['portfolio', 'packages', 'overview', 'calendar', 'requests'];
+// room taken at the top: the menu bar, plus the sticky section row on computers
+// (on phones the section bar sits at the bottom of the screen)
+const offsetTop = () => (typeof innerWidth !== 'undefined' && innerWidth >= 768 ? 150 : 96);
 
 /** #studio — where a creator builds their page and sends it for review. */
 export default function Studio() {
@@ -35,7 +36,9 @@ export default function Studio() {
   const { backend, user, profile, setProfile, refresh, profileReady, profileError, checkAlerts, loading } = useAuth();
   const { navigate } = useRouter();
   const { reload } = useCatalog();
-  const [tab, setTab] = useState('overview');
+  const [tab, setTab] = useState('portfolio');
+  // the profile editor (photo, name, description, contacts) opens under the buttons at the top
+  const [editing, setEditing] = useState(false);
   const [works, setWorks] = useState(null);
   const [setup, setSetup] = useState(null);
   const tabsRef = useRef(null);
@@ -45,9 +48,10 @@ export default function Studio() {
   // the tab of the section under the bars lights up.
   const lock = useRef(0);
   const pickTab = k => {
+    if (k === 'profile') { setEditing(true); scrollTo('#studio-edit', -(offsetTop() - 8)); return; }
     setTab(k);
     lock.current = Date.now() + 1400;          // don't let the passing sections take over mid-glide
-    scrollTo(`#studio-${k}`, -(OFFSET - 8));
+    scrollTo(`#studio-${k}`, -(offsetTop() - 8));
   };
 
   useEffect(() => {
@@ -60,7 +64,7 @@ export default function Studio() {
       let current = TABS[0];
       for (const k of TABS) {
         const el = document.getElementById(`studio-${k}`);
-        if (el && el.getBoundingClientRect().top <= OFFSET + 40) current = k;
+        if (el && el.getBoundingClientRect().top <= offsetTop() + 40) current = k;
       }
       setTab(atEnd ? TABS[TABS.length - 1] : current);
     };
@@ -125,10 +129,10 @@ export default function Studio() {
   if (setup === null) {
     const first = shouldOnboard(user, profile, works);
     queueMicrotask(() => setSetup(s => s ?? first));
-    if (first) return <Onboarding backend={backend} user={user} profile={profile} works={works} setWorks={setWorks} onSaved={onSaved} onClose={() => { setSetup(false); setTab('overview'); window.scrollTo(0, 0); }} />;
+    if (first) return <Onboarding backend={backend} user={user} profile={profile} works={works} setWorks={setWorks} onSaved={onSaved} onClose={() => { setSetup(false); setTab('portfolio'); window.scrollTo(0, 0); }} />;
   }
   if (setup) {
-    return <Onboarding backend={backend} user={user} profile={profile} works={works} setWorks={setWorks} onSaved={onSaved} onClose={() => { setSetup(false); setTab('overview'); window.scrollTo(0, 0); }} />;
+    return <Onboarding backend={backend} user={user} profile={profile} works={works} setWorks={setWorks} onSaved={onSaved} onClose={() => { setSetup(false); setTab('portfolio'); window.scrollTo(0, 0); }} />;
   }
   const name = profile.name_ka || profile.name_en || user.email;
   const todo = missing(profile, works);
@@ -136,7 +140,7 @@ export default function Studio() {
   const plan = planOf(profile).id;
 
   return (
-    <div className="pb-16 pt-28 md:pt-32">
+    <div className="pb-28 pt-28 md:pb-16 md:pt-32">
       <header className="container-x">
         {/* the page's name first, on top; copy link and log out on the right */}
         <div className="flex items-center justify-between gap-4">
@@ -177,16 +181,38 @@ export default function Studio() {
       </header>
 
       <div className="container-x mt-5 grid gap-3 md:mt-6">
-        <ProfileCard backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab} onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }} />
-        {/* phones: the guest view link (on computers it sits in the tab row) */}
-        {profile.slug && (
-          <a href={profileHref(profile.slug)} className="inline-flex h-10 w-fit items-center gap-2 rounded-full border border-line bg-surface px-4 text-[13.5px] shadow-card md:hidden">
-            <EyeIcon />{t('studio.asGuest')}
-          </a>
-        )}
+        <ProfileCard
+          backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab}
+          onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }}
+          aside={profile.slug && (
+            <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 text-[12px] shadow-card transition-colors hover:border-ink/40">
+              <EyeIcon />{t('studio.asGuestShort2')}
+            </a>
+          )}
+        />
+        {/* where the guest-view link was: edit the profile itself (photo, name, description, contacts) */}
+        <div id="studio-edit">
+          <button
+            type="button"
+            aria-expanded={editing}
+            onClick={() => setEditing(o => !o)}
+            className={cn('inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[13.5px] shadow-card transition-colors', editing ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface hover:border-ink/40')}
+          >
+            <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
+            {t('studio.editProfile')}
+            <svg viewBox="0 0 12 12" className={cn('size-3 transition-transform', editing && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="m3 4.5 3 3 3-3" /></svg>
+          </button>
+          <AnimatePresence initial={false}>
+            {editing && (
+              <motion.div key="edit" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.4, ease }} className="-mx-1 overflow-hidden px-1">
+                <div className="pb-2 pt-4"><ProfileForm backend={backend} profile={profile} onSaved={onSaved} /></div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
-      {/* phones: the sections, right here under the header, staying in reach while scrolling */}
+      {/* phones: the sections in a bar at the bottom of the screen, always in reach */}
       <TabDock tab={tab} onChange={pickTab} unread={unread} dockRef={dockRef} />
 
       <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
@@ -200,25 +226,18 @@ export default function Studio() {
           value={tab}
           onChange={pickTab}
           items={TABS.map(k => ({ id: k, label: t(`studio.tab.${k}`), count: k === 'portfolio' ? works.length : undefined, badge: k === 'requests' ? unread : 0 }))}
-          after={profile.slug && (
-            <a href={profileHref(profile.slug)} className="ml-1 flex h-10 shrink-0 items-center gap-2 rounded-full border border-line px-4 text-[14px] text-ink transition-colors hover:bg-surface-2 sm:ml-auto">
-              <EyeIcon />
-              <span className="whitespace-nowrap"><span className="hidden sm:inline">{t('studio.asGuest')}</span><span className="sm:hidden">{t('studio.asGuestShort')}</span></span>
-            </a>
-          )}
         />
       </nav>
 
-      <div className="container-x mt-6 grid gap-14 md:mt-8 md:gap-20">
-        {TABS.map(k => (
-          <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={k === TABS[TABS.length - 1] ? "min-h-[calc(100svh-190px)]" : undefined}>
+      <div className="container-x mt-6 grid gap-10 md:mt-8 md:gap-14">
+        {TABS.map((k, i) => (
+          <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn(i > 0 && 'border-t border-line pt-10 md:pt-14', k === TABS[TABS.length - 1] && 'min-h-[calc(100svh-190px)]')}>
             <h2 id={`studio-h-${k}`} className="mb-5 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
               {t(`studio.tab.${k}`)}
               {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
               {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-white">{unread}</span>}
             </h2>
             {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
-            {k === 'profile' && <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />}
             {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
             {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
             {k === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
@@ -242,7 +261,7 @@ function EyeIcon() {
 }
 
 const TAB_ICONS = {
-  overview: <><rect x="3" y="3" width="7" height="8" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="15" width="7" height="6" rx="1.5" /></>,
+  overview: <><path d="M4 20V10M10 20V4M16 20v-7M21 20H3" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4.5 21c1.2-4 4-6 7.5-6s6.3 2 7.5 6" /></>,
   portfolio: <><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="2" /><path d="m3.5 18 5-5 4 4 3-3 5 5" /></>,
   packages: <><path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z" /><path d="M3 8.5V16l9 4.5 9-4.5V8.5M12 13v7.5" /></>,
@@ -250,11 +269,11 @@ const TAB_ICONS = {
   requests: <><path d="M3 13.5 5.5 5h13l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19v-5.5Z" /><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5" /></>,
 };
 
-/** Phones: the studio's sections as one bar under the header that stays in reach while scrolling. */
+/** Phones: the sections as a bar at the bottom of the screen; a tap glides to the section. */
 function TabDock({ tab, onChange, unread, dockRef }) {
   const { t } = useI18n();
   return (
-    <nav ref={dockRef} aria-label={t('nav.studio')} className="sticky top-[78px] z-30 mx-3 mt-5 md:hidden">
+    <nav ref={dockRef} aria-label={t('nav.studio')} className="fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-30 md:hidden">
       <div role="tablist" className="flex gap-1 rounded-full border border-line bg-surface/92 p-1.5 shadow-lift backdrop-blur-md">
         {TABS.map(k => {
           const on = k === tab;
@@ -266,7 +285,7 @@ function TabDock({ tab, onChange, unread, dockRef }) {
               aria-selected={on}
               aria-label={t(`studio.dock.${k}`)}
               onClick={() => onChange(k)}
-              className={cn('relative flex h-12 min-w-0 basis-0 items-center justify-center gap-2 rounded-full transition-[flex-grow,color] duration-300', on ? 'grow-[2.6] px-3 text-canvas' : 'grow text-muted active:text-ink')}
+              className={cn('relative flex h-12 min-w-0 basis-0 items-center justify-center gap-2 rounded-full transition-[flex-grow,color] duration-300', on ? 'grow-[3.4] px-3 text-canvas' : 'grow text-muted active:text-ink')}
             >
               {on && <motion.span layoutId="studio-dock" transition={{ type: 'spring', stiffness: 500, damping: 40 }} className="absolute inset-0 -z-10 rounded-full bg-ink" />}
               <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{TAB_ICONS[k]}</svg>
@@ -295,7 +314,7 @@ function Overview({ backend, profile, works, go }) {
 }
 
 /** Profile: one number, one bar, what's left, and the send button. */
-function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, className }) {
+function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, className, aside }) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
@@ -321,8 +340,8 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
   return (
     <div className={className}>
       {/* a small ring with the percentage, then what's left as links */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]">
-        <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 shadow-card">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px]">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5 shadow-card">
           <svg viewBox="0 0 36 36" className="size-7 -rotate-90" aria-hidden>
             <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
             <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"
@@ -332,6 +351,7 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
           <span className="text-muted">{t('studio.tab.profile')}</span>
           <span className="font-mono font-medium tabular-nums">{shown}%</span>
         </span>
+        {aside}
         {list.length > 0 && (
           <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-muted">
             <span>{t(required.length ? 'studio.pct.next' : 'studio.pct.extra')}:</span>

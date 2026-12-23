@@ -4,7 +4,7 @@ import { albumUrl } from '../../lib/shareCard';
 import { AnimatePresence, Reorder, motion, useDragControls } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { CATEGORIES } from '../../data/catalog';
-import { ALBUMS_MAX, ALBUM_TITLE_MAX, MIN_WORKS, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
+import { ALBUMS_MAX, ALBUM_TITLE_MAX, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
 import { limitsOf, planOf } from '../../lib/plans';
 import { exifLine, sortByTaken } from '../../lib/backend/exif';
 import { cn } from '../../lib/util';
@@ -43,11 +43,18 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const albums = cleanAlbums(profile.albums);
   const albumIds = new Set(albums.map(a => a.id));
   const loose = works.filter(w => !albumIds.has(w.album_id));
-  const [albumPick, setAlbum] = useState(() => albums[0]?.id ?? 'all');
-  // Always inside an album; "Without album" only while older photos still need one.
-  const album = albumIds.has(albumPick) || (albumPick === 'none' && loose.length) ? albumPick : albums[0]?.id ?? (loose.length ? 'none' : 'all');
+  // The albums show as a grid of covers; tapping one opens it, to upload, rename, reorder and edit
+  // its photos. "Without album" appears only while older photos still need one.
+  const [albumPick, setAlbum] = useState(null);
+  const album = albumIds.has(albumPick) || (albumPick === 'none' && loose.length) ? albumPick : null;
   const inAlbum = albumIds.has(album);
-  const shown = album === 'all' ? works : album === 'none' ? loose : works.filter(w => w.album_id === album);
+  const shown = album === 'none' ? loose : works.filter(w => w.album_id === album);
+  const top = useRef(null);
+  const openAlbum = id => {
+    setAlbum(id);
+    // keep the album's top in view when it opens or closes further down the page
+    requestAnimationFrame(() => { const el = top.current; if (el && el.getBoundingClientRect().top < 120) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 160 }); });
+  };
   // "+" makes an album at once ("Album 2"); its name field opens focused, to rename or leave.
   const [fresh, setFresh] = useState(null);
   const createAlbum = async () => {
@@ -56,12 +63,11 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
     while (taken.has(t('album.untitled', { n }))) n += 1;
     const a = { id: newAlbumId(), title: t('album.untitled', { n }) };
     await saveAlbums([...albums, a]);
-    setAlbum(a.id);
+    openAlbum(a.id);
     setFresh(a.id);
   };
   const saveAlbums = async list => { await backend.updateProfile({ albums: list }); onChanged(); };
   const reorderShown = sub => setWorks(ws => {
-    if (album === 'all') return sub;
     const ids = new Set(sub.map(w => w.id));
     let i = 0;
     return ws.map(w => (ids.has(w.id) ? sub[i++] : w));
@@ -110,22 +116,23 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const commitOrder = () => backend.reorderWorks(works.map(w => w.id)).catch(() => {});
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 pb-24">
-      <AlbumBar slug={profile.slug} albums={albums} max={limitsOf(profile).albums} works={works} loose={loose.length} active={album} onPick={setAlbum} onSave={saveAlbums} onCreate={createAlbum} fresh={fresh}
-        onDelete={async id => {
-          // An album takes its photos with it: a photo can't live outside an album.
-          const gone = works.filter(w => w.album_id === id);
-          for (const w of gone) await backend.deleteWork(w.id);
-          setWorks(ws => ws.filter(w => w.album_id !== id));
-          const rest = albums.filter(a => a.id !== id);
-          setAlbum(rest[0]?.id ?? 'all');
-          await saveAlbums(rest);
-        }} />
-      {!albums.length ? (
+    <div ref={top} className="grid grid-cols-[minmax(0,1fr)] gap-5 pb-24">
+      {!albums.length && !loose.length ? (
         <FirstAlbum onCreate={createAlbum} />
-      ) : !inAlbum ? (
-        <PickAlbum albums={albums} works={works} onPick={setAlbum} loose={album === 'none'} />
-      ) : full ? (
+      ) : !album ? (
+        <AlbumGrid albums={albums} works={works} loose={loose} max={limitsOf(profile).albums} total={works.length} onOpen={openAlbum} onCreate={createAlbum} />
+      ) : (
+        <AlbumBar slug={profile.slug} albums={albums} works={works} loose={loose.length} active={album} onBack={() => openAlbum(null)} onSave={saveAlbums} fresh={fresh}
+          onDelete={async id => {
+            // An album takes its photos with it: a photo can't live outside an album.
+            const gone = works.filter(w => w.album_id === id);
+            for (const w of gone) await backend.deleteWork(w.id);
+            setWorks(ws => ws.filter(w => w.album_id !== id));
+            openAlbum(null);
+            await saveAlbums(albums.filter(a => a.id !== id));
+          }} />
+      )}
+      {!album || !inAlbum ? null : full ? (
         <LimitCard limit={limit} free={free} />
       ) : (
       <motion.label
@@ -179,11 +186,12 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         )}
       </AnimatePresence>
 
-      {/* works */}
+      {/* the open album's photos */}
+      {album && (
       <Card className="!p-2 sm:!p-3 md:!p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-2 pb-3 pt-2">
-          <p className="meta">{t('creators.works', { n: shown.length })}</p>
-          <p className="text-[12.5px] text-muted">{album === 'none' ? t('album.looseHint') : inAlbum && !shown.length ? t('album.empty') : works.length ? t('studio.works.hint') : t('studio.works.empty', { n: MIN_WORKS })}</p>
+          <p className="meta">{t('album.count', { n: shown.length })}</p>
+          <p className="text-[12.5px] text-muted">{album === 'none' ? t('album.looseHint') : !shown.length ? t('album.empty') : t('studio.works.hint')}</p>
         </div>
         {overLimit > 0 && (
           <p className="mx-2 mb-3 rounded-xl bg-accent/8 px-3 py-2.5 text-[13px] leading-relaxed text-ink/85">
@@ -201,6 +209,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
           ))}
         </Reorder.Group>
       </Card>
+      )}
     </div>
   );
 }
@@ -354,9 +363,9 @@ function IconBtn({ label, onClick, active, danger, className, children }) {
 }
 
 /** All · each album · + new album. With an album picked: rename or delete it. */
-function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate, onDelete, fresh, slug }) {
+/** An open album: back to all albums, its name (edit in place), its link and delete. */
+function AlbumBar({ albums, works, loose, active, onBack, onSave, onDelete, fresh, slug }) {
   const { t } = useI18n();
-  const [creating, setCreating] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const current = albums.find(a => a.id === active);
   // A just-made album: its name is selected, so typing replaces "Album 2".
@@ -369,59 +378,84 @@ function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate,
   const [title, setTitle] = useState(current?.title ?? '');
   useEffect(() => { setTitle(current?.title ?? ''); setConfirm(false); }, [current?.id, current?.title]);
 
-  const create = async () => {
-    setCreating(true);
-    try { await onCreate(); } finally { setCreating(false); }
-  };
   const rename = () => {
     const v = title.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
     if (!current || !v || v === current.title) { setTitle(current?.title ?? ''); return; }
     onSave(albums.map(a => (a.id === current.id ? { ...a, title: v } : a)));
   };
-  const count = id => (id === 'none' ? loose : works.filter(w => (id === 'all' ? true : w.album_id === id)).length);
+  const count = active === 'none' ? loose : works.filter(w => w.album_id === active).length;
 
   return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }} className="grid gap-3">
+      <button type="button" onClick={onBack} className="inline-flex h-9 w-fit items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[13px] shadow-card transition-colors hover:border-ink/40">
+        <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M10 3 5 8l5 5" /></svg>
+        {t('album.allAlbums')}
+      </button>
+      {current ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-[16px] border border-line bg-surface p-2.5 shadow-card">
+          <input key={current.id} ref={nameRef} value={title} maxLength={ALBUM_TITLE_MAX} aria-label={t('album.rename')} onChange={e => setTitle(e.target.value)} onBlur={rename} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+            className="h-10 min-w-0 flex-1 basis-48 rounded-xl border border-transparent bg-surface-2/70 px-3 text-base font-medium outline-none hover:border-line focus:border-ink focus:bg-surface md:text-[15px]" />
+          <span className="font-mono text-[12px] text-muted">{t('album.count', { n: count })}</span>
+          {slug && count > 0 && <LinkCopy url={albumUrl({ slug }, current.id)} text={t('album.copyLink')} />}
+          <span className="ml-auto">
+            {confirm ? (
+              <span className="inline-flex flex-wrap items-center gap-1 text-[12px]">
+                <span className="px-1 text-muted">{count ? t('album.deleteConfirmN', { n: count }) : t('album.deleteConfirm')}</span>
+                <button type="button" onClick={() => onDelete(current.id)} className="rounded-full bg-accent px-3 py-1.5 text-white">{t('studio.w.yes')}</button>
+                <button type="button" onClick={() => setConfirm(false)} className="rounded-full px-3 py-1.5 hover:bg-surface-2">{t('studio.w.no')}</button>
+              </span>
+            ) : (
+              <button type="button" onClick={() => setConfirm(true)} className="rounded-full px-3 py-1.5 text-[12px] text-muted transition-colors hover:bg-accent/10 hover:text-accent">{t('album.delete')}</button>
+            )}
+          </span>
+        </div>
+      ) : (
+        <p className="text-[17px] font-medium">{t('album.none')}</p>
+      )}
+    </motion.div>
+  );
+}
+
+/** All albums as cover cards (first photo, name, count); one more card makes a new album. */
+function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate }) {
+  const { t } = useI18n();
+  const [creating, setCreating] = useState(false);
+  const cards = [...albums.map(a => ({ ...a, list: works.filter(w => w.album_id === a.id) })), ...(loose.length ? [{ id: 'none', title: t('album.none'), list: loose }] : [])];
+  const atLimit = albums.length >= Math.min(max, ALBUMS_MAX);
+  return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="meta mr-1">{t('album.title')}</span>
-        {[...albums, ...(loose ? [{ id: 'none', title: t('album.none') }] : [])].map(a => (
-          <Chip key={a.id} active={active === a.id} onClick={() => onPick(a.id)}>
-            {a.title} <span className="ml-1 font-mono text-[10.5px] opacity-60">{count(a.id)}</span>
-          </Chip>
-        ))}
-        {albums.length >= Math.min(max, ALBUMS_MAX) ? (
-          <a href="/pricing" className="text-[12.5px] text-muted underline decoration-line underline-offset-4 hover:text-ink">{t('album.limit', { n: max })}</a>
+      <p className="meta">{t('album.title')} · {t('album.count', { n: total })}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {cards.map((a, i) => {
+          const cover = (a.list.find(w => w.thumb_url && !w.hidden) ?? a.list.find(w => w.thumb_url))?.thumb_url;
+          return (
+            <motion.button
+              key={a.id}
+              type="button"
+              onClick={() => onOpen(a.id)}
+              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: i * 0.04, ease }}
+              whileTap={{ scale: 0.97 }}
+              className="group grid gap-2 text-left"
+            >
+              <span className="relative block aspect-[4/5] overflow-hidden rounded-[14px] border border-line bg-surface-2 shadow-card">
+                {cover && <img src={cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />}
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white backdrop-blur">{a.list.length}</span>
+              </span>
+              <span className="truncate px-0.5 text-[14px] font-medium">{a.title}</span>
+            </motion.button>
+          );
+        })}
+        {atLimit ? (
+          <a href="/pricing" className="grid aspect-[4/5] place-items-center rounded-[14px] border border-dashed border-line-2 p-4 text-center text-[12.5px] text-muted underline decoration-line underline-offset-4 hover:text-ink">{t('album.limit', { n: max })}</a>
         ) : (
-          <motion.button type="button" onClick={create} disabled={creating} whileTap={{ scale: 0.92 }} aria-label={t('album.new')} title={t('album.new')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-dashed border-line-2 px-3.5 text-[13px] text-muted transition-colors hover:border-ink hover:text-ink">
-            {creating ? <Spinner className="size-3.5" /> : <span className="text-[17px] leading-none" aria-hidden>+</span>}
-            {t('album.add')}
+          <motion.button type="button" disabled={creating} whileTap={{ scale: 0.97 }}
+            onClick={async () => { setCreating(true); try { await onCreate(); } finally { setCreating(false); } }}
+            className="grid aspect-[4/5] place-items-center content-center gap-3 rounded-[14px] border border-dashed border-line-2 text-[13.5px] text-muted transition-colors hover:border-ink hover:text-ink">
+            <span className="grid size-11 place-items-center rounded-full bg-ink text-[22px] font-light leading-none text-canvas">{creating ? <Spinner className="size-4" /> : '+'}</span>
+            {t('album.new')}
           </motion.button>
         )}
       </div>
-      <AnimatePresence initial={false}>
-        {current && (
-          <motion.div key="edit" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
-              <span className="text-[12.5px] text-muted">{t('album.rename')}:</span>
-              <input key={current.id} ref={nameRef} value={title} maxLength={ALBUM_TITLE_MAX} onChange={e => setTitle(e.target.value)} onBlur={rename} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
-                className="h-8 min-w-0 flex-1 rounded-lg border border-transparent bg-surface-2/70 px-2.5 text-base outline-none hover:border-line focus:border-ink focus:bg-surface md:text-[13.5px] sm:max-w-xs" />
-              {slug && count(current.id) > 0 && <LinkCopy url={albumUrl({ slug }, current.id)} text={t('album.copyLink')} />}
-              <span className="ml-auto">
-                {confirm ? (
-                  <span className="inline-flex items-center gap-1 text-[12px]">
-                    <span className="px-1 text-muted">{count(current.id) ? t('album.deleteConfirmN', { n: count(current.id) }) : t('album.deleteConfirm')}</span>
-                    <button type="button" onClick={() => onDelete(current.id)} className="rounded-full bg-accent px-3 py-1.5 text-white">{t('studio.w.yes')}</button>
-                    <button type="button" onClick={() => setConfirm(false)} className="rounded-full px-3 py-1.5 hover:bg-surface-2">{t('studio.w.no')}</button>
-                  </span>
-                ) : (
-                  <button type="button" onClick={() => setConfirm(true)} className="rounded-full px-3 py-1.5 text-[12px] text-muted transition-colors hover:bg-accent/10 hover:text-accent">{t('album.delete')}</button>
-                )}
-              </span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -445,25 +479,6 @@ function FirstAlbum({ onCreate }) {
       <span className="text-[clamp(1.15rem,1rem+0.6vw,1.5rem)] font-medium tracking-[-0.02em]">{t('album.firstTitle')}</span>
       <span className="w-full max-w-[44ch] text-[13px] text-muted">{t('album.firstSub')}</span>
     </motion.button>
-  );
-}
-
-/** "All photos" (or the loose ones) is picked: uploading needs an album first. */
-function PickAlbum({ albums, works, onPick, loose }) {
-  const { t } = useI18n();
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4 rounded-[18px] border border-dashed border-line-2 bg-surface px-5 py-12 text-center sm:px-6">
-      <UploadGlyph active={false} />
-      <p className="text-[clamp(1.1rem,1rem+0.5vw,1.35rem)] font-medium tracking-[-0.02em]">{t('album.pickTitle')}</p>
-      {loose && <p className="max-w-[46ch] text-[13px] text-muted">{t('album.looseHint')}</p>}
-      <div className="flex flex-wrap justify-center gap-2">
-        {albums.map(a => (
-          <Chip key={a.id} onClick={() => onPick(a.id)}>
-            {a.title} <span className="ml-1 font-mono text-[10.5px] opacity-60">{works.filter(w => w.album_id === a.id).length}</span>
-          </Chip>
-        ))}
-      </div>
-    </div>
   );
 }
 

@@ -187,7 +187,7 @@ export const DICT = {
     'st.approved': "გამოქვეყნებულია",
     'st.rejected': "დასაზუსტებელია",
     'studio.hello': "გამარჯობა, {name}",
-    'studio.tab.overview': "მიმოხილვა",
+    'studio.tab.overview': "სტატისტიკა და გეგმა",
     'studio.tab.profile': "პროფილი",
     'studio.tab.portfolio': "პორტფოლიო",
     'studio.tab.packages': "პაკეტები და ტექნიკა",
@@ -767,7 +767,7 @@ export const DICT = {
     'auth.bannerLogin': "შენი გვერდი და მოთხოვნები ერთ ადგილას",
     'auth.showcaseTitle': "საქართველოს ფოტოგრაფების პლატფორმა",
     'auth.bannerSignup': "უფასო გვერდი შენი ნამუშევრებით და ფასებით",
-    'studio.dock.overview': "მთავარი",
+    'studio.dock.overview': "სტატისტიკა",
     'studio.dock.profile': "პროფილი",
     'studio.dock.portfolio': "ფოტოები",
     'studio.dock.packages': "პაკეტები",
@@ -777,6 +777,8 @@ export const DICT = {
     'auth.orEmail': "ან ელფოსტით",
     'studio.title': "ჩემი კაბინეტი",
     'profile.backToMine': "ჩემს პროფილზე დაბრუნება",
+    'studio.editProfile': "პროფილის რედაქტირება",
+    'studio.asGuestShort2': "სტუმრის თვალით",
 
   },
 
@@ -962,7 +964,7 @@ export const DICT = {
     'st.approved': "Live",
     'st.rejected': "Needs changes",
     'studio.hello': "Hello, {name}",
-    'studio.tab.overview': "Overview",
+    'studio.tab.overview': "Stats and plan",
     'studio.tab.profile': "Profile",
     'studio.tab.portfolio': "Portfolio",
     'studio.tab.packages': "Packages & gear",
@@ -1542,7 +1544,7 @@ export const DICT = {
     'auth.bannerLogin': "Your page and requests in one place",
     'auth.showcaseTitle': "The platform for photographers in Georgia",
     'auth.bannerSignup': "A free page with your work and prices",
-    'studio.dock.overview': "Home",
+    'studio.dock.overview': "Stats",
     'studio.dock.profile': "Profile",
     'studio.dock.portfolio': "Photos",
     'studio.dock.packages': "Packages",
@@ -1552,6 +1554,8 @@ export const DICT = {
     'auth.orEmail': "or with email",
     'studio.title': "My dashboard",
     'profile.backToMine': "Back to my profile",
+    'studio.editProfile': "Edit profile",
+    'studio.asGuestShort2': "As a guest",
 
   },
 };
