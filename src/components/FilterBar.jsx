@@ -15,9 +15,7 @@ const soft = { duration: 0.45, ease: [0.16, 1, 0.3, 1] };
 export default function FilterBar({ groups, total, chips, onClear }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [stuck, setStuck] = useState(false);
   const root = useRef(null);
-  const sentinel = useRef(null);
   const strip = useRef(null);
   const primary = groups.find(g => g.primary);
   // A group with nothing to choose (only "all") is left out of the panel.
@@ -25,14 +23,6 @@ export default function FilterBar({ groups, total, chips, onClear }) {
   const rest = groups.filter(g => !g.primary && (g.type === 'range' || isOn(g) || g.values.some(v => v !== 'all' && g.count(v) > 0)));
   const activeRest = rest.filter(isOn).length;
 
-  // Surface + shadow only once the bar is floating over photos.
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: '-84px 0px 0px 0px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
 
   // Keep the chosen genre in view on narrow screens.
   useEffect(() => {
@@ -55,14 +45,13 @@ export default function FilterBar({ groups, total, chips, onClear }) {
 
   return (
     <>
-      <div ref={sentinel} aria-hidden className="h-px" />
-      <div ref={root} className="sticky top-[76px] z-30 md:top-[84px]">
+      <div ref={root} className="relative z-30">
         <div className="relative flex items-center gap-2 rounded-full p-1.5">
           <span
             aria-hidden
             className={cn(
               'pointer-events-none absolute inset-0 -z-10 rounded-full border transition-all duration-500',
-              stuck ? 'border-line bg-surface/85 shadow-lift backdrop-blur-md' : 'border-line bg-surface-2/60',
+              'border-line bg-surface-2/60',
             )}
           />
 

@@ -2,19 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { useCatalog } from '../data/store';
 
 /**
- * The home page's moving photo wall, built to keep scrolling smooth:
+ * The home page's moving photo wall: columns of photos drift endlessly on a tilted plane, each at its
+ * own pace, alternating up and down.
  * - Photos come from the photographers on the site, picked once a week (the same all week, a new set
  *   every Monday), taking turns across photographers so many of them show.
- * - They are drawn once into a single canvas (a tilted grid, transparent between the photos), so the
- *   browser moves one ready picture instead of dozens of tilted photos.
- * - It sways slowly (CSS, done by the compositor) and holds still while the page is scrolling or
- *   out of view, so it never competes with the scroll.
- * - With too few photos on the site it falls back to a fixed picture shipped with the site.
+ * - The motion is plain CSS on each column (the compositor moves ready layers; no JavaScript per frame),
+ *   and it holds still while the page is scrolling or out of view, so it never competes with the scroll.
+ * - With too few photos on the site it shows a fixed picture shipped with the site instead.
  */
 const MIN_PHOTOS = 12;
 const SHAPES = {
-  wide: { w: 1800, h: 1125, cols: 11, rows: 13, max: 48, fallback: '/wall-wide.webp' },
-  tall: { w: 780, h: 1690, cols: 6, rows: 17, max: 36, fallback: '/wall-tall.webp' },
+  wide: { cols: 8, perCol: 7, max: 48, fallback: '/wall-wide.webp' },
+  tall: { cols: 5, perCol: 7, max: 35, fallback: '/wall-tall.webp' },
 };
 
 /** Weeks since 1970, turning over on Monday. */
@@ -43,62 +42,19 @@ function weeklyPick(creators, max) {
   return out;
 }
 
-const load = src => new Promise(res => {
-  const img = new Image();
-  img.decoding = 'async';
-  img.onload = () => res(img);
-  img.onerror = () => res(null);
-  img.src = src;
-});
-
-async function draw(canvas, photos, shape) {
-  const { w, h, cols, rows } = shape;
-  const imgs = (await Promise.all(photos.map(p => load(p.thumb)))).filter(Boolean);
-  if (imgs.length < MIN_PHOTOS) return false;
-  canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  // the same tilt as before: a grid wider and taller than the frame, turned and slightly flattened
-  const gw = w * 1.5, gh = h * 1.9, gap = w * 0.0065;
-  const tw = (gw - gap * (cols - 1)) / cols, th = (gh - gap * (rows - 1)) / rows;
-  ctx.translate(w / 2, h / 2);
-  ctx.rotate((-12 * Math.PI) / 180);
-  ctx.scale(1, 0.94);
-  ctx.translate(-gw / 2, -gh / 2);
-  const r = Math.min(tw, th) * 0.05;
-  for (let i = 0; i < cols * rows; i++) {
-    const img = imgs[(i * 7) % imgs.length];
-    const x = (i % cols) * (tw + gap), y = Math.floor(i / cols) * (th + gap);
-    // crop the photo to fill the tile
-    const s = Math.max(tw / img.naturalWidth, th / img.naturalHeight);
-    const sw = tw / s, sh = th / s;
-    ctx.save();
-    ctx.beginPath(); ctx.roundRect(x, y, tw, th, r); ctx.clip();
-    ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, tw, th);
-    ctx.restore();
-  }
-  return true;
-}
-
 export default function HeroWall({ className }) {
   const { creators, loaded } = useCatalog();
   const wrap = useRef(null);
-  const canvas = useRef(null);
   const [shapeKey] = useState(() => (typeof innerWidth !== 'undefined' && innerWidth < 768 ? 'tall' : 'wide'));
   const shape = SHAPES[shapeKey];
-  const [mode, setMode] = useState('wait'); // wait → canvas | fallback
-
-  // Draw once the page has settled (never delays the first screen), and again only if this week's set changes.
-  const photos = weeklyPick(creators, shape.max);
-  const key = photos.map(p => p.id).join(',');
+  // Start once the page has painted and settled: the first screen never waits for the wall.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (photos.length < MIN_PHOTOS) { setMode(loaded ? 'fallback' : 'wait'); return; }
-    let live = true;
     const idle = window.requestIdleCallback ?? (fn => setTimeout(fn, 300));
     const cancel = window.cancelIdleCallback ?? clearTimeout;
-    const id = idle(() => draw(canvas.current, photos, shape).then(ok => live && setMode(ok ? 'canvas' : 'fallback')), { timeout: 1500 });
-    return () => { live = false; cancel(id); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, loaded]);
+    const id = idle(() => setReady(true), { timeout: 1200 });
+    return () => cancel(id);
+  }, []);
 
   // Hold still while scrolling or out of view; resume shortly after the scroll stops.
   useEffect(() => {
@@ -106,18 +62,52 @@ export default function HeroWall({ className }) {
     if (!el) return;
     let visible = true, timer = 0, paused = false;
     const set = p => { if (p !== paused) { paused = p; el.style.setProperty('--wall-play', p ? 'paused' : 'running'); } };
-    const onScroll = () => { set(true); clearTimeout(timer); timer = setTimeout(() => visible && set(false), 220); };
+    const onScroll = () => { set(true); clearTimeout(timer); timer = setTimeout(() => visible && set(false), 200); };
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; set(!visible); });
     io.observe(el);
     addEventListener('scroll', onScroll, { passive: true });
     return () => { io.disconnect(); removeEventListener('scroll', onScroll); clearTimeout(timer); };
   }, []);
 
-  const moving = 'absolute inset-[-5%] h-[110%] w-[110%] max-w-none object-cover animate-[wall-in_1.2s_ease-out,wall-sway_45s_ease-in-out_infinite_alternate] [animation-play-state:running,var(--wall-play,running)]';
+  const photos = weeklyPick(creators, shape.max);
+  const enough = photos.length >= MIN_PHOTOS;
+  // Each column gets its own slice of the week's photos (offset so neighbours differ).
+  const columns = enough
+    ? Array.from({ length: shape.cols }, (_, c) => Array.from({ length: shape.perCol }, (_, k) => photos[(c * 5 + k * shape.cols + c) % photos.length]))
+    : [];
+
   return (
     <div ref={wrap} aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden [contain:strict] ${className ?? ''}`}>
-      <canvas ref={canvas} className={mode === 'canvas' ? moving : 'hidden'} />
-      {mode === 'fallback' && <img src={shape.fallback} alt="" decoding="async" className={moving} />}
+      {ready && enough && (
+        <div className="absolute inset-0 animate-[wall-in_1.4s_ease-out] [perspective:1200px]">
+          <div className="absolute left-[-22%] top-[-40%] flex h-[180%] w-[144%] gap-2.5 [transform:rotateX(22deg)_rotateZ(-12deg)]">
+            {columns.map((col, c) => (
+              <div key={c} className="min-w-0 flex-1 overflow-hidden">
+                {/* the column's photos twice over: moving by exactly one set loops without a seam */}
+                <div
+                  className="flex flex-col gap-2.5 will-change-transform"
+                  style={{
+                    animationName: 'wall-col',
+                    animationDuration: `${48 + ((c * 37) % 5) * 7}s`,
+                    animationTimingFunction: 'linear',
+                    animationIterationCount: 'infinite',
+                    animationDirection: c % 2 ? 'reverse' : 'normal',
+                    animationDelay: `${-c * 7}s`,
+                    animationPlayState: 'var(--wall-play, running)',
+                  }}
+                >
+                  {[...col, ...col].map((w, i) => (
+                    <img key={i} src={w.thumb} alt="" decoding="async" draggable="false" className="aspect-[4/5] w-full rounded-[6px] bg-[#8080801f] object-cover" />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {loaded && !enough && (
+        <img src={shape.fallback} alt="" decoding="async" className="absolute inset-[-5%] h-[110%] w-[110%] max-w-none animate-[wall-in_1.2s_ease-out,wall-sway_30s_ease-in-out_infinite_alternate] object-cover [animation-play-state:running,var(--wall-play,running)]" />
+      )}
     </div>
   );
 }

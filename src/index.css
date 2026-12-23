@@ -186,7 +186,9 @@
 }
 
 /* The photo wall fades in once (opacity only during these 1.4 s). */
-@keyframes wall-sway { from { transform: translate3d(2.5%, 2.5%, 0); } to { transform: translate3d(-2.5%, -3%, 0); } }
+@keyframes wall-col { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(-50% - 5px), 0); } }
+@media (prefers-reduced-motion: reduce) { [style*='wall-col'] { animation: none !important; } }
+@keyframes wall-sway { from { transform: translate3d(4%, 4%, 0); } to { transform: translate3d(-4%, -4%, 0); } }
 @media (prefers-reduced-motion: reduce) { [class*='wall-sway'] { animation: none !important; } }
 @keyframes wall-in { from { opacity: 0; } to { opacity: 1; } }
 
