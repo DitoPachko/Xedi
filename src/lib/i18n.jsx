@@ -780,6 +780,9 @@ export const DICT = {
     'studio.editProfile': "პროფილის რედაქტირება",
     'studio.asGuestShort2': "სტუმრის თვალით",
     'admin.addAlbum': "ალბომის დამატება",
+    'album.cat': "ალბომის ჟანრი",
+    'album.catNone': "ჟანრი: არ არის",
+    'admin.albumEmpty': "ალბომი ცარიელია. ფოტოს აქ გადმოსატანად, სხვა ალბომში ფოტოზე აირჩიე ეს ალბომი",
 
   },
 
@@ -1558,6 +1561,9 @@ export const DICT = {
     'studio.editProfile': "Edit profile",
     'studio.asGuestShort2': "As a guest",
     'admin.addAlbum': "Add album",
+    'album.cat': "Album genre",
+    'album.catNone': "Genre: none",
+    'admin.albumEmpty': "This album is empty. To move a photo here, pick this album on a photo in another album",
 
   },
 };

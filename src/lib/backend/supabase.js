@@ -502,6 +502,13 @@ export function createSupabaseBackend(url, key) {
       emit();
     },
 
+    /** Admin: a photo's genres. */
+    async setWorkCategories(workId, categories) {
+      const { error } = await sb.from('works').update({ categories }).eq('id', workId);
+      if (error) fail(error);
+      emit();
+    },
+
     /** Admin: front-page picks — a photographer for Spotlight, a photo for Up close. */
     async setFeatured(kind, id, featured) {
       const { error } = await sb.from(kind === 'work' ? 'works' : 'profiles').update({ featured: !!featured }).eq('id', id);

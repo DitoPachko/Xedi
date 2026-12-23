@@ -584,6 +584,14 @@ export const local = {
     save();
   },
 
+  /** Admin: a photo's genres. */
+  async setWorkCategories(workId, categories) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    db.works[workId].categories = categories;
+    save();
+  },
+
   /** Admin: front-page picks — a photographer for Spotlight, a photo for Up close. */
   async setFeatured(kind, id, featured) {
     const u = requireUser();

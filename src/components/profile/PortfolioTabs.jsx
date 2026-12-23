@@ -83,7 +83,7 @@ export function PhotosPanel({ creator }) {
         <FadeImage src={a.photos[0].thumb} className={cn('transition-[transform,opacity] duration-700 ease-out group-hover:scale-[1.04]', !on && !small && 'opacity-80 group-hover:opacity-100')} />
       </span>
       <span className={cn('mt-1.5 block truncate', small ? 'text-[12.5px] font-medium' : 'mt-2 text-[13.5px]', !small && (on ? 'font-medium' : 'text-muted'))}>{name(a)}</span>
-      <span className="block font-mono text-[10.5px] text-muted">{t('album.count', { n: a.photos.length })}</span>
+      <span className="block truncate font-mono text-[10.5px] text-muted">{a.cat ? `${t(`cat.${a.cat}`)} · ` : ''}{t('album.count', { n: a.photos.length })}</span>
     </button>
   );
 

@@ -122,12 +122,17 @@ export const normalizePhone = p => {
 };
 export const cleanInstagram = s => (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '');
 
-/** Albums: [{ id, title }] kept on the profile; each photo points at one with album_id. */
+/** Albums: [{ id, title, cat? }] kept on the profile; each photo points at one with album_id.
+ *  cat is the album's genre (one of the site's categories), optional. */
 export const ALBUMS_MAX = 100;
 export const ALBUM_TITLE_MAX = 60;
 export const cleanAlbums = a => (Array.isArray(a) ? a : [])
   .filter(x => x && typeof x.id === 'string' && typeof x.title === 'string' && x.title.trim())
   .slice(0, ALBUMS_MAX);
+/** The photos of an album that still lack the album's genre, with it added (to save one by one). */
+export const albumCatPatches = (works, albumId, cat) => (!cat ? [] : works
+  .filter(w => w.album_id === albumId && !(w.categories ?? []).includes(cat))
+  .map(w => ({ id: w.id, categories: [...(w.categories ?? []).filter(c => c !== 'other'), cat] })));
 export const newAlbumId = () => `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /** Database rows → the object the public site renders. */
@@ -155,7 +160,7 @@ export function toCreator(p, works) {
     response: p.response_hours,
     rating: p.rating?.n ? p.rating : null,
     avatar: p.avatar_url ?? null,
-    albums: cleanAlbums(p.albums).map(a => ({ id: a.id, title: { ka: a.title, en: a.title } })),
+    albums: cleanAlbums(p.albums).map(a => ({ id: a.id, title: { ka: a.title, en: a.title }, cat: typeof a.cat === 'string' ? a.cat : null })),
     plan: planOf(p).id,
     featured: !!p.featured,
     verified: !!p.verified,

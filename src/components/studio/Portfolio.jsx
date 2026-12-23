@@ -4,7 +4,7 @@ import { albumUrl } from '../../lib/shareCard';
 import { AnimatePresence, Reorder, motion, useDragControls } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { CATEGORIES } from '../../data/catalog';
-import { ALBUMS_MAX, ALBUM_TITLE_MAX, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
+import { ALBUMS_MAX, ALBUM_TITLE_MAX, albumCatPatches, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
 import { limitsOf, planOf } from '../../lib/plans';
 import { exifLine, sortByTaken } from '../../lib/backend/exif';
 import { cn } from '../../lib/util';
@@ -123,6 +123,14 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         <AlbumGrid albums={albums} works={works} loose={loose} max={limitsOf(profile).albums} total={works.length} onOpen={openAlbum} onCreate={createAlbum} />
       ) : (
         <AlbumBar slug={profile.slug} albums={albums} works={works} loose={loose.length} active={album} onBack={() => openAlbum(null)} onSave={saveAlbums} fresh={fresh}
+          onCat={async (id, cat) => {
+            // the album's genre goes onto its photos too, so they show under that genre on the site
+            await saveAlbums(albums.map(a => (a.id === id ? { ...a, cat: cat || undefined } : a)));
+            for (const { id: wid, categories } of albumCatPatches(works, id, cat)) {
+              const nw = await backend.updateWork(wid, { categories }).catch(() => null);
+              if (nw) setWorks(ws => ws.map(x => (x.id === nw.id ? nw : x)));
+            }
+          }}
           onDelete={async id => {
             // An album takes its photos with it: a photo can't live outside an album.
             const gone = works.filter(w => w.album_id === id);
@@ -364,7 +372,7 @@ function IconBtn({ label, onClick, active, danger, className, children }) {
 
 /** All · each album · + new album. With an album picked: rename or delete it. */
 /** An open album: back to all albums, its name (edit in place), its link and delete. */
-function AlbumBar({ albums, works, loose, active, onBack, onSave, onDelete, fresh, slug }) {
+function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onDelete, fresh, slug }) {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState(false);
   const current = albums.find(a => a.id === active);
@@ -395,6 +403,7 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onDelete, fres
         <div className="flex flex-wrap items-center gap-2 rounded-[16px] border border-line bg-surface p-2.5 shadow-card">
           <input key={current.id} ref={nameRef} value={title} maxLength={ALBUM_TITLE_MAX} aria-label={t('album.rename')} onChange={e => setTitle(e.target.value)} onBlur={rename} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
             className="h-10 min-w-0 flex-1 basis-48 rounded-xl border border-transparent bg-surface-2/70 px-3 text-base font-medium outline-none hover:border-line focus:border-ink focus:bg-surface md:text-[15px]" />
+          <AlbumCatSelect value={current.cat} onChange={v => onCat(current.id, v)} />
           <span className="font-mono text-[12px] text-muted">{t('album.count', { n: count })}</span>
           {slug && count > 0 && <LinkCopy url={albumUrl({ slug }, current.id)} text={t('album.copyLink')} />}
           <span className="ml-auto">
@@ -441,7 +450,10 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate }) {
                 {cover && <img src={cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />}
                 <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white backdrop-blur">{a.list.length}</span>
               </span>
-              <span className="truncate px-0.5 text-[14px] font-medium">{a.title}</span>
+              <span className="min-w-0 px-0.5">
+                <span className="block truncate text-[14px] font-medium">{a.title}</span>
+                {a.cat && <span className="block truncate text-[12px] text-muted">{t(`cat.${a.cat}`)}</span>}
+              </span>
             </motion.button>
           );
         })}
@@ -526,5 +538,17 @@ function LimitCard({ limit, free }) {
         </a>
       )}
     </motion.div>
+  );
+}
+
+/** The album's genre: one of the site's categories, or none. */
+export function AlbumCatSelect({ value, onChange, className }) {
+  const { t } = useI18n();
+  return (
+    <select value={value ?? ''} onChange={e => onChange(e.target.value || null)} aria-label={t('album.cat')}
+      className={cn('h-10 rounded-xl border border-line bg-surface px-3 text-[13.5px] outline-none focus:border-ink', !value && 'text-muted', className)}>
+      <option value="">{t('album.catNone')}</option>
+      {CATEGORIES.map(c => <option key={c} value={c}>{t(`cat.${c}`)}</option>)}
+    </select>
   );
 }

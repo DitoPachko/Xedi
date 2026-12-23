@@ -11,7 +11,8 @@ import { Notice, Segmented, Spinner, TextArea, useErrorText } from '../component
 import { roleLabel } from '../lib/role';
 import { Stars } from '../components/profile/Reviews';
 import { VerifiedMark } from '../components/PlanBadge';
-import { ALBUMS_MAX, ALBUM_TITLE_MAX, cleanAlbums, newAlbumId } from '../lib/backend/shape';
+import { ALBUMS_MAX, ALBUM_TITLE_MAX, albumCatPatches, cleanAlbums, newAlbumId } from '../lib/backend/shape';
+import { AlbumCatSelect } from '../components/studio/Portfolio';
 
 const ease = [0.16, 1, 0.3, 1];
 const FILTERS = ['pending', 'approved', 'rejected', 'draft', 'paid', 'reviews'];
@@ -167,8 +168,8 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
                 <AdminAlbums profile={p} works={works} backend={backend} onChanged={onPlanSaved} onHide={onHide} onFeature={onFeature} />
               </div>
 
-              <aside className="grid content-start gap-3 text-[13.5px]">
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-xl bg-surface-2/60 p-4">
+              <aside className="grid min-w-0 content-start gap-3 text-[13.5px]">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-xl bg-surface-2/60 p-4">
                   <dt className="text-muted">{t('contact.phone')}</dt><dd className="truncate font-mono text-[12.5px]">{p.phone || '—'}</dd>
                   <dt className="text-muted">Instagram</dt><dd className="truncate font-mono text-[12.5px]">{p.instagram ? `@${p.instagram}` : '—'}</dd>
                   <dt className="text-muted">{t('contact.email')}</dt><dd className="truncate font-mono text-[12.5px]">{p.contact_email || '—'}</dd>
@@ -176,12 +177,12 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
                 </dl>
                 <button type="button" onClick={() => onFeature('profile', p.id, !p.featured)} aria-pressed={!!p.featured}
                   className={cn('flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors', p.featured ? 'border-accent/60 bg-accent/10' : 'border-line hover:border-line-2')}>
-                  <span><span className="block font-medium">{t('admin.featureProfile')}</span><span className="block text-[12px] text-muted">{t('admin.featureProfileSub')}</span></span>
+                  <span className="min-w-0"><span className="block font-medium">{t('admin.featureProfile')}</span><span className="block text-[12px] text-muted">{t('admin.featureProfileSub')}</span></span>
                   <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', p.featured ? 'bg-accent text-white' : 'bg-surface-2 text-muted')}><Star filled={!!p.featured} /></span>
                 </button>
                 <button type="button" onClick={() => onVerify(p.id, !p.verified)} aria-pressed={!!p.verified}
                   className={cn('flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors', p.verified ? 'border-[#2f6fdb]/50 bg-[#2f6fdb]/10' : 'border-line hover:border-line-2')}>
-                  <span><span className="block font-medium">{t('admin.verify')}</span><span className="block text-[12px] text-muted">{t('admin.verifySub')}</span></span>
+                  <span className="min-w-0"><span className="block font-medium">{t('admin.verify')}</span><span className="block text-[12px] text-muted">{t('admin.verifySub')}</span></span>
                   <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', p.verified ? 'bg-surface' : 'bg-surface-2 opacity-40 grayscale')}><VerifiedMark on className="size-5" /></span>
                 </button>
                 <PlanControls profile={p} rows={rows} introLeft={introLeft} backend={backend} onSaved={onPlanSaved} />
@@ -321,11 +322,14 @@ function PlanControls({ profile, rows, introLeft, backend, onSaved }) {
   }
 
   return (
-    <div className="grid gap-4 rounded-xl border border-line p-4">
-      <div className="flex items-center justify-between gap-3">
+    <div className="grid min-w-0 gap-4 rounded-xl border border-line p-4">
+      <div className="grid min-w-0 gap-2">
         <p className="meta">{t('admin.plan')}</p>
-        <Segmented value={plan} onChange={setPlan} layoutId={`plan-${profile.id}`} size="sm"
-          options={Object.keys(PLANS).map(id => [id, t(`plan.${id}`)])} />
+        {/* five plans: the row scrolls sideways when the column is narrow */}
+        <div className="no-scrollbar -mx-1 overflow-x-auto px-1">
+          <Segmented value={plan} onChange={setPlan} layoutId={`plan-${profile.id}`} size="sm"
+            options={Object.keys(PLANS).map(id => [id, t(`plan.${id}`)])} />
+        </div>
       </div>
 
       <AnimatePresence initial={false}>
@@ -334,7 +338,7 @@ function PlanControls({ profile, rows, introLeft, backend, onSaved }) {
             <label className="grid gap-1.5">
               <span className="text-[12.5px] text-muted">{t('admin.planUntil')}</span>
               <input type="date" value={until} min={today()} onChange={e => setUntil(e.target.value)}
-                className="h-10 rounded-lg border border-line bg-surface-2/60 px-3 font-mono text-[13px] outline-none focus:border-ink" />
+                className="h-10 w-full min-w-0 rounded-lg border border-line bg-surface-2/60 px-3 font-mono text-[13px] outline-none focus:border-ink" />
             </label>
             <div className="flex gap-2">
               <button type="button" onClick={() => extend(1)} className="h-8 rounded-full border border-line px-3 text-[12.5px] transition-colors hover:border-ink">{t('admin.plus1m')}</button>
@@ -387,14 +391,15 @@ function PlanControls({ profile, rows, introLeft, backend, onSaved }) {
 }
 
 /**
- * Admin: a photographer's albums. Add or rename albums, delete an empty one, and put each
- * photo into an album. Photos are shown album by album, then those in none.
+ * Admin: a photographer's albums as cover cards. Add an album; open one to rename it, set its
+ * genre, delete it when empty, and see its photos on their own (hide, feature, move).
  */
 function AdminAlbums({ profile: p, works, backend, onChanged, onHide, onFeature }) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const albums = cleanAlbums(p.albums);
   const [name, setName] = useState('');
+  const [openId, setOpenId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const run = async fn => {
@@ -405,73 +410,114 @@ function AdminAlbums({ profile: p, works, backend, onChanged, onHide, onFeature 
     e.preventDefault();
     const title = name.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
     if (!title) return;
-    run(async () => { await backend.setAlbums(p.id, [...albums, { id: newAlbumId(), title }]); setName(''); });
-  };
-  const rename = (id, title) => {
-    const v = title.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
-    if (!v || v === albums.find(a => a.id === id)?.title) return;
-    run(() => backend.setAlbums(p.id, albums.map(a => (a.id === id ? { ...a, title: v } : a))));
+    const id = newAlbumId();
+    run(async () => { await backend.setAlbums(p.id, [...albums, { id, title }]); setName(''); setOpenId(id); });
   };
   const ids = new Set(albums.map(a => a.id));
-  const groups = [...albums.map(a => ({ ...a, list: works.filter(w => w.album_id === a.id) })), { id: null, title: t('album.none'), list: works.filter(w => !ids.has(w.album_id)) }]
-    .filter(g => g.id || g.list.length);
+  const groups = [...albums.map(a => ({ ...a, list: works.filter(w => w.album_id === a.id) })), { id: 'none', title: t('album.none'), list: works.filter(w => !ids.has(w.album_id)) }]
+    .filter(g => g.id !== 'none' || g.list.length);
+  const open = groups.find(g => g.id === openId);
 
   return (
-    <div className="mt-5 grid gap-5">
-      <form onSubmit={add} className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line-2 p-2.5">
-        <span className="meta px-1">{t('album.title')} · {albums.length}</span>
-        <input value={name} onChange={e => setName(e.target.value)} maxLength={ALBUM_TITLE_MAX} placeholder={t('album.newPh')}
-          className="h-9 min-w-0 flex-1 basis-40 rounded-lg border border-line bg-surface px-3 text-base outline-none focus:border-ink md:text-[13.5px]" />
-        <button type="submit" disabled={busy || !name.trim() || albums.length >= ALBUMS_MAX}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] text-canvas disabled:opacity-40">
-          {busy ? <Spinner className="size-3.5" /> : <span aria-hidden>+</span>}{t('admin.addAlbum')}
-        </button>
-      </form>
+    <div className="mt-5 grid min-w-0 gap-4">
       {error && <Notice tone="error">{error}</Notice>}
-
-      {groups.map(g => (
-        <section key={g.id ?? 'none'} className="grid gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {g.id ? (
-              <input key={g.title} defaultValue={g.title} maxLength={ALBUM_TITLE_MAX} aria-label={t('album.rename')}
-                onBlur={e => rename(g.id, e.target.value)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
-                className="h-8 min-w-0 max-w-xs flex-1 rounded-lg border border-transparent bg-surface-2/70 px-2.5 text-[14px] font-medium outline-none hover:border-line focus:border-ink focus:bg-surface" />
-            ) : <span className="text-[14px] font-medium text-muted">{g.title}</span>}
-            <span className="font-mono text-[11.5px] text-muted">{t('album.count', { n: g.list.length })}</span>
-            {g.id && !g.list.length && (
-              <button type="button" disabled={busy} onClick={() => run(() => backend.setAlbums(p.id, albums.filter(a => a.id !== g.id)))}
-                className="ml-auto rounded-full px-3 py-1 text-[12px] text-muted transition-colors hover:bg-accent/10 hover:text-accent">{t('album.delete')}</button>
-            )}
-          </div>
-          {g.list.length > 0 && (
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-              {g.list.map(w => (
-                <li key={w.id} className="group relative aspect-square overflow-hidden rounded-lg bg-surface-2">
-                  <img src={w.thumb_url} alt="" className={cn('size-full object-cover transition-[opacity,filter] duration-300', w.hidden && 'opacity-30 grayscale')} />
-                  <button type="button" onClick={() => onHide(w.id, !w.hidden)}
-                    className="absolute inset-x-1.5 bottom-1.5 rounded-full bg-surface/95 py-1 text-[11px] opacity-0 shadow-card transition-opacity focus:opacity-100 group-hover:opacity-100">
-                    {t(w.hidden ? 'admin.show' : 'admin.hide')}
+      {open ? (
+        <AdminAlbum key={open.id} album={open} albums={albums} busy={busy} onBack={() => setOpenId(null)}
+          onRename={title => run(() => backend.setAlbums(p.id, albums.map(a => (a.id === open.id ? { ...a, title } : a))))}
+          onCat={cat => run(async () => {
+            await backend.setAlbums(p.id, albums.map(a => (a.id === open.id ? { ...a, cat: cat || undefined } : a)));
+            for (const x of albumCatPatches(works, open.id, cat)) await backend.setWorkCategories(x.id, x.categories);
+          })}
+          onDelete={() => run(async () => { await backend.setAlbums(p.id, albums.filter(a => a.id !== open.id)); setOpenId(null); })}
+          onMove={(wid, aid) => run(() => backend.setWorkAlbum(wid, aid))}
+          onHide={onHide} onFeature={onFeature} />
+      ) : (
+        <>
+          <form onSubmit={add} className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line-2 p-2.5">
+            <span className="meta px-1">{t('album.title')} · {albums.length}</span>
+            <input value={name} onChange={e => setName(e.target.value)} maxLength={ALBUM_TITLE_MAX} placeholder={t('album.newPh')}
+              className="h-9 min-w-0 flex-1 basis-40 rounded-lg border border-line bg-surface px-3 text-base outline-none focus:border-ink md:text-[13.5px]" />
+            <button type="submit" disabled={busy || !name.trim() || albums.length >= ALBUMS_MAX}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] text-canvas disabled:opacity-40">
+              {busy ? <Spinner className="size-3.5" /> : <span aria-hidden>+</span>}{t('admin.addAlbum')}
+            </button>
+          </form>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {groups.map(g => {
+              const cover = g.list.find(w => w.thumb_url)?.thumb_url;
+              return (
+                <li key={g.id}>
+                  <button type="button" onClick={() => setOpenId(g.id)} className="group grid w-full gap-1.5 text-left">
+                    <span className="relative block aspect-[4/5] overflow-hidden rounded-xl border border-line bg-surface-2">
+                      {cover && <img src={cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />}
+                      <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white">{g.list.length}</span>
+                    </span>
+                    <span className="truncate text-[13.5px] font-medium">{g.title}</span>
+                    <span className="-mt-1 truncate text-[12px] text-muted">{g.cat ? t(`cat.${g.cat}`) : g.id === 'none' ? '' : t('album.catNone')}</span>
                   </button>
-                  <button type="button" onClick={() => onFeature('work', w.id, !w.featured)} aria-pressed={!!w.featured} title={t('admin.featureWork')} aria-label={t('admin.featureWork')}
-                    className={cn('absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full shadow-card transition-opacity focus:opacity-100 group-hover:opacity-100',
-                      w.featured ? 'bg-accent text-white opacity-100' : 'bg-surface/95 text-ink opacity-0')}>
-                    <Star filled={!!w.featured} />
-                  </button>
-                  {/* move the photo into another album */}
-                  {albums.length > 0 && (
-                    <select value={ids.has(w.album_id) ? w.album_id : ''} aria-label={t('album.label')} disabled={busy}
-                      onChange={e => run(() => backend.setWorkAlbum(w.id, e.target.value || null))}
-                      className="absolute left-1.5 top-1.5 h-7 max-w-[calc(100%-2.75rem)] rounded-full border-0 bg-surface/95 px-2 text-[11px] opacity-0 shadow-card outline-none transition-opacity focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
-                      {!ids.has(w.album_id) && <option value="">{t('album.none')}</option>}
-                      {albums.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
-                    </select>
-                  )}
                 </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Admin: one album open: back, name, genre, delete when empty; its photos below. */
+function AdminAlbum({ album: g, albums, busy, onBack, onRename, onCat, onDelete, onMove, onHide, onFeature }) {
+  const { t } = useI18n();
+  const real = g.id !== 'none';
+  const ids = new Set(albums.map(a => a.id));
+  const rename = v => {
+    const title = v.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
+    if (title && title !== g.title) onRename(title);
+  };
+  return (
+    <div className="grid min-w-0 gap-3">
+      <button type="button" onClick={onBack} className="inline-flex h-9 w-fit items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[13px] shadow-card hover:border-ink/40">
+        <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M10 3 5 8l5 5" /></svg>
+        {t('album.allAlbums')}
+      </button>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-2/40 p-2.5">
+        {real ? (
+          <input defaultValue={g.title} maxLength={ALBUM_TITLE_MAX} aria-label={t('album.rename')} onBlur={e => rename(e.target.value)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+            className="h-10 min-w-0 flex-1 basis-40 rounded-xl border border-transparent bg-surface px-3 text-[15px] font-medium outline-none hover:border-line focus:border-ink" />
+        ) : <span className="px-1 text-[15px] font-medium">{g.title}</span>}
+        {real && <AlbumCatSelect value={g.cat} onChange={onCat} className="min-w-0 max-w-full" />}
+        <span className="font-mono text-[12px] text-muted">{t('album.count', { n: g.list.length })}</span>
+        {busy && <Spinner className="size-4 text-muted" />}
+        {real && !g.list.length && (
+          <button type="button" onClick={onDelete} className="ml-auto rounded-full px-3 py-1.5 text-[12px] text-muted hover:bg-accent/10 hover:text-accent">{t('album.delete')}</button>
+        )}
+      </div>
+      {g.list.length ? (
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+          {g.list.map(w => (
+            <li key={w.id} className="group relative aspect-square overflow-hidden rounded-lg bg-surface-2">
+              <img src={w.thumb_url} alt="" className={cn('size-full object-cover transition-[opacity,filter] duration-300', w.hidden && 'opacity-30 grayscale')} />
+              <button type="button" onClick={() => onHide(w.id, !w.hidden)}
+                className="absolute inset-x-1.5 bottom-1.5 rounded-full bg-surface/95 py-1 text-[11px] opacity-0 shadow-card transition-opacity focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+                {t(w.hidden ? 'admin.show' : 'admin.hide')}
+              </button>
+              <button type="button" onClick={() => onFeature('work', w.id, !w.featured)} aria-pressed={!!w.featured} title={t('admin.featureWork')} aria-label={t('admin.featureWork')}
+                className={cn('absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full shadow-card transition-opacity focus:opacity-100 group-hover:opacity-100',
+                  w.featured ? 'bg-accent text-white opacity-100' : 'bg-surface/95 text-ink opacity-0 [@media(hover:none)]:opacity-100')}>
+                <Star filled={!!w.featured} />
+              </button>
+              {albums.length > 0 && (
+                <select value={ids.has(w.album_id) ? w.album_id : ''} aria-label={t('album.label')} disabled={busy}
+                  onChange={e => onMove(w.id, e.target.value || null)}
+                  className="absolute left-1.5 top-1.5 h-7 max-w-[calc(100%-2.75rem)] rounded-full border-0 bg-surface/95 px-2 text-[11px] opacity-0 shadow-card outline-none transition-opacity focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+                  {!ids.has(w.album_id) && <option value="">{t('album.none')}</option>}
+                  {albums.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
+                </select>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-[13px] text-muted">{t('admin.albumEmpty')}</p>}
     </div>
   );
 }
