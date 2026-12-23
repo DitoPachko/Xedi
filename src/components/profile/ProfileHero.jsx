@@ -49,7 +49,7 @@ export default function ProfileHero({ creator: c, onBack }) {
       {/* ambient light in the cover's colour */}
       <div
         aria-hidden
-        className="absolute inset-x-0 top-0 -z-10 h-[120svh]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[120svh]"
         style={{ background: `radial-gradient(50% 40% at 30% 55%, ${glow(c.cover?.tone ?? '#8a7f74', 0.35)}, transparent 70%)` }}
       />
 

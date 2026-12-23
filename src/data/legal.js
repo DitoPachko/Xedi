@@ -8,7 +8,7 @@ export const LEGAL = {
   about: {
     title: { ka: 'ჩვენ შესახებ', en: 'About' },
     lede: {
-      ka: `${BRAND.ka} არის შერჩეული ფოტოგრაფების კატალოგი საქართველოში. აქ ფოტოგრაფს ირჩევ მისი ნამუშევრებით — არა რეკლამით.`,
+      ka: `${BRAND.ka} არის შერჩეული ფოტოგრაფების კატალოგი საქართველოში. აქ ფოტოგრაფს ირჩევ მისი ნამუშევრებით, არა რეკლამით.`,
       en: `${BRAND.en} is a curated catalogue of photographers in Georgia. You choose a photographer by their work, not by their ad budget.`,
     },
     sections: [
@@ -16,7 +16,7 @@ export const LEGAL = {
         h: { ka: 'რატომ', en: 'Why' },
         p: {
           ka: [
-            'საქართველოში კარგი ფოტოგრაფის პოვნა ჯერ კიდევ Instagram-ის უსასრულო გადაფურცვლას და ნაცნობების რეკომენდაციებს ნიშნავს. ფასები დამალულია, პორტფოლიოები — მიმოფანტული.',
+            'საქართველოში კარგი ფოტოგრაფის პოვნა ჯერ კიდევ Instagram-ის უსასრულო გადაფურცვლას და ნაცნობების რეკომენდაციებს ნიშნავს. ფასები დამალულია, პორტფოლიოები კი მიმოფანტული.',
             `${BRAND.ka} ამას ერთ ადგილას აგროვებს: თითოეულ ფოტოგრაფს აქვს საკუთარი გვერდი ნამუშევრებით, ფასებით და პირდაპირი კონტაქტით.`,
           ],
           en: [
@@ -40,7 +40,7 @@ export const LEGAL = {
         h: { ka: 'შუამავლის გარეშე', en: 'No middlemen' },
         p: {
           ka: [
-            `კლიენტი ფოტოგრაფს პირდაპირ უკავშირდება — ტელეფონით, WhatsApp-ით, Telegram-ით ან Instagram-ით. ${BRAND.ka} არ იღებს საკომისიოს და არ ერევა შეთანხმებაში.`,
+            `კლიენტი ფოტოგრაფს პირდაპირ უკავშირდება: ტელეფონით, WhatsApp-ით, Telegram-ით ან Instagram-ით. ${BRAND.ka} არ იღებს საკომისიოს და არ ერევა შეთანხმებაში.`,
           ],
           en: [
             `Clients reach photographers directly by phone, WhatsApp, Telegram or Instagram. ${BRAND.en} takes no commission and stays out of the deal.`,
@@ -53,8 +53,8 @@ export const LEGAL = {
   terms: {
     title: { ka: 'წესები', en: 'Terms of use' },
     lede: {
-      ka: `ეს წესები ეხება ${BRAND.ka}-ის ყველა მომხმარებელს — ვინც ათვალიერებს საიტს და ვინც მასზე პროფილს ქმნის.`,
-      en: `These terms apply to everyone who uses ${BRAND.en} — people browsing the site and photographers who create a profile.`,
+      ka: `ეს წესები ეხება ${BRAND.ka}-ის ყველა მომხმარებელს: ვინც ათვალიერებს საიტს და ვინც მასზე პროფილს ქმნის.`,
+      en: `These terms apply to everyone who uses ${BRAND.en}: people browsing the site and photographers who create a profile.`,
     },
     sections: [
       {
@@ -68,7 +68,7 @@ export const LEGAL = {
         h: { ka: '2. ანგარიში', en: '2. Accounts' },
         p: {
           ka: [
-            'პროფილის შესაქმნელად უნდა იყო მინიმუმ 18 წლის და მიუთითო ნამდვილი სახელი და საკონტაქტო მონაცემები. ანგარიშის უსაფრთხოებაზე — პაროლის ჩათვლით — პასუხისმგებელი შენ ხარ.',
+            'პროფილის შესაქმნელად უნდა იყო მინიმუმ 18 წლის და მიუთითო ნამდვილი სახელი და საკონტაქტო მონაცემები. ანგარიშის უსაფრთხოებაზე, პაროლის ჩათვლით, პასუხისმგებელი შენ ხარ.',
             'პროფილი საჯაროდ ჩანს მხოლოდ მოდერაციის შემდეგ. შეგვიძლია უარი ვთქვათ განაცხადზე ან მოვხსნათ პროფილი, თუ ის ამ წესებს არღვევს.',
           ],
           en: [
@@ -104,7 +104,7 @@ export const LEGAL = {
             `კლიენტებისთვის ${BRAND.ka} უფასოა. ფოტოგრაფებს აქვთ ოთხი გეგმა: „უფასო“ (50 ფოტო, 2 პაკეტი, 2 ალბომი), „Pro“ (19 ₾ თვეში ან 190 ₾ წელიწადში; 500 ფოტო, 4 პაკეტი, 10 ალბომი), „Max“ (49 ₾ თვეში ან 490 ₾ წელიწადში; 1500 ფოტო, ულიმიტო ალბომები, მთავარ გვერდზე ყველაზე მაღლა ჩვენება, Max-ის ნიშანი) და „Studio“ (49 ₾ თვეში ან 490 ₾ წელიწადში; 3 ფოტოგრაფამდე, თითოეულს Pro-ს ლიმიტებით). ფასები მოცემულია ლარში. მიმდინარე ფასები და შესაძლებლობები ყოველთვის ჩანს გვერდზე „ფასები“.`,
             'გადახდა ხდება საქართველოს ბანკის დაცულ გვერდზე: ბარათით, Apple Pay-ით, Google Pay-ით ან საქართველოს ბანკის აპლიკაციით. ბარათის მონაცემებს ჩვენ ვერ ვხედავთ და არ ვინახავთ. გადახდისთანავე გეგმა ავტომატურად ირთვება და სტუდიაში დაინახავ მის ბოლო დღეს; თუ იგივე გეგმა ჯერ კიდევ მოქმედებს, ახალი პერიოდი მის ბოლოს ემატება. გეგმა ავტომატურად არ განახლდება და ბარათიდან თანხა თავისით არასოდეს ჩამოიჭრება. ვადის ამოწურვამდე ერთი კვირით ადრე სტუდიაში შეგახსენებთ.',
             'ბოლო დღის შემდეგ პროფილი უფასო გეგმაზე გადადის. არაფერი იშლება: ჩანს პირველი 50 ფოტო და 2 პაკეტი, დანარჩენი შენახულია და გეგმის განახლებისთანავე ისევ გამოჩნდება.',
-            'პირველ 50 ფოტოგრაფს შეუძლია Pro-ს პირველი თვე ნახევარ ფასად, 9 ₾-ად აიღოს — ერთხელ, მხოლოდ ინდივიდუალურ Pro გეგმაზე. მომდევნო თვიდან მოქმედებს ჩვეულებრივი ფასი, ან გეგმა უბრალოდ არ გრძელდება.',
+            'პირველ 50 ფოტოგრაფს შეუძლია Pro-ს პირველი თვე ნახევარ ფასად, 9 ₾-ად აიღოს, ერთხელ, მხოლოდ ინდივიდუალურ Pro გეგმაზე. მომდევნო თვიდან მოქმედებს ჩვეულებრივი ფასი, ან გეგმა უბრალოდ არ გრძელდება.',
             'მხოლოდ Max ცვლის ფოტოგრაფის ადგილს საიტზე: Max-ის ფოტოგრაფები პირველები ჩანან სიაში და ნამუშევრებში. Pro აძლევს მეტ ადგილს ნამუშევრებისთვის და დამატებით ინსტრუმენტებს, მაგრამ რიგს არ ცვლის.',
             'თუ გადახდა შეცდომით ორჯერ შესრულდა, ან გადაიხადე, მაგრამ გეგმა არ ჩაირთო, მოგვწერე და 14 დღეში დაგიბრუნებთ თანხას იმავე ბარათზე. დაწყებული პერიოდის თანხა სხვა შემთხვევაში არ ბრუნდება, გარდა იმ შემთხვევისა, როცა სერვისი ჩვენი მიზეზით ვერ მიიღე ან ჩვენ დავარღვიეთ ეს წესები. წლიური გეგმის შეწყვეტის შემთხვევაში დაგვიკავშირდი და სამართლიან გამოსავალს ვიპოვით. პროფილის მოხსნისას წესების დარღვევის გამო თანხა არ ბრუნდება.',
             'ფასები შეიძლება შეიცვალოს. ცვლილება არ ეხება უკვე გადახდილ პერიოდს და ძალაში შედის მხოლოდ მომდევნო გადახდიდან; წინასწარ შეგატყობინებთ ელფოსტით.',
@@ -113,7 +113,7 @@ export const LEGAL = {
             `${BRAND.en} is free for clients. Photographers have four plans: Free (50 photos, 2 packages, 2 albums), Pro (19 ₾ a month or 190 ₾ a year; 500 photos, 4 packages, 10 albums), Max (49 ₾ a month or 490 ₾ a year; 1,500 photos, unlimited albums, shown first in the list and the feed, a Max badge) and Studio (49 ₾ a month or 490 ₾ a year; up to 3 photographers, each with Pro limits). Prices are in Georgian lari. Current prices and features are always on the Pricing page.`,
             'Payment is made on the Bank of Georgia\'s secure page: by card, Apple Pay, Google Pay or the Bank of Georgia app. We never see or store card details. The plan switches on as soon as the payment goes through, and your studio shows its last day; if the same plan is still running, the new period is added to its end. Plans do not renew automatically and no card is ever charged on its own. Your studio reminds you a week before the plan ends.',
             'After the last day the profile moves to Free. Nothing is deleted: the first 50 photos and 2 packages stay visible, and the rest are kept and shown again as soon as the plan is renewed.',
-            'The first 50 photographers can take their first month of Pro at half price, 9 ₾ — once, on the individual Pro plan only. From the next month the normal price applies, or the plan simply ends.',
+            'The first 50 photographers can take their first month of Pro at half price, 9 ₾, once, on the individual Pro plan only. From the next month the normal price applies, or the plan simply ends.',
             'Only Max changes where a photographer appears: Max photographers come first in the list and the works feed. Pro gives more room for work and extra tools, but does not change the order.',
             'If a payment went through twice by mistake, or you paid and the plan did not switch on, write to us and we will refund it to the same card within 14 days. Otherwise money for a period that has started is not refunded, unless you could not use the service because of us or we broke these terms. If you want to end a yearly plan early, write to us and we will find a fair solution. There is no refund when a profile is removed for breaking these terms.',
             'Prices may change. A change never affects a period already paid for and applies only from your next payment; we will tell you by email in advance.',
@@ -149,7 +149,7 @@ export const LEGAL = {
         p: {
           ka: [
             'საიტის დასათვალიერებლად ანგარიში არ გჭირდება. შენი რჩეული სია, ენა და თემა ინახება მხოლოდ შენს ბრაუზერში და ჩვენთან არ იგზავნება.',
-            'ვითვლით, რამდენჯერ ნახეს პროფილი და რამდენჯერ გახსნეს ტელეფონის ნომერი. ეს რიცხვები ანონიმურია — არ ვინახავთ, ვინ ნახა.',
+            'ვითვლით, რამდენჯერ ნახეს პროფილი და რამდენჯერ გახსნეს ტელეფონის ნომერი. ეს რიცხვები ანონიმურია: არ ვინახავთ, ვინ ნახა.',
             'საიტის საერთო სტატისტიკისთვის (რამდენი სტუმარი გვყავს, რომელი გვერდები ნახეს, რომელი ქვეყნიდან) ვიყენებთ Vercel Web Analytics-ს. ის ქუქი-ფაილებს არ იყენებს და სტუმრებს პირადად არ ცნობს.',
             'თუ ფოტოგრაფს მოთხოვნას ან შეფასებას უგზავნი, ვინახავთ შენს მიერ ჩაწერილ სახელს, კონტაქტს და ტექსტს. მოთხოვნას ხედავს მხოლოდ ის ფოტოგრაფი; შეფასება შემოწმების შემდეგ ჩანს პროფილზე, მხოლოდ სახელით.',
           ],
@@ -167,12 +167,12 @@ export const LEGAL = {
           ka: [
             'ვინახავთ ელფოსტას, სახელს, პროფილის ტექსტებს, საკონტაქტო მონაცემებს, ფასებს და ფოტოებს. ყველაფერი, რასაც პროფილზე წერ, გარდა ელფოსტისა და პაროლისა, საჯაროა მოდერაციის შემდეგ.',
             'თუ ფასიან გეგმას იძენ, ვინახავთ გეგმას, მის ბოლო დღეს და გადახდის ჩანაწერს (თანხა, თარიღი, გადამხდელის სახელი), რადგან ეს საბუღალტრო აღრიცხვისთვისაა საჭირო. ბარათის მონაცემებს არ ვინახავთ.',
-            'ფოტოები ატვირთვამდე, შენსავე ბრაუზერში მუშავდება: იცვლება ზომა და იშლება ყველა მეტამონაცემი, მათ შორის GPS-კოორდინატები. ვინახავთ მხოლოდ კამერის დეტალებს — მოდელს, ობიექტივს, დიაფრაგმას, ექსპოზიციას და ISO-ს — რომ კადრის ქვეშ გამოჩნდეს.',
+            'ფოტოები ატვირთვამდე, შენსავე ბრაუზერში მუშავდება: იცვლება ზომა და იშლება ყველა მეტამონაცემი, მათ შორის GPS-კოორდინატები. ვინახავთ მხოლოდ კამერის დეტალებს, მოდელს, ობიექტივს, დიაფრაგმას, ექსპოზიციას და ISO-ს, რომ კადრის ქვეშ გამოჩნდეს.',
           ],
           en: [
             'We store your email, name, profile texts, contact details, rates and photos. Everything you put on your profile, except your email and password, is public once approved.',
             'If you buy a paid plan, we keep the plan, its last day and the payment record (amount, date, payer\'s name), because accounting requires it. We never store card details.',
-            'Photos are processed in your own browser before upload: they are resized and all metadata is removed, including GPS location. We keep only the camera details — model, lens, aperture, shutter speed and ISO — so they can be shown under the photo.',
+            'Photos are processed in your own browser before upload: they are resized and all metadata is removed, including GPS location. We keep only the camera details: model, lens, aperture, shutter speed and ISO, so they can be shown under the photo.',
           ],
         },
       },
@@ -186,7 +186,7 @@ export const LEGAL = {
       {
         h: { ka: 'შენი უფლებები', en: 'Your rights' },
         p: {
-          ka: ['ნებისმიერ დროს შეგიძლია პროფილის რედაქტირება, ფოტოების წაშლა ან პროფილის დამალვა. ანგარიშის სრულად წასაშლელად მოგვწერე — 30 დღეში წავშლით ყველა მონაცემს და ფაილს.'],
+          ka: ['ნებისმიერ დროს შეგიძლია პროფილის რედაქტირება, ფოტოების წაშლა ან პროფილის დამალვა. ანგარიშის სრულად წასაშლელად მოგვწერე, 30 დღეში წავშლით ყველა მონაცემს და ფაილს.'],
           en: ['You can edit your profile, delete photos or hide your profile at any time. To delete your account completely, write to us and we will remove all your data and files within 30 days.'],
         },
       },

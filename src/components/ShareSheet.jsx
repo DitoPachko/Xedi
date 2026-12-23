@@ -152,7 +152,7 @@ export default function ShareSheet({ open, onClose, card }) {
                 </div>
                 <div className="grid gap-0.5 px-4 py-3">
                   <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted">{displayUrl(url).split('/')[0]}</span>
-                  <span className="truncate text-[14.5px] font-medium">{card.title} — {card.line}</span>
+                  <span className="truncate text-[14.5px] font-medium">{card.title} · {card.line}</span>
                   {card.description && <span className="line-clamp-2 text-[13px] text-muted">{card.description}</span>}
                 </div>
               </div>

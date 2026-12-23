@@ -42,7 +42,7 @@ export default function Calendar({ busy, onPick, months = 2, selected, labelFree
       <div className="mb-3 flex items-center justify-between">
         <Arrow dir={-1} disabled={offset === 0} onClick={() => go(-1)} label={lang === 'ka' ? 'წინა თვე' : 'Previous month'} />
         <p className="text-[14px] font-medium" aria-live="polite">
-          {shown.map(([y, m]) => `${names[m]} ${y}`).join(' — ')}
+          {shown.map(([y, m]) => `${names[m]} ${y}`).join(' · ')}
         </p>
         <Arrow dir={1} disabled={offset >= MAX_AHEAD - months} onClick={() => go(1)} label={lang === 'ka' ? 'შემდეგი თვე' : 'Next month'} />
       </div>
@@ -91,7 +91,7 @@ function Month({ y, m, lang, today, busy, selected, onPick, labelFree, labelBusy
               data-day={day}
               data-busy={isBusy || undefined}
               aria-pressed={onPick ? isBusy : undefined}
-              aria-label={`${d} ${(MONTHS[lang] ?? MONTHS.en)[m]} — ${isBusy ? labelBusy : labelFree}`}
+              aria-label={`${d} ${(MONTHS[lang] ?? MONTHS.en)[m]}, ${isBusy ? labelBusy : labelFree}`}
               onClick={() => onPick?.(day)}
               className={cn(
                 'relative mx-auto grid size-9 place-items-center rounded-full text-[13px] sm:size-10 tabular-nums transition-[background-color,color,transform] duration-200',

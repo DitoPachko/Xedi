@@ -187,7 +187,7 @@ function PeriodToggle({ period, setPeriod }) {
       ))}
     </div>
     {/* On phones the "2 months free" tag sits under the toggle instead of inside it. */}
-    <p className="meta text-accent sm:hidden">{t('pricing.yearly')} — {t('pricing.save')}</p>
+    <p className="meta text-accent sm:hidden">{t('pricing.yearly')} · {t('pricing.save')}</p>
     </div>
   );
 }

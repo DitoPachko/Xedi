@@ -30,24 +30,24 @@ export function compose(b) {
     case 'request': {
       const email = /@/.test(b.contact || '') ? b.contact.trim() : undefined;
       return {
-        subject: `ახალი მოთხოვნა — ${b.client}`,
+        subject: `ახალი მოთხოვნა: ${b.client}`,
         title: `${who ? `${who}, ` : ''}ახალი მოთხოვნა გაქვს`,
         rows: [['სახელი', b.client], ['კონტაქტი', b.contact], ['თარიღი', day(b.date)], ['პაკეტი', b.package], ['შეტყობინება', b.message]],
         button: ['მოთხოვნების ნახვა', `${SITE}/#studio`],
-        foot: 'უპასუხე რაც შეიძლება მალე — კლიენტები, როგორც წესი, რამდენიმე ფოტოგრაფს წერენ ერთდროულად.',
+        foot: 'უპასუხე რაც შეიძლება მალე: კლიენტები, როგორც წესი, რამდენიმე ფოტოგრაფს წერენ ერთდროულად.',
         replyTo: email,
       };
     }
     case 'review':
       return {
-        subject: `ახალი შეფასება — ${who}`,
+        subject: `ახალი შეფასება: ${who}`,
         title: 'ახალი შეფასება ელოდება შემოწმებას',
         rows: [['ფოტოგრაფი', who], ['ვინ', b.client], ['შეფასება', '★'.repeat(Number(b.rating) || 0)], ['ტექსტი', b.message]],
         button: ['ადმინში გახსნა', `${SITE}/#admin`],
       };
     case 'profile':
       return {
-        subject: `ახალი პროფილი — ${who}`,
+        subject: `ახალი პროფილი: ${who}`,
         title: 'ახალი პროფილი ელოდება შემოწმებას',
         rows: [['ფოტოგრაფი', who], ['მისამართი', b.slug ? `photohub.ge/${b.slug}` : '']],
         button: ['ადმინში გახსნა', `${SITE}/#admin`],
@@ -58,7 +58,7 @@ export function compose(b) {
         title: `${who ? `${who}, ` : ''}შენი პროფილი უკვე ჩანს საიტზე`,
         rows: [['მისამართი', b.slug ? `photohub.ge/${b.slug}` : '']],
         button: ['პროფილის ნახვა', b.slug ? `${SITE}/${b.slug}` : SITE],
-        foot: 'გაუზიარე ბმული Instagram-ზე — ასე ყველაზე სწრაფად გიპოვიან კლიენტები.',
+        foot: 'გაუზიარე ბმული Instagram-ზე, ასე ყველაზე სწრაფად გიპოვიან კლიენტები.',
       };
     case 'rejected':
       return {
@@ -69,16 +69,16 @@ export function compose(b) {
       };
     case 'paid':
       return {
-        subject: `გადახდა მიღებულია — ${PLAN[b.plan] ?? b.plan}`,
+        subject: `გადახდა მიღებულია: ${PLAN[b.plan] ?? b.plan}`,
         title: `${who ? `${who}, ` : ''}მადლობა! ${PLAN[b.plan] ?? b.plan} ჩართულია`,
         rows: [['გეგმა', `${PLAN[b.plan] ?? b.plan} · ${PERIOD[b.period] ?? ''}`], ['თანხა', b.amount ? `${Number(b.amount)} ₾` : ''], ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : '']],
         button: ['სტუდიაში გადასვლა', `${SITE}/#studio`],
-        foot: 'გეგმა თავისით არ განახლდება — ბოლო თარიღამდე სტუდიაში შეგახსენებთ.',
+        foot: 'გეგმა თავისით არ განახლდება, ბოლო თარიღამდე სტუდიაში შეგახსენებთ.',
       };
     case 'sale':
       return {
-        subject: `ახალი გადახდა — ${Number(b.amount)} ₾`,
-        title: `${who} — ${PLAN[b.plan] ?? b.plan} (${PERIOD[b.period] ?? ''})`,
+        subject: `ახალი გადახდა: ${Number(b.amount)} ₾`,
+        title: `${who} · ${PLAN[b.plan] ?? b.plan} (${PERIOD[b.period] ?? ''})`,
         rows: [['თანხა', `${Number(b.amount)} ₾`], ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : ''], ['პროფილი', b.slug ? `photohub.ge/${b.slug}` : '']],
         button: ['ადმინში გახსნა', `${SITE}/#admin`],
       };

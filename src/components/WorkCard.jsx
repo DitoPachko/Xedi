@@ -10,7 +10,7 @@ const spring = { type: 'spring', stiffness: 260, damping: 32, mass: 0.8 };
  * One work in a masonry column. `layout` + AnimatePresence give the filter
  * re-flow; the media's layoutId lets the lightbox grow out of it.
  */
-const WorkCard = forwardRef(function WorkCard({ work: w, onOpen, showCreator = true }, ref) {
+const WorkCard = forwardRef(function WorkCard({ work: w, onOpen, showCreator = true, grid = false, more = 0, onMore }, ref) {
   const { t, L } = useI18n();
   return (
     <motion.article
@@ -20,18 +20,24 @@ const WorkCard = forwardRef(function WorkCard({ work: w, onOpen, showCreator = t
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.94 }}
       transition={{ ...spring, opacity: { duration: 0.25 } }}
-      className="mb-6 break-inside-avoid sm:mb-8"
+      className={grid ? 'min-w-0' : 'mb-6 break-inside-avoid sm:mb-8'}
     >
       <motion.button
         type="button"
-        layoutId={`media-${w.id}`}
-        onClick={onOpen}
+        layoutId={more ? undefined : `media-${w.id}`}
+        onClick={more ? onMore : onOpen}
         whileTap={{ scale: 0.975 }}
-        aria-label={L(w.title)}
-        style={{ aspectRatio: `${w.w} / ${w.h}`, borderRadius: 8 }}
-        className="group relative block w-full cursor-zoom-in overflow-hidden bg-surface-2 shadow-card"
+        aria-label={more ? t('feed.moreAria', { n: more }) : L(w.title)}
+        style={{ aspectRatio: grid ? '4 / 3' : `${w.w} / ${w.h}`, borderRadius: 8, backgroundColor: w.tone }}
+        className={cn('group relative block w-full overflow-hidden bg-surface-2 shadow-card', more ? 'cursor-pointer' : 'cursor-zoom-in')}
       >
-        <FadeImage src={w.thumb} className="transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.045]" />
+        <FadeImage src={w.thumb} className={cn('transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.045]', more && 'scale-[1.06] blur-[3px]')} />
+        {more > 0 && (
+          <span className="absolute inset-0 grid place-content-center justify-items-center gap-1.5 bg-black/55 text-white transition-colors duration-300 group-hover:bg-black/65">
+            <span className="font-display text-[clamp(1.1rem,0.9rem+0.8vw,1.6rem)] font-medium tracking-[-0.02em]">{t('feed.seeMore')}</span>
+            <span className="font-mono text-[12px] text-white/75">+{more}</span>
+          </span>
+        )}
       </motion.button>
       <div className="mt-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -42,7 +48,7 @@ const WorkCard = forwardRef(function WorkCard({ work: w, onOpen, showCreator = t
             ) : (
               w.categories.map(c => t(`cat.${c}`)).join(', ')
             )}
-            {' — '}
+            {' · '}
             {t(`city.${w.city}`)}
           </p>
         </div>

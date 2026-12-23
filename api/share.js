@@ -44,7 +44,7 @@ async function profileMeta(slug, origin) {
     const w = row.works?.find(x => x.id === row.cover_work_id && !x.hidden) ?? firstWork(row.works);
     const name = pick(row.name_ka, row.name_en);
     return {
-      title: `${name} — ${roleOf(row)}${CITY[row.city] ? `, ${CITY[row.city]}` : ''}`,
+      title: `${name} · ${roleOf(row)}${CITY[row.city] ? `, ${CITY[row.city]}` : ''}`,
       description: clip(pick(row.bio_ka, row.bio_en) || `${roleOf(row)} · ${CITY[row.city] ?? ''}`, 200),
       image: fileUrl(w?.full_path),
       to: `/${row.slug}`,
@@ -106,7 +106,7 @@ export default async function handler(req, res) {
 
   const found = slug ? await profileMeta(slug, origin) : null;
   const meta = found || {
-    title: `${BRAND.ka} — ფოტოგრაფები საქართველოში`,
+    title: `${BRAND.ka} · ფოტოგრაფები საქართველოში`,
     description: 'შერჩეული ფოტოგრაფები საქართველოში: ნამუშევრები, ფასები და პირდაპირი კონტაქტი.',
     image: `${origin}/og.jpg`,
     to: '/',

@@ -41,7 +41,7 @@ export default function CreatorProfile({ slug, onHome }) {
 
   useEffect(() => {
     if (!creator) return;
-    document.title = `${L(creator.name)} — ${roleLabel(t, creator)} · ${t('meta.title').split(' — ')[0]}`;
+    document.title = `${L(creator.name)} · ${roleLabel(t, creator)} | ${t('meta.title').split(' · ')[0]}`;
   }, [creator, L, t]);
 
   const similar = useMemo(() => {
