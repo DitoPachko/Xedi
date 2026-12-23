@@ -20,7 +20,6 @@ export default function ProfileHero({ creator: c, onBack }) {
   const { t, L, lang } = useI18n();
   const { scrollY } = useScroll();
   const coverY = useTransform(scrollY, [0, 700], [0, 160]);
-  const coverScale = useTransform(scrollY, [0, 700], [1.06, 1.16]);
 
   const facts = [
     [t('profile.works'), c.works.length],
@@ -32,16 +31,18 @@ export default function ProfileHero({ creator: c, onBack }) {
 
   return (
     <header className="relative isolate">
-      {/* cover */}
-      <div className="relative h-[52svh] min-h-[340px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_45%,transparent_98%)] md:h-[64svh]">
+      {/* cover: only the colours of the cover photo, deeply blurred (the photos themselves live in the portfolio).
+          A small copy is enough for a blur; it moves with scroll but never rescales, so it stays cheap. */}
+      <div className="relative h-[30svh] min-h-[220px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent_98%)] md:h-[56svh]">
         {c.cover ? <motion.img
-          src={c.cover.src}
-          alt={L(c.cover.title)}
-          style={{ y: coverY, scale: coverScale }}
+          src={c.cover.thumb ?? c.cover.src}
+          alt=""
+          aria-hidden
+          style={{ y: coverY }}
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          animate={{ opacity: 0.9 }}
           transition={{ duration: 1.2, ease }}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full scale-[1.35] object-cover blur-[42px] saturate-[1.2]"
         /> : <div className="absolute inset-0 bg-surface-2" />}
         <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-canvas/70 to-transparent" />
       </div>
@@ -53,14 +54,14 @@ export default function ProfileHero({ creator: c, onBack }) {
         style={{ background: `radial-gradient(50% 40% at 30% 55%, ${glow(c.cover?.tone ?? '#8a7f74', 0.35)}, transparent 70%)` }}
       />
 
-      <div className="container-x relative -mt-40 md:-mt-52">
+      <div className="container-x relative -mt-28 md:-mt-52">
         <motion.button
           type="button"
           onClick={onBack}
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.2, ease }}
-          className="mb-8 inline-flex items-center gap-2 rounded-full border border-line bg-surface/90 px-4 py-2 text-[13px] text-ink shadow-card backdrop-blur transition-colors hover:border-accent"
+          className="mb-6 inline-flex items-center gap-2 rounded-full md:mb-8 border border-line bg-surface/90 px-4 py-2 text-[13px] text-ink shadow-card backdrop-blur transition-colors hover:border-accent"
         >
           <ArrowLeftIcon className="size-3.5" />
           {t('profile.back')}
