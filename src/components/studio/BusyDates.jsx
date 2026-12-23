@@ -1,4 +1,5 @@
 import { useI18n } from '../../lib/i18n';
+import { PLANS, planOf } from '../../lib/plans';
 import { futureDates } from '../../lib/backend/shape';
 import Calendar, { CalendarLegend } from '../Calendar';
 import { Card, CardTitle, SaveBar, Toggle, useDraft, useErrorText } from './ui';
@@ -15,8 +16,15 @@ export default function BusyDates({ backend, profile, onSaved }) {
     busy_dates: busy.has(day) ? d.busy_dates.filter(x => x !== day) : [...d.busy_dates, day].sort(),
   }));
 
+  const open = !!PLANS[planOf(profile).id]?.calendar;
   return (
     <div className="grid gap-5 pb-24 lg:grid-cols-[minmax(0,1fr)_320px]">
+      {!open && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2/50 px-5 py-4 text-[14px] lg:col-span-2">
+          <span className="text-muted">{t('cal.locked')}</span>
+          <a href="/pricing" className="inline-flex h-9 items-center gap-2 rounded-full bg-ink px-4 text-[13px] text-canvas">{t('studio.plan.see')} <span aria-hidden>→</span></a>
+        </div>
+      )}
       <Card>
         <CardTitle sub={t('cal.studioSub')}>{t('cal.title')}</CardTitle>
         <Calendar busy={busy} onPick={toggle} labelFree={t('cal.free')} labelBusy={t('cal.busy')} className="mt-6" />

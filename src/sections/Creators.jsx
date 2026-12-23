@@ -1,3 +1,4 @@
+import { hasCalendar, rankOf } from '../lib/plans';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
@@ -13,10 +14,11 @@ export default function Creators() {
   const { t, L, lang } = useI18n();
   const { creators: CREATORS } = useCatalog();
   const [date, setDate] = useState('');
-  // Max photographers first, then verified, then by name.
+  // Higher plans first (Max, Pro, Standard, Free), then verified, then by name.
   const sorted = [...CREATORS].sort((a, b) =>
-    (a.plan === 'max' ? 0 : 1) - (b.plan === 'max' ? 0 : 1) || (b.verified ? 1 : 0) - (a.verified ? 1 : 0) || L(a.name).localeCompare(L(b.name), lang));
-  const shown = date ? sorted.filter(c => c.available !== false && !(c.busy ?? []).includes(date)) : sorted;
+    rankOf(b.plan) - rankOf(a.plan) || (b.verified ? 1 : 0) - (a.verified ? 1 : 0) || L(a.name).localeCompare(L(b.name), lang));
+  // A date only finds photographers who keep a calendar (Standard and up).
+  const shown = date ? sorted.filter(c => c.available !== false && hasCalendar(c) && !(c.busy ?? []).includes(date)) : sorted;
 
   return (
     <section id="creators" className="relative py-20 md:py-16">

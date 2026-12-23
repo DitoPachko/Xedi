@@ -11,18 +11,30 @@
  * photographer can't upload past them or change their own plan.
  */
 
-// albums: how many albums a photographer can make. Max has no practical limit
-// (the database caps it at 100). first: shown first in the feed and the list.
-// stats: the daily statistics in Studio. requests: clients can send a request from the profile.
+// works / packages / albums: the limits (the database caps "unlimited" albums and
+// packages at 100 and 20). rank: order in the list and the feed (higher first).
+// calendar: free-days calendar on the profile. stats: 'basic' (30-day totals) or
+// 'full' (plus daily chart). requests: clients can send a request from the profile.
+// badge: a mark next to the name. spotlight: in the home page's "In focus" rotation.
+// Free is never sold: it is what a photographer has before paying, shown in Studio only.
 export const PLANS = {
-  free: { id: 'free', works: 50, packages: 2, albums: 2, seats: 1, price: { month: 0, year: 0 } },
-  pro: { id: 'pro', works: 500, packages: 4, albums: 10, seats: 1, stats: true, requests: true, price: { month: 19, year: 190 } },
-  max: { id: 'max', works: 1500, packages: 4, albums: 100, seats: 1, stats: true, requests: true, first: true, badge: true, price: { month: 49, year: 490 } },
-  studio: { id: 'studio', works: 500, packages: 4, albums: 10, seats: 3, stats: true, requests: true, price: { month: 49, year: 490 } },
+  free: { id: 'free', rank: 0, works: 15, packages: 1, albums: 1, seats: 1, price: { month: 0, year: 0 } },
+  standard: { id: 'standard', rank: 1, works: 50, packages: 3, albums: 5, seats: 1, calendar: true, stats: 'basic', price: { month: 9, year: 90 } },
+  pro: { id: 'pro', rank: 2, works: 1000, packages: 6, albums: 30, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, price: { month: 39, year: 390 } },
+  max: { id: 'max', rank: 3, works: 10000, packages: 20, albums: 100, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, first: true, spotlight: true, price: { month: 149, year: 1490 } },
+  studio: { id: 'studio', rank: 2, works: 1000, packages: 6, albums: 30, seats: 3, calendar: true, stats: 'full', requests: true, badge: true, price: { month: 99, year: 990 } },
 };
 export const PLAN_IDS = Object.keys(PLANS);
+/** The plans on the Pricing page, cheapest first. */
+export const SOLD = ['standard', 'pro', 'max'];
+/** Max places per genre: "first place" only means something when few have it. */
+export const MAX_SEATS = 3;
+/** Higher plans first: for sorting photographers. */
+export const rankOf = plan => PLANS[plan]?.rank ?? 0;
+/** The free-days calendar shows on a page from Standard up (sample pages always). */
+export const hasCalendar = c => !c.fromDb || !!PLANS[c.plan]?.calendar;
 
-/** The first 50 individual photographers can take their first month of Pro at half price (9 ₾). */
+/** The first 50 individual photographers can take their first month of Pro for the price of Standard (9 ₾). */
 export const INTRO = { plan: 'pro', price: 9, slots: 50 };
 
 /** Days before the end date when Studio starts reminding. */

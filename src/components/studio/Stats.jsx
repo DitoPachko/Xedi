@@ -67,7 +67,9 @@ export default function Stats({ backend, profile }) {
         })}
       </div>
 
-      {rows ? <Bars days={days} values={days.map(d => byKind[kind][d])} label={t(`stats.k.${kind}`)} key={kind} /> : (
+      {PLANS[plan.id].stats !== 'full' ? (
+        <a href="/pricing" className="mt-5 inline-flex text-[13px] text-muted underline decoration-line underline-offset-4 hover:text-ink">{t('stats.basicMore')} →</a>
+      ) : rows ? <Bars days={days} values={days.map(d => byKind[kind][d])} label={t(`stats.k.${kind}`)} key={kind} /> : (
         <div className="grid h-[180px] place-items-center text-muted"><Spinner className="size-5" /></div>
       )}
     </Card>

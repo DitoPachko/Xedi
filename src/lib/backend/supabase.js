@@ -40,6 +40,7 @@ const dbCode = error => {
   if (/intro_full/.test(m)) return 'introFull';
   if (/intro_plan/.test(m)) return 'introPlan';
   if (/downgrade/.test(m)) return 'downgrade';
+  if (/max_full/.test(m)) return 'maxFull';
   if (/request_closed/.test(m)) return 'requestClosed';
   if (/review_closed/.test(m)) return 'reviewClosed';
   if (/payments_off|bank|pay_state/.test(m)) return 'payment';
@@ -468,6 +469,11 @@ export function createSupabaseBackend(url, key) {
       const { error } = await sb.from('profiles').update(clean).eq('id', profileId);
       if (error) fail(error);
       emit();
+    },
+
+    async maxSeatsLeft(role) {
+      const { data, error } = await sb.rpc('max_seats_left', { p_role: role });
+      return error ? null : data;
     },
 
     async introLeft() {

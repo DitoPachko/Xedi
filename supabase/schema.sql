@@ -102,7 +102,7 @@ alter table public.profiles add column if not exists plan_reminded_for date;
 alter table public.profiles add column if not exists intro_offer boolean not null default false;
 alter table public.profiles add column if not exists studio_lead uuid references public.profiles (id) on delete set null;
 alter table public.profiles drop constraint if exists profiles_plan_check;
-alter table public.profiles add constraint profiles_plan_check check (plan in ('free', 'pro', 'max', 'studio'));
+alter table public.profiles add constraint profiles_plan_check check (plan in ('free', 'standard', 'pro', 'max', 'studio'));
 
 -- ───────────────────────────────────────────────────────────── helpers
 
@@ -113,24 +113,41 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select is_admin from profiles where id = auth.uid()), false);
 $$;
 
--- What a plan allows today. Free: 50 photos, 2 packages, 2 albums.
--- Pro and Studio: 500, 4, 10. Max: 1500, 4, 100. Same as src/lib/plans.js.
+-- What a plan allows today (same as src/lib/plans.js). Photos / packages / albums:
+-- Free 15 / 1 / 1. Standard 50 / 3 / 5. Pro and Studio 1000 / 6 / 30. Max 10000 / 20 / 100.
+-- An ended plan counts as Free.
 create or replace function public.plan_works_limit(p_plan text, p_until date) returns integer
 language sql stable as $$
   select case when p_until >= current_date then
-    case p_plan when 'max' then 1500 when 'pro' then 500 when 'studio' then 500 else 50 end
-  else 50 end;
+    case p_plan when 'max' then 10000 when 'pro' then 1000 when 'studio' then 1000 when 'standard' then 50 else 15 end
+  else 15 end;
 $$;
 create or replace function public.plan_packages_limit(p_plan text, p_until date) returns integer
 language sql stable as $$
-  select case when p_plan in ('pro', 'max', 'studio') and p_until >= current_date then 4 else 2 end;
+  select case when p_until >= current_date then
+    case p_plan when 'max' then 20 when 'pro' then 6 when 'studio' then 6 when 'standard' then 3 else 1 end
+  else 1 end;
 $$;
 create or replace function public.plan_albums_limit(p_plan text, p_until date) returns integer
 language sql stable as $$
   select case when p_until >= current_date then
-    case p_plan when 'max' then 100 when 'pro' then 10 when 'studio' then 10 else 2 end
-  else 2 end;
+    case p_plan when 'max' then 100 when 'pro' then 30 when 'studio' then 30 when 'standard' then 5 else 1 end
+  else 1 end;
 $$;
+-- Higher plans first (list order, and no stepping down while a bigger plan runs).
+create or replace function public.plan_rank(p_plan text) returns integer
+language sql immutable as $$
+  select case p_plan when 'max' then 3 when 'pro' then 2 when 'studio' then 2 when 'standard' then 1 else 0 end;
+$$;
+
+-- Max places per genre: "first place" only means something when few have it (3, as MAX_SEATS).
+create or replace function public.max_seats_left(p_role text) returns integer
+language sql stable security definer set search_path = public as $$
+  select greatest(0, 3 - (select count(*)::int from profiles
+    where plan = 'max' and plan_until >= current_date and role = p_role and id is distinct from auth.uid()));
+$$;
+revoke all on function public.max_seats_left(text) from public;
+grant execute on function public.max_seats_left(text) to anon, authenticated;
 
 -- Public: how many of the 50 first-month-for-5-₾ offers are left (for the pricing page).
 create or replace function public.intro_offers_left() returns integer
@@ -644,7 +661,7 @@ create trigger notify_profile_status after update of status on public.profiles f
 create table if not exists public.payments (
   id           uuid primary key default gen_random_uuid(),
   profile_id   uuid references public.profiles (id) on delete set null,
-  plan         text not null check (plan in ('pro', 'max')),
+  plan         text not null check (plan in ('standard', 'pro', 'max')),
   period       text not null check (period in ('month', 'year')),
   amount       numeric(10, 2) not null check (amount > 0),
   intro        boolean not null default false,
@@ -654,6 +671,9 @@ create table if not exists public.payments (
   created_at   timestamptz not null default now(),
   paid_at      timestamptz
 );
+-- The table may predate Standard: widen its plan check.
+alter table public.payments drop constraint if exists payments_plan_check;
+alter table public.payments add constraint payments_plan_check check (plan in ('standard', 'pro', 'max'));
 create index if not exists payments_profile_idx on public.payments (profile_id, created_at desc);
 alter table public.payments enable row level security;
 drop policy if exists "payments: owner reads" on public.payments;
@@ -665,8 +685,9 @@ grant select on public.payments to authenticated;
 create or replace function public.plan_price(p_plan text, p_period text) returns numeric
 language sql immutable as $$
   select case p_plan || '/' || p_period
-    when 'pro/month' then 19 when 'pro/year' then 190
-    when 'max/month' then 49 when 'max/year' then 490 end::numeric;
+    when 'standard/month' then 9 when 'standard/year' then 90
+    when 'pro/month' then 39 when 'pro/year' then 390
+    when 'max/month' then 149 when 'max/year' then 1490 end::numeric;
 $$;
 
 create or replace function private.server_ok(p_secret text) returns boolean
@@ -684,11 +705,15 @@ begin
   v_amount := public.plan_price(p_plan, p_period);
   if v_amount is null then raise exception 'bad_plan' using errcode = 'P0001'; end if;
   -- No stepping down while a bigger plan is running (it would cut it short).
-  if p.plan = 'max' and p_plan = 'pro' and p.plan_until >= current_date then raise exception 'downgrade' using errcode = 'P0001'; end if;
+  if p.plan_until >= current_date and public.plan_rank(p_plan) < public.plan_rank(p.plan) then raise exception 'downgrade' using errcode = 'P0001'; end if;
+  -- Max: a few places per genre. Renewing your own Max is always allowed.
+  if p_plan = 'max' and not (p.plan = 'max' and p.plan_until >= current_date) and public.max_seats_left(p.role) <= 0 then
+    raise exception 'max_full' using errcode = 'P0001';
+  end if;
   if (select count(*) from payments where profile_id = p.id and created_at > now() - interval '1 hour') >= 10 then
     raise exception 'rate' using errcode = 'P0001';
   end if;
-  -- The 9 ₾ first month (half price) of Pro: once per photographer, for the first 50.
+  -- The 9 ₾ first month of Pro (the price of Standard): once per photographer, for the first 50.
   if p_plan = 'pro' and p_period = 'month' and not p.intro_offer and public.intro_offers_left() > 0
      and not exists (select 1 from payments where profile_id = p.id and status = 'completed') then
     v_amount := 9; v_intro := true;
@@ -739,7 +764,7 @@ begin
     -- (e.g. 10 days of Pro at 19 ₾ become 3 days of Max at 49 ₾).
     v_from := case
       when p.plan = r.plan and p.plan_until >= current_date then p.plan_until
-      when p.plan in ('pro', 'max') and p.plan_until > current_date and public.plan_price(r.plan, 'month') > 0 then
+      when p.plan in ('standard', 'pro', 'max') and p.plan_until > current_date and public.plan_price(r.plan, 'month') > 0 then
         current_date + floor((p.plan_until - current_date) * public.plan_price(p.plan, 'month') / public.plan_price(r.plan, 'month'))::int
       else current_date end;
     v_until := (v_from + case r.period when 'year' then interval '1 year' else interval '1 month' end)::date;
@@ -784,7 +809,7 @@ begin
   for r in
     select p.id, p.slug, p.plan, p.plan_until, coalesce(nullif(p.name_ka, ''), p.name_en) as who, u.email
     from profiles p join auth.users u on u.id = p.id
-    where p.plan in ('pro', 'max', 'studio') and p.studio_lead is null
+    where p.plan in ('standard', 'pro', 'max', 'studio') and p.studio_lead is null
       and p.plan_until between current_date and current_date + 3
       and p.plan_reminded_for is distinct from p.plan_until
       and u.email is not null

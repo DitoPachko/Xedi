@@ -1,6 +1,6 @@
 import { newProfile, missing, ratingSummary } from './shape';
 import { cleanUsername, usernameProblem } from '../username';
-import { INTRO, PLANS, limitsOf, today } from '../plans';
+import { INTRO, MAX_SEATS, PLANS, limitsOf, rankOf, today } from '../plans';
 import { processAvatar, processFile } from './media';
 
 /**
@@ -137,6 +137,9 @@ function requireUser() {
   return u;
 }
 const isAdmin = id => !!db.profiles[id]?.is_admin;
+/** Max places left in a genre (MAX_SEATS each), not counting the asker. */
+const seatsLeft = (role, me) => Math.max(0, MAX_SEATS - Object.values(db.profiles)
+  .filter(p => p.id !== me && p.plan === 'max' && p.plan_until >= today() && p.role === role).length);
 const setSession = id => {
   id ? store.set(SESSION_KEY, id) : store.del(SESSION_KEY);
   const user = currentUser();
@@ -422,12 +425,13 @@ export const local = {
     const u = requireUser();
     await wait();
     const p = db.profiles[u.id];
-    const price = { 'pro/month': 19, 'pro/year': 190, 'max/month': 49, 'max/year': 490 }[`${plan}/${period}`];
+    const price = ['standard', 'pro', 'max'].includes(plan) ? PLANS[plan].price[period] : null;
     if (!price) throw new AuthError('payment');
     const intro = plan === 'pro' && period === 'month' && !p.intro_offer && !db.payments.some(x => x.profile_id === u.id && x.status === 'completed');
     const day = new Date().toISOString().slice(0, 10);
-    if (p.plan === 'max' && plan === 'pro' && p.plan_until >= day) throw new AuthError('downgrade');
-    const MONTH = { pro: 19, max: 49 };
+    if (p.plan_until >= day && rankOf(plan) < rankOf(p.plan)) throw new AuthError('downgrade');
+    if (plan === 'max' && !(p.plan === 'max' && p.plan_until >= day) && seatsLeft(p.role, u.id) <= 0) throw new AuthError('maxFull');
+    const MONTH = { standard: PLANS.standard.price.month, pro: PLANS.pro.price.month, max: PLANS.max.price.month };
     const left = p.plan_until > day && MONTH[p.plan] ? Math.round((new Date(p.plan_until) - new Date(day)) / 864e5) : 0;
     // Same plan: add to its end. Moving up: the unused days carry over at their value.
     const from = p.plan === plan && p.plan_until >= day ? p.plan_until
@@ -548,6 +552,10 @@ export const local = {
   },
 
   /** Public: how many 9 ₾ intro months are still available. */
+  async maxSeatsLeft(role) {
+    return seatsLeft(role, currentUser()?.id);
+  },
+
   async introLeft() {
     await ready;
     return Math.max(0, INTRO.slots - introUsed());

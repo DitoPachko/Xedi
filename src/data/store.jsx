@@ -1,3 +1,4 @@
+import { PLANS, rankOf } from '../lib/plans';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { toCreator } from '../lib/backend/shape';
 import { useAuth } from '../lib/auth';
@@ -35,9 +36,8 @@ export function CatalogProvider({ children }) {
 
   const value = useMemo(() => {
     const listed = live.filter(c => c.cover);           // a creator needs at least one visible work
-    // Max photographers come first in the list, and a few of their photos lead the feed.
-    const first = c => (c.plan === 'max' ? 0 : 1);
-    const creators = listed.map((c, i) => [c, i]).sort((a, b) => first(a[0]) - first(b[0]) || a[1] - b[1]).map(([c]) => c);
+    // Higher plans come first in the list (Max, Pro, Standard, Free); a few Max photos lead the feed.
+    const creators = listed.map((c, i) => [c, i]).sort((a, b) => rankOf(b[0].plan) - rankOf(a[0].plan) || a[1] - b[1]).map(([c]) => c);
     // The feed shows a handful of each photographer's photos (their whole work is on their
     // page), picked across their albums, and photographers take turns - so one big upload
     // never fills the feed. The order is random per visit and stays put while browsing.
@@ -50,7 +50,7 @@ export function CatalogProvider({ children }) {
     const bySlug = new Map(creators.map(c => [c.slug, c]));
     if (own && !bySlug.has(own.slug)) { own.preview = true; bySlug.set(own.slug, own); }
     // Front page: the admin's picks and Max photographers lead; other photographers fill in.
-    const picked = [...creators.filter(c => c.featured), ...creators.filter(c => c.plan === 'max' && !c.featured)];
+    const picked = [...creators.filter(c => c.featured), ...shuffled(creators.filter(c => PLANS[c.plan]?.spotlight && !c.featured), c => c.slug)];
     const spotlight = [...picked, ...creators.filter(c => !picked.includes(c))].slice(0, Math.max(SPOT_MIN, Math.min(picked.length, SPOT_MAX)));
     return {
       creators,

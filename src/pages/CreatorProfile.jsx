@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
+import { hasCalendar } from '../lib/plans';
 import { useRouter } from '../lib/router';
 import { useScrollTo } from '../lib/smooth';
 import { useCatalog } from '../data/store';
@@ -115,7 +116,7 @@ export default function CreatorProfile({ slug, onHome }) {
             {tab === 'photos' && <TabPanel id="photos"><PhotosPanel creator={creator} /></TabPanel>}
             {tab === 'packages' && <TabPanel id="packages"><PackagesPanel creator={creator} onBook={book} /></TabPanel>}
           </AnimatePresence>
-          {!creator.preview && <BusyCalendar creator={creator} onPick={canRequest ? day => openRequest(null, day) : null} />}
+          {!creator.preview && hasCalendar(creator) && <BusyCalendar creator={creator} onPick={canRequest ? day => openRequest(null, day) : null} />}
           {creator.fromDb && !creator.preview && <Reviews creator={creator} />}
         </div>
       </div>

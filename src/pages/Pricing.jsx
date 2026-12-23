@@ -4,7 +4,7 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { BRAND } from '../lib/brand';
-import { INTRO, PLANS, planOf } from '../lib/plans';
+import { INTRO, MAX_SEATS, PLANS, SOLD, planOf, rankOf } from '../lib/plans';
 import { cn, fmtDay, money } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
@@ -14,9 +14,10 @@ const ease = [0.16, 1, 0.3, 1];
 const spring = { type: 'spring', stiffness: 420, damping: 36 };
 
 /**
- * #pricing — Free, Pro and Max, plus Studio for teams. Pro and Max are paid on
- * the Bank of Georgia's page (card, Apple Pay, Google Pay, BOG app) and switch
- * on by themselves; Studio is still arranged by email.
+ * /pricing: Standard, Pro and Max, plus Studio for teams. Free is not sold here:
+ * it is what a photographer has before paying, and Studio shows its limits.
+ * Paid on the Bank of Georgia's page (card, Apple Pay, Google Pay, BOG app);
+ * the plan switches on by itself. Studio is arranged by email.
  */
 export default function Pricing() {
   const { t, lang } = useI18n();
@@ -25,6 +26,7 @@ export default function Pricing() {
   const [left, setLeft] = useState(null);
   const [paying, setPaying] = useState(null);
   const [payError, setPayError] = useState(null);
+  const [seats, setSeats] = useState(null);
   const errorText = useErrorText();
 
   useEffect(() => {
@@ -32,6 +34,13 @@ export default function Pricing() {
     backend?.introLeft?.().then(n => live && setLeft(n)).catch(() => {});
     return () => { live = false; };
   }, [backend]);
+  // Max places left in this photographer's genre.
+  const role = profile?.role;
+  useEffect(() => {
+    let live = true;
+    if (role) backend?.maxSeatsLeft?.(role).then(n => live && setSeats(n ?? null)).catch(() => {});
+    return () => { live = false; };
+  }, [backend, role]);
 
   const mine = profile && !profile.is_admin ? planOf(profile) : null;
   const who = profile?.slug ? shareUrl({ slug: profile.slug }) : user?.email ?? '';
@@ -56,50 +65,57 @@ export default function Pricing() {
   const introOpen = left > 0 && period === 'month' && !profile?.intro_offer && !(mine?.paid);
   const introNote = introOpen ? t('pricing.introNote', { n: INTRO.price }) : null;
   const renew = plan => mine?.paid === plan && mine.active;
-  const buyCta = plan => (!user
-    ? { href: '/signup', label: t(`pricing.cta.${plan}`) }
-    : {
+
+  // A running paid plan: say so on its card, mute what is already included, and point one step up.
+  const have = mine?.active && SOLD.includes(mine.id) ? mine.id : null;
+  const next = have ? SOLD[SOLD.indexOf(have) + 1] ?? null : null;
+  const maxFull = seats === 0 && have !== 'max';
+
+  const buyCta = plan => {
+    if (!user) return { href: '/signup', label: t(`pricing.cta.${plan}`) };
+    if (have && rankOf(plan) < rankOf(have)) return { onClick: () => {}, disabled: true, included: true, label: t('pricing.included') };
+    if (plan === 'max' && maxFull) return { onClick: () => {}, disabled: true, included: true, label: t('pricing.maxFull') };
+    return {
       onClick: () => buy(plan),
       busy: paying === plan,
       disabled: !!paying || !backend?.startPayment,
-      label: plan === 'pro' && introOpen ? t('pricing.cta.intro', { n: INTRO.price }) : t(renew(plan) ? 'pricing.cta.renew' : `pricing.cta.${plan}`),
-    });
+      label: plan === 'pro' && introOpen ? t('pricing.cta.intro', { n: INTRO.price })
+        : plan === next ? t('pricing.cta.moveUp', { plan: t(`plan.${plan}`) })
+        : t(renew(plan) ? 'pricing.cta.renew' : `pricing.cta.${plan}`),
+    };
+  };
 
   // One list of rows for all cards, so they line up and the difference reads at a glance.
-  // [free, pro, max] labels (null = not included), soon?
-  const n = (key, plan, field) => [key, { n: PLANS[plan][field] }];
+  // [standard, pro, max] labels; null = not included (shown with the next plan's wording and a cross).
+  const n = (key, plan, field) => [key, { n: money(PLANS[plan][field], lang) }];
   const rows = [
-    [n('pricing.f.works', 'free', 'works'), n('pricing.f.works', 'pro', 'works'), n('pricing.f.works', 'max', 'works')],
-    [n('pricing.f.packages', 'free', 'packages'), n('pricing.f.packages', 'pro', 'packages'), n('pricing.f.packages', 'max', 'packages')],
-    [n('pricing.f.albums', 'free', 'albums'), n('pricing.f.albums', 'pro', 'albums'), ['pricing.f.albumsAll']],
+    [n('pricing.f.works', 'standard', 'works'), n('pricing.f.works', 'pro', 'works'), n('pricing.f.works', 'max', 'works')],
+    [n('pricing.f.albums', 'standard', 'albums'), n('pricing.f.albums', 'pro', 'albums'), ['pricing.f.albumsAll']],
+    [n('pricing.f.packages', 'standard', 'packages'), n('pricing.f.packages', 'pro', 'packages'), ['pricing.f.packagesAll']],
     [['pricing.f.page'], ['pricing.f.page'], ['pricing.f.page']],
+    [['pricing.f.calendar'], ['pricing.f.calendar'], ['pricing.f.calendar']],
     [['pricing.f.counts'], ['pricing.f.counts'], ['pricing.f.counts']],
-    [null, ['pricing.f.stats'], ['pricing.f.stats']],
     [null, ['pricing.f.requests'], ['pricing.f.requests']],
-    [null, null, ['pricing.f.first']],
-    [null, null, ['pricing.f.badge']],
+    [null, ['pricing.f.stats'], ['pricing.f.stats']],
+    [['pricing.f.rank1'], ['pricing.f.rank2'], ['pricing.f.first']],
+    [null, ['pricing.f.badgePro'], ['pricing.f.badgeMax']],
+    [null, null, ['pricing.f.spotlight']],
   ];
-  // A missing row shows the next plan's wording with a red cross.
-  const col = i => rows.map(r => (r[i] ? { label: r[i], on: true, soon: i > 0 && r[3] } : { label: r.slice(i + 1, 3).find(Boolean), on: false }));
-  // A running paid plan: say so on its card, and point Pro owners up to Max.
-  const have = mine?.active && ['pro', 'max'].includes(mine.id) ? mine.id : null;
-  const upgrade = have === 'pro';
-  const cards = [
-    {
-      id: 'free',
-      rows: col(0),
-      muted: !!have,
-      cta: user ? { href: '/studio', label: t('pricing.cta.studio') } : { href: '/signup', label: t('pricing.cta.free') },
-    },
-    {
-      id: 'pro', featured: !upgrade, rows: col(1), note: introNote, muted: have === 'max',
-      cta: have === 'max' ? { onClick: () => {}, disabled: true, included: true, label: t('pricing.included') } : buyCta('pro'),
-    },
-    {
-      id: 'max', featured: upgrade, rows: col(2), badge: upgrade ? t('pricing.recommended') : null,
-      cta: upgrade ? { ...buyCta('max'), label: t('pricing.cta.upgrade') } : buyCta('max'),
-    },
-  ];
+  const col = i => rows.map(r => (r[i] ? { label: r[i], on: true } : { label: r.slice(i + 1, 3).find(Boolean), on: false }));
+  const maxNote = seats != null && have !== 'max'
+    ? (seats > 0 ? t('pricing.seatsLeft', { n: seats }) : t('pricing.maxFullNote'))
+    : t('pricing.seats', { n: MAX_SEATS });
+  const cards = SOLD.map((id, i) => ({
+    id,
+    rows: col(i),
+    cta: buyCta(id),
+    // Pro is the one most people take; once a plan is owned, the next one up is pointed at instead.
+    featured: next ? id === next : !have && id === 'pro',
+    popular: !have && id === 'pro',
+    badge: next === id ? t('pricing.recommended') : null,
+    muted: !!have && rankOf(id) < rankOf(have),
+    note: id === 'pro' ? introNote : id === 'max' ? maxNote : null,
+  }));
 
   return (
     <div className="container-x pb-28 pt-32 md:pt-40">
@@ -121,6 +137,13 @@ export default function Pricing() {
 
       {!have && <IntroBanner left={left} />}
 
+      {mine?.id === 'free' && (
+        <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-muted">
+          <span className="rounded-full border border-line px-2.5 py-0.5 text-[12px] text-ink">{t('plan.free')}</span>
+          {t('pricing.onFree', { works: PLANS.free.works, albums: PLANS.free.albums, packages: PLANS.free.packages })}
+        </p>
+      )}
+
       {have && (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
           className="mt-10 flex flex-wrap items-center justify-between gap-5 rounded-[22px] border border-line bg-surface p-5 shadow-card md:p-6">
@@ -129,10 +152,10 @@ export default function Pricing() {
               <span className="grid size-5 place-items-center rounded-full bg-ink text-canvas"><CheckIcon className="size-3" /></span>
               {t(have === 'max' ? 'pricing.haveMax' : 'pricing.have', { plan: t(`plan.${have}`), date: fmtDay(mine.until, lang) })}
             </p>
-            {upgrade && <p className="mt-2 text-[14px] leading-relaxed text-muted">{t('pricing.upsell')}</p>}
+            {next && <p className="mt-2 text-[14px] leading-relaxed text-muted">{t(`pricing.upsell.${next}`)}</p>}
           </div>
-          {upgrade && (
-            <SpecularButton onClick={() => buy('max')} disabled={!!paying || !backend?.startPayment} dot>{t('pricing.cta.upgrade')}</SpecularButton>
+          {next && !(next === 'max' && maxFull) && (
+            <SpecularButton onClick={() => buy(next)} disabled={!!paying || !backend?.startPayment} dot>{t('pricing.cta.moveUp', { plan: t(`plan.${next}`) })}</SpecularButton>
           )}
         </motion.div>
       )}
@@ -146,7 +169,7 @@ export default function Pricing() {
       </AnimatePresence>
 
       <LayoutGroup>
-        <div className="mt-8 grid gap-4 lg:grid-cols-3">
+        <div className="mt-12 grid gap-4 lg:grid-cols-3 lg:items-start">
           {cards.map((c, i) => (
             <PlanCard key={c.id} {...c} period={period} index={i} current={mine?.id === c.id} paid={!!have} lang={lang} />
           ))}
@@ -241,7 +264,7 @@ function IntroBanner({ left }) {
   );
 }
 
-function PlanCard({ id, rows, cta, note, featured, badge, muted, paid, period, index, current, lang }) {
+function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, period, index, current, lang }) {
   const { t } = useI18n();
   const plan = PLANS[id];
   const price = plan.price[period];
@@ -254,18 +277,19 @@ function PlanCard({ id, rows, cta, note, featured, badge, muted, paid, period, i
         featured ? 'border-ink bg-ink text-canvas shadow-lift' : 'border-line bg-surface shadow-card',
         current && !featured && 'ring-2 ring-ink',
         muted && 'opacity-60',
+        popular && 'lg:-mt-4 lg:pb-9 lg:pt-10',
       )}
     >
+      {popular && <Popular />}
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[22px] font-medium">{t(`plan.${id}`)}</h2>
         {current ? (
           <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px]', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>{paid && <CheckIcon className="size-2.5" />}{t(paid ? 'pricing.youHave' : 'pricing.current')}</span>
         ) : badge ? (
           <span className="rounded-full bg-accent px-3 py-1 text-[11.5px] text-white">{badge}</span>
-        ) : featured && !paid ? (
-          <span className="rounded-full bg-accent px-3 py-1 text-[11.5px] text-white">{t('pricing.popular')}</span>
         ) : null}
       </div>
+      <p className={cn('mt-1.5 text-[13.5px]', featured ? 'text-canvas/65' : 'text-muted')}>{t(`pricing.tag.${id}`)}</p>
 
       <div className="mt-8 flex items-baseline gap-2">
         <span className="relative inline-grid overflow-hidden font-mono text-[clamp(2.6rem,2.2rem+1.4vw,3.4rem)] leading-none tracking-[-0.04em] tabular-nums">
@@ -280,11 +304,16 @@ function PlanCard({ id, rows, cta, note, featured, badge, muted, paid, period, i
           {price === 0 ? t('pricing.forever') : t(period === 'year' ? 'pricing.perYear' : 'pricing.perMonth')}
         </span>
       </div>
+      {price > 0 && (
+        <p className={cn('mt-2 font-mono text-[12px]', featured ? 'text-canvas/55' : 'text-muted')}>
+          {t('pricing.perDay', { n: (price / (period === 'year' ? 365 : 30)).toLocaleString(lang === 'ka' ? 'ka-GE' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
+        </p>
+      )}
       {note && <p className={cn('mt-3 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[12.5px]', featured ? 'bg-canvas/12 text-canvas' : 'bg-accent/10 text-accent')}><span className="size-1.5 rounded-full bg-accent" />{note}</p>}
 
       <ul className="mt-8 grid gap-3.5 text-[14.5px]">
-        {rows.map(({ label: [key, vars], on, soon }, i) => (
-          <li key={i} className={cn('flex items-start gap-3', !on && 'text-muted')}>
+        {rows.map(({ label: [key, vars], on }, i) => (
+          <li key={i} className={cn('flex items-start gap-3', !on && (featured ? 'text-canvas/45' : 'text-muted'))}>
             {on ? (
               <span className={cn('mt-[3px] grid size-4 shrink-0 place-items-center rounded-full', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>
                 <CheckIcon className="size-2.5" />
@@ -294,7 +323,6 @@ function PlanCard({ id, rows, cta, note, featured, badge, muted, paid, period, i
             )}
             <span className="flex flex-wrap items-baseline gap-x-2">
               {t(key, vars ?? undefined)}
-              {soon && <span className={cn('rounded-full px-1.5 py-px font-mono text-[10px] uppercase tracking-[0.08em]', featured ? 'bg-canvas/12 text-canvas/70' : 'bg-surface-2 text-muted')}>{t('pricing.soon')}</span>}
             </span>
           </li>
         ))}
@@ -314,6 +342,25 @@ function PlanCard({ id, rows, cta, note, featured, badge, muted, paid, period, i
         {cta.onClick && !cta.included && <p className={cn('mt-3 text-center text-[12px]', featured ? 'text-canvas/60' : 'text-muted')}>{t('pricing.payNote')}</p>}
       </div>
     </motion.article>
+  );
+}
+
+/** "Most popular": a small lit ribbon sitting on the top edge of the Pro card. */
+function Popular() {
+  const { t } = useI18n();
+  return (
+    <span className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2">
+      <motion.span
+        initial={{ opacity: 0, y: 6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.7, delay: 0.45, ease }}
+        className="relative inline-flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-r from-[#c2512f] via-[#e0794a] to-[#c2512f] px-4 py-1.5 text-[12px] font-medium tracking-[0.01em] text-white shadow-[0_10px_30px_-10px_rgba(194,81,47,0.8)]"
+      >
+        <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden><path d="M5 0l1.3 3.7L10 5 6.3 6.3 5 10 3.7 6.3 0 5l3.7-1.3z" fill="currentColor" /></svg>
+        {t('pricing.popular')}
+        {/* a slow sheen across the ribbon */}
+        <motion.span aria-hidden className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/35 to-transparent"
+          animate={{ x: ['0%', '400%'] }} transition={{ duration: 2.4, delay: 1.2, repeat: Infinity, repeatDelay: 4, ease: 'easeInOut' }} />
+      </motion.span>
+    </span>
   );
 }
 

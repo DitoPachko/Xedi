@@ -326,9 +326,21 @@ function PlanCard({ profile, works, go }) {
         </button>
       </div>
       {!p.active && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-          <p className="text-[13px] text-muted">{t('studio.plan.freeBody', { works: limits.works, packages: limits.packages })}</p>
-          <a href="/pricing" className="text-[13px] underline decoration-line underline-offset-4 transition-colors hover:text-accent">{t('studio.plan.see')} →</a>
+        <div className="grid gap-4 border-t border-line pt-4">
+          {/* What the free page is missing, plainly: the reasons to move up. */}
+          <ul className="grid gap-2 text-[13px] text-muted">
+            {['studio.free.miss1', 'studio.free.miss2', 'studio.free.miss3'].map(k => (
+              <li key={k} className="flex items-start gap-2.5">
+                <span className="mt-[5px] grid size-3.5 shrink-0 place-items-center rounded-full bg-accent/15 text-accent" aria-hidden>
+                  <svg viewBox="0 0 10 10" className="size-2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" /></svg>
+                </span>
+                {t(k)}
+              </li>
+            ))}
+          </ul>
+          <a href="/pricing" className="inline-flex h-10 w-fit items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn transition-transform active:scale-[0.97]">
+            {t('studio.free.cta', { n: PLANS.standard.price.month })} <span aria-hidden>→</span>
+          </a>
         </div>
       )}
     </Card>

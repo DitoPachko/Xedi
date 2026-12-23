@@ -20,7 +20,7 @@ const day = iso => {
   return months[m - 1] ? `${d} ${months[m - 1]} ${y}` : '';
 };
 
-const PLAN = { pro: 'Pro', max: 'Max', studio: 'Studio' };
+const PLAN = { standard: 'სტანდარტი', pro: 'Pro', max: 'Max', studio: 'Studio' };
 const PERIOD = { month: '1 თვე', year: '1 წელი' };
 
 /** Subject, a few lines of text, and one button: [subject, rows, button label, button link, reply-to]. */
