@@ -74,7 +74,6 @@ export default function ContactCard({ creator: c, onBook, onRequest, highlight }
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-[20px] font-medium tracking-[-0.02em]">{t('contact.title')}</h2>
-          <p className="mt-1 text-[13px] text-muted">{t('contact.sub')}</p>
         </div>
         <button
           type="button"
