@@ -72,8 +72,8 @@ export function compose(b) {
         subject: `გადახდა მიღებულია: ${PLAN[b.plan] ?? b.plan}`,
         title: `${who ? `${who}, ` : ''}მადლობა! ${PLAN[b.plan] ?? b.plan} ჩართულია`,
         rows: [['გეგმა', `${PLAN[b.plan] ?? b.plan} · ${PERIOD[b.period] ?? ''}`], ['თანხა', b.amount ? `${Number(b.amount)} ₾` : ''], ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : '']],
-        button: ['ჩემს გვერდზე გადასვლა', `${SITE}/studio`],
-        foot: 'გეგმა თავისით არ განახლდება, ბოლო თარიღამდე „ჩემს გვერდზე“ შეგახსენებთ.',
+        button: ['კაბინეტში გადასვლა', `${SITE}/studio`],
+        foot: 'გეგმა თავისით არ განახლდება, ბოლო თარიღამდე კაბინეტში შეგახსენებთ.',
       };
     case 'plan_ending': {
       const left = Number(b.days);

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useScrollTo } from '../lib/smooth';
 import { shareUrl } from '../lib/shareCard';
 import { CopyIcon, RING } from '../components/profile/ProfileHero';
 import PlanBadge, { VerifiedMark } from '../components/PlanBadge';
-import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
+import { animate, motion, useMotionValue } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useRouter, profileHref } from '../lib/router';
@@ -25,6 +26,8 @@ import Onboarding, { resetOnboarded, shouldOnboard } from '../components/studio/
 
 const ease = [0.16, 1, 0.3, 1];
 const TABS = ['overview', 'profile', 'portfolio', 'packages', 'calendar', 'requests'];
+// room taken at the top by the menu bar and the sticky section bar
+const OFFSET = 150;
 
 /** #studio — where a creator builds their page and sends it for review. */
 export default function Studio() {
@@ -36,19 +39,35 @@ export default function Studio() {
   const [works, setWorks] = useState(null);
   const [setup, setSetup] = useState(null);
   const tabsRef = useRef(null);
-  const bodyRef = useRef(null);
   const dockRef = useRef(null);
-  // Switching tabs further down the page brings the new tab's top into view
-  // (phones have no tab row up there: the tabs sit in a bar at the bottom of the screen).
+  const scrollTo = useScrollTo();
+  // One long page, a section per part. A tab button glides to its section; while scrolling,
+  // the tab of the section under the bars lights up.
+  const lock = useRef(0);
   const pickTab = k => {
     setTab(k);
-    const nav = tabsRef.current;
-    const anchor = nav?.offsetParent ? nav : bodyRef.current;
-    if (!anchor) return;
-    // phones: leave room for the sticky section bar above the content
-    const top = anchor.getBoundingClientRect().top + window.scrollY - (nav?.offsetParent ? 72 : 78 + (dockRef.current?.offsetHeight ?? 60) + 16);
-    if (window.scrollY > top + 4) window.scrollTo({ top, behavior: 'smooth' });
-  };           // null = not decided yet; true = the first-steps guide is open
+    lock.current = Date.now() + 1400;          // don't let the passing sections take over mid-glide
+    scrollTo(`#studio-${k}`, -(OFFSET - 8));
+  };
+
+  useEffect(() => {
+    if (!works || setup) return undefined;
+    let raf = 0;
+    const spy = () => {
+      raf = 0;
+      if (Date.now() < lock.current) return;
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      let current = TABS[0];
+      for (const k of TABS) {
+        const el = document.getElementById(`studio-${k}`);
+        if (el && el.getBoundingClientRect().top <= OFFSET + 40) current = k;
+      }
+      setTab(atEnd ? TABS[TABS.length - 1] : current);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(spy); };
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => { removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, [works, setup]);
 
   const loadWorks = useCallback(async () => {
     if (!backend || !user) return;
@@ -190,17 +209,22 @@ export default function Studio() {
         />
       </nav>
 
-      <div ref={bodyRef} className="container-x mt-6 md:mt-8">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease }}>
-            {tab === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
-            {tab === 'profile' && <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />}
-            {tab === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
-            {tab === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
-            {tab === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
-            {tab === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} onSaved={onSaved} />}
-          </motion.div>
-        </AnimatePresence>
+      <div className="container-x mt-6 grid gap-14 md:mt-8 md:gap-20">
+        {TABS.map(k => (
+          <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className="last:min-h-[calc(100svh-190px)]">
+            <h2 id={`studio-h-${k}`} className="mb-5 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
+              {t(`studio.tab.${k}`)}
+              {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
+              {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-white">{unread}</span>}
+            </h2>
+            {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
+            {k === 'profile' && <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />}
+            {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
+            {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
+            {k === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
+            {k === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} onSaved={onSaved} />}
+          </section>
+        ))}
 
         {/* phones: log out at the end of the page */}
         <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="mx-auto mt-12 flex h-11 items-center gap-2 rounded-full border border-line px-6 text-[14px] text-muted transition-colors active:bg-surface-2 md:hidden">
