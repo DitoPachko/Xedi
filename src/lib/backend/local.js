@@ -551,7 +551,7 @@ export const local = {
     save();
   },
 
-  /** Public: how many 9 ₾ intro months are still available. */
+  /** Public: how many 10 ₾ intro months are still available. */
   async maxSeatsLeft(role) {
     return seatsLeft(role, currentUser()?.id);
   },

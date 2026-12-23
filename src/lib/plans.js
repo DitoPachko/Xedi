@@ -19,7 +19,7 @@
 // Free is never sold: it is what a photographer has before paying, shown in Studio only.
 export const PLANS = {
   free: { id: 'free', rank: 0, works: 15, packages: 1, albums: 1, seats: 1, price: { month: 0, year: 0 } },
-  standard: { id: 'standard', rank: 1, works: 50, packages: 3, albums: 5, seats: 1, calendar: true, stats: 'basic', price: { month: 9, year: 90 } },
+  standard: { id: 'standard', rank: 1, works: 50, packages: 3, albums: 5, seats: 1, calendar: true, stats: 'basic', price: { month: 10, year: 100 } },
   pro: { id: 'pro', rank: 2, works: 1000, packages: 6, albums: 30, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, price: { month: 39, year: 390 } },
   max: { id: 'max', rank: 3, works: 10000, packages: 20, albums: 100, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, first: true, spotlight: true, price: { month: 149, year: 1490 } },
   studio: { id: 'studio', rank: 2, works: 1000, packages: 6, albums: 30, seats: 3, calendar: true, stats: 'full', requests: true, badge: true, price: { month: 99, year: 990 } },
@@ -34,8 +34,8 @@ export const rankOf = plan => PLANS[plan]?.rank ?? 0;
 /** The free-days calendar shows on a page from Standard up (sample pages always). */
 export const hasCalendar = c => !c.fromDb || !!PLANS[c.plan]?.calendar;
 
-/** The first 50 individual photographers can take their first month of Pro for the price of Standard (9 ₾). */
-export const INTRO = { plan: 'pro', price: 9, slots: 50 };
+/** The first 50 individual photographers can take their first month of Pro for the price of Standard (10 ₾). */
+export const INTRO = { plan: 'pro', price: 10, slots: 50 };
 
 /** Days before the end date when Studio starts reminding. */
 export const REMIND_DAYS = 7;
