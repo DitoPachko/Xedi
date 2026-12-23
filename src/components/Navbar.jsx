@@ -184,11 +184,11 @@ export function AlertDot({ n, label, className }) {
 }
 
 export function Mark({ className = 'size-[19px]' }) {
-  // the logo: a camera's focus corners, with smaller ones inside in orange
+  // the logo: a camera's focus corners, with smaller ones inside
   return (
     <svg viewBox="11 11 42 42" className={className} aria-hidden>
       <path d="M13 23V13h10M41 13h10v10M51 41v10h-10M23 51h-10v-10" fill="none" stroke="currentColor" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M25 29.5V25h4.5M34.5 25h4.5v4.5M39 34.5v4.5h-4.5M29.5 39h-4.5v-4.5" fill="none" stroke="#F28C28" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M25 29.5V25h4.5M34.5 25h4.5v4.5M39 34.5v4.5h-4.5M29.5 39h-4.5v-4.5" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
