@@ -788,6 +788,7 @@ export const DICT = {
     'pricing.less': "ნაკლების ჩვენება",
     'pricing.yourPlan': "შენი გეგმა",
     'pricing.onFreeShort': "{works} ფოტო · {albums} ალბომი · {packages} პაკეტი",
+    'pricing.maxRibbon': "ყველაზე თვალსაჩინო",
 
   },
 
@@ -1574,6 +1575,7 @@ export const DICT = {
     'pricing.less': "Show less",
     'pricing.yourPlan': "Your plan",
     'pricing.onFreeShort': "{works} photos · {albums} album · {packages} package",
+    'pricing.maxRibbon': "Most visible",
 
   },
 };

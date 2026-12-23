@@ -17,9 +17,10 @@ const spring = { type: 'spring', stiffness: 420, damping: 36 };
  * Look of the three plan cards. To go back to the earlier look, set both to false.
  * compact: smaller cards (padding, price, list, button).
  * standardFirst: on phones the cards go Standard, Pro, Max (instead of Pro on top).
+ * maxShine: Max gets a slowly turning light around its edge, a passing sheen and its own ribbon.
  * navyPro: the highlighted card is deep blue in both themes (false: black on light, white on dark).
  */
-const LOOK = { compact: true, standardFirst: true, navyPro: true };
+const LOOK = { compact: true, standardFirst: true, navyPro: true, maxShine: true };
 const C = LOOK.compact;
 // The deep-blue card: its own ink, paper and accent, the same in light and dark.
 const NAVY = { '--ink': '#14224F', '--canvas': '#F3F5FB', '--accent': '#5B85F5', background: 'linear-gradient(165deg, #1D3170 0%, #121C40 70%)', borderColor: 'rgba(120,150,255,0.35)' };
@@ -272,7 +273,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         'relative flex flex-col border', C ? 'rounded-[20px] p-4 md:p-5' : 'rounded-[24px] p-5 md:p-6',
         featured ? 'border-ink bg-ink text-canvas shadow-lift'
           // Max: its own warm tint and edge, so it reads as the premium plan at a glance.
-          : id === 'max' ? 'border-accent/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_9%,var(--surface)),var(--surface)_55%)] shadow-card'
+          : id === 'max' ? (LOOK.maxShine ? 'border-transparent shadow-[0_30px_80px_-35px_rgba(124,92,255,0.55)] ' : 'border-accent/35 ') + (LOOK.maxShine ? 'bg-[linear-gradient(180deg,color-mix(in_oklab,#7C5CFF_12%,var(--surface)),var(--surface)_60%)]' : 'bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_9%,var(--surface)),var(--surface)_55%)] shadow-card')
           : 'border-line bg-surface shadow-card',
         current && !featured && 'ring-2 ring-ink',
         muted && 'opacity-60',
@@ -282,9 +283,19 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
       )}
     >
       {popular && <Popular />}
+      {id === 'max' && LOOK.maxShine && !featured && (
+        <>
+          {/* Max: a light that circles the edge, and a soft sheen passing over now and then */}
+          <span aria-hidden className="max-ring" />
+          <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"><span className="max-sheen" /></span>
+          <MaxRibbon />
+        </>
+      )}
       <div className="flex items-center justify-between gap-3">
         <h2 className={cn('flex items-center gap-3 font-medium', C ? 'text-[18px]' : 'text-[20px]')}>
-          {t(`plan.${id}`)}
+          {id === 'max' && LOOK.maxShine && !featured
+            ? <span className="bg-gradient-to-r from-[#7C5CFF] to-[#4F7BF0] bg-clip-text text-transparent">{t(`plan.${id}`)}</span>
+            : t(`plan.${id}`)}
           {/* tier marks: one, two, three */}
           <span className="flex gap-1" aria-hidden>
             {[1, 2, 3].map(k => (
@@ -358,7 +369,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
             C ? 'h-11' : 'h-12', 'group flex w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98] disabled:opacity-60',
             popular ? 'bg-accent text-white shadow-[0_12px_30px_-10px_var(--accent)]'
               : featured ? 'bg-canvas text-ink'
-              : id === 'max' ? 'bg-ink text-canvas'
+              : id === 'max' ? (LOOK.maxShine ? 'bg-gradient-to-r from-[#7C5CFF] to-[#4F7BF0] text-white shadow-[0_12px_30px_-10px_rgba(124,92,255,0.8)]' : 'bg-ink text-canvas')
               : 'border border-line bg-surface-2/60 text-ink hover:border-ink',
           );
           const inner = cta.busy ? <Spinner /> : <>{cta.label}<span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span></>;
@@ -369,6 +380,18 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         {cta.onClick && !cta.included && <p className={cn('mt-3 text-center text-[12px]', featured ? 'text-canvas/60' : 'text-muted')}>{t('pricing.payNote')}</p>}
       </div>
     </motion.article>
+  );
+}
+
+/** Max's ribbon: the same shape as "Most popular", in violet and blue. */
+function MaxRibbon() {
+  const { t } = useI18n();
+  return (
+    <span className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-r from-[#5B3FD9] via-[#7C5CFF] to-[#3E6FE0] px-4 py-1.5 text-[12px] font-medium text-white shadow-[0_10px_30px_-10px_rgba(124,92,255,0.8)]">
+        <span aria-hidden>♛</span>{t('pricing.maxRibbon')}
+      </span>
+    </span>
   );
 }
 
