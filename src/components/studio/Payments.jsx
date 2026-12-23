@@ -73,29 +73,25 @@ export function PaymentReturn({ backend, onDone }) {
   );
 }
 
-/** Past payments, newest first; nothing at all until there is one. */
+/** Payments that went through, newest first (failed or abandoned attempts are left out); nothing until there is one. */
 export function PaymentHistory({ backend, version }) {
   const { t, lang } = useI18n();
   const [rows, setRows] = useState([]);
   useEffect(() => {
     let live = true;
-    backend?.listPayments?.().then(r => live && setRows(r ?? [])).catch(() => {});
+    backend?.listPayments?.().then(r => live && setRows((r ?? []).filter(x => x.status === 'completed'))).catch(() => {});
     return () => { live = false; };
   }, [backend, version]);
   if (!rows.length) return null;
   return (
-    <Card className="lg:col-span-2">
-      <p className="meta">{t('pay.history')}</p>
-      <ul className="mt-4 divide-y divide-line">
-        {rows.map(r => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3 text-[14px]">
-            <span className="font-medium">{t(`plan.${r.plan}`)} · {t(r.period === 'year' ? 'pricing.yearly' : 'pricing.monthly')}</span>
-            <span className="text-muted">{fmtDay(r.paid_at ?? r.created_at, lang)}</span>
-            <span className="font-mono tabular-nums">{money(Number(r.amount), lang)} ₾</span>
-            <span className={cn('rounded-full px-2.5 py-0.5 text-[12px]', r.status === 'completed' ? 'bg-ink text-canvas' : 'bg-surface-2 text-muted')}>{t(`pay.st.${r.status}`)}</span>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <ul className="divide-y divide-line border-t border-line">
+      {rows.map(r => (
+        <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 py-3 text-[14px]">
+          <span className="truncate font-medium">{t(`plan.${r.plan}`)} · {t(r.period === 'year' ? 'pricing.yearly' : 'pricing.monthly')}</span>
+          <span className="font-mono tabular-nums">{money(Number(r.amount), lang)} ₾</span>
+          <span className="text-[12.5px] text-muted">{fmtDay(r.paid_at ?? r.created_at, lang)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

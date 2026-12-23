@@ -35,7 +35,7 @@
   --line:      rgba(20, 20, 19, 0.10);
   --line-2:    rgba(20, 20, 19, 0.18);
   --accent:    #C84B31;
-  --available: #C84B31;          /* light theme: the one accent does status too */
+  --available: #1E9E55;          /* green: free for booking, on paper */
   --on-photo:  #F7F5F1;          /* text set over photographs, both themes */
 
   /* Physical thickness: soft natural drop shadows on paper */

@@ -8,7 +8,7 @@ import ShortlistButton from '../ShortlistButton';
 import { useCatalog } from '../../data/store';
 import { copyText } from '../LinkCopy';
 import { shareUrl } from '../../lib/shareCard';
-import { InstagramIcon, PhoneIcon } from '../Icons';
+import { PhoneIcon } from '../Icons';
 import { useState } from 'react';
 import PlanBadge, { VerifiedMark } from '../PlanBadge';
 
@@ -25,7 +25,7 @@ export default function ProfileHero({ creator: c, onBack }) {
   const { works: feed, track } = useCatalog();
   // Background: a still, deeply blurred wall of photos (this photographer's first, then the site's).
   const wall = [...c.works.filter(w => w.kind === 'photo'), ...feed.filter(w => w.creator?.slug !== c.slug)].slice(0, 18);
-  const { phone = '', instagram = '' } = c.contacts ?? {};
+  const { phone = '' } = c.contacts ?? {};
 
   const facts = [
     [t('profile.works'), c.works.length],
@@ -88,7 +88,7 @@ export default function ProfileHero({ creator: c, onBack }) {
                 {c.avatar ? <img src={c.avatar} alt="" className="size-full object-cover" /> : initials(L(c.name))}
               </span>
             </motion.span>
-            {!c.preview && <CopyIcon url={shareUrl(c)} className="md:hidden" />}
+            {!c.preview && <IconRail c={c} className="md:hidden" />}
           </div>
           <div className="min-w-0">
             <motion.p className="meta mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
@@ -103,23 +103,20 @@ export default function ProfileHero({ creator: c, onBack }) {
               delay={0.3}
               className="text-[clamp(2.4rem,1.2rem+5vw,6rem)] font-medium leading-[0.98] tracking-[-0.045em]"
             />
-            {/* the quickest ways to reach them, right by the name; the full contact card follows the photos */}
-            {(phone || instagram) && (
-              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px]">
-                {phone && (
-                  <a href={`tel:+${phone.replace(/\D/g, '')}`} onClick={() => track(c, 'phone')} className="inline-flex items-center gap-2 font-mono tracking-[-0.01em] transition-colors hover:text-accent">
-                    <PhoneIcon className="size-4 text-muted" />{phone}
-                  </a>
-                )}
-                {instagram && (
-                  <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" onClick={() => track(c, 'instagram')} className="inline-flex items-center gap-2 transition-colors hover:text-accent">
-                    <InstagramIcon className="size-4 text-muted" />@{instagram}
-                  </a>
-                )}
-              </motion.p>
+            {/* the quickest way to reach them, right by the name; the full contact card follows the photos */}
+            {phone && (
+              <motion.a
+                initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.6, ease }}
+                href={`tel:+${phone.replace(/\D/g, '')}`}
+                onClick={() => track(c, 'phone')}
+                className="mt-5 inline-flex h-11 items-center gap-3 rounded-full border border-line bg-surface/80 pl-1.5 pr-5 shadow-card backdrop-blur transition-colors hover:border-ink/40"
+              >
+                <span className="grid size-8 place-items-center rounded-full bg-ink text-canvas"><PhoneIcon className="size-[15px]" /></span>
+                <span className="font-mono text-[15px] tracking-[-0.01em]">{phone}</span>
+              </motion.a>
             )}
           </div>
-          {!c.preview && <span className="ml-auto hidden self-start md:block"><CopyIcon url={shareUrl(c)} /></span>}
+          {!c.preview && <IconRail c={c} className="ml-auto hidden self-start md:flex" />}
         </div>
 
         <motion.div
@@ -128,11 +125,8 @@ export default function ProfileHero({ creator: c, onBack }) {
           transition={{ duration: 0.8, delay: 0.55, ease }}
           className="mt-6 max-w-3xl md:mt-8"
         >
-          <div className="flex flex-wrap items-center gap-3">
-            <Availability available={c.available} />
-            {!c.preview && <ShortlistButton creator={c} solid className="h-10" />}
-          </div>
-          <p className="mt-6 text-[clamp(1.05rem,0.95rem+0.4vw,1.3rem)] leading-relaxed tracking-[-0.01em]">{L(c.bio)}</p>
+          {c.preview && <Availability available={c.available} />}
+          <p className="mt-1 text-[clamp(1.05rem,0.95rem+0.4vw,1.3rem)] leading-relaxed tracking-[-0.01em]">{L(c.bio)}</p>
         </motion.div>
 
         <motion.dl
@@ -167,13 +161,13 @@ export function Availability({ available, compact = false }) {
 }
 
 /** Pro and Max photographers get a thin coloured ring around their photo: orange for Pro, red for Max. */
-const RING = {
+export const RING = {
   pro: 'bg-[conic-gradient(from_210deg,#ffb15c,#f2711c,#ff9a3c,#ffb15c)]',
   max: 'bg-[conic-gradient(from_210deg,#ff6b5c,#d1281e,#8f0f16,#e5372b,#ff6b5c)]',
 };
 
 /** Copy-link as just an icon: a link mark that turns into a check. */
-function CopyIcon({ url, className }) {
+export function CopyIcon({ url, className }) {
   const { t } = useI18n();
   const [done, setDone] = useState(false);
   return (
@@ -194,5 +188,23 @@ function CopyIcon({ url, className }) {
         </svg>
       )}
     </motion.button>
+  );
+}
+
+/** The three quick actions beside the photo, one above the other: copy the link, free or busy, save. */
+function IconRail({ c, className }) {
+  const { t } = useI18n();
+  const label = t(c.available ? 'profile.availableLong' : 'profile.busyLong');
+  return (
+    <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45, duration: 0.6, ease }} className={cn('flex flex-col items-center gap-2', className)}>
+      <CopyIcon url={shareUrl(c)} />
+      <span role="img" aria-label={label} title={label} className="grid size-10 place-items-center rounded-full border border-line bg-surface/80 shadow-card backdrop-blur">
+        <span className="relative grid size-3 place-items-center" aria-hidden>
+          {c.available && <span className="absolute inset-0 animate-ping rounded-full bg-available opacity-50" />}
+          <span className={cn('relative size-3 rounded-full', c.available ? 'bg-available' : 'bg-muted/60')} />
+        </span>
+      </span>
+      <ShortlistButton creator={c} compact className="!z-auto border border-line" />
+    </motion.div>
   );
 }

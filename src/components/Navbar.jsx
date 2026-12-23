@@ -261,7 +261,8 @@ function BubbleMenu({ open, onNavigate, onClose }) {
     return () => removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  const { user, profile, alerts } = useAuth();
+  const { user, profile, alerts, backend } = useAuth();
+  const { navigate } = useRouter();
   const items = [
     ...linksFor(user),
     ['/shortlist', 'nav.shortlist', slugs.length || null],
@@ -327,6 +328,11 @@ function BubbleMenu({ open, onNavigate, onClose }) {
           >
             <LangToggle className="menu" />
             {!user && <SpecularButton className="!pl-4" onClick={e => onNavigate('/login', e)}><LoginIcon />{t('nav.login')}</SpecularButton>}
+            {user && (
+              <button type="button" onClick={() => { onClose(); backend?.signOut().then(() => navigate('')); }} className="h-11 rounded-full border border-line px-5 text-[14px] text-muted transition-colors active:bg-surface-2">
+                {t('studio.logout')}
+              </button>
+            )}
           </motion.div>
         </motion.div>
       )}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import LinkCopy from '../components/LinkCopy';
-import { displayUrl, shareUrl } from '../lib/shareCard';
+import { shareUrl } from '../lib/shareCard';
+import { CopyIcon, RING } from '../components/profile/ProfileHero';
+import PlanBadge, { VerifiedMark } from '../components/PlanBadge';
 import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
@@ -35,12 +36,15 @@ export default function Studio() {
   const [works, setWorks] = useState(null);
   const [setup, setSetup] = useState(null);
   const tabsRef = useRef(null);
-  // Switching tabs further down the page brings the new tab's top into view.
+  const bodyRef = useRef(null);
+  // Switching tabs further down the page brings the new tab's top into view
+  // (phones have no tab row up there: the tabs sit in a bar at the bottom of the screen).
   const pickTab = k => {
     setTab(k);
     const nav = tabsRef.current;
-    if (!nav) return;
-    const top = nav.getBoundingClientRect().top + window.scrollY - 72;
+    const anchor = nav?.offsetParent ? nav : bodyRef.current;
+    if (!anchor) return;
+    const top = anchor.getBoundingClientRect().top + window.scrollY - (nav?.offsetParent ? 72 : 96);
     if (window.scrollY > top + 4) window.scrollTo({ top, behavior: 'smooth' });
   };           // null = not decided yet; true = the first-steps guide is open
 
@@ -108,38 +112,57 @@ export default function Studio() {
   const name = profile.name_ka || profile.name_en || user.email;
   const todo = missing(profile, works);
 
+  const plan = planOf(profile).id;
+
   return (
-    <div className="pb-16 pt-28 md:pt-32">
-      <header className="container-x flex flex-wrap items-end justify-between gap-6">
-        <div className="flex min-w-0 items-center gap-5">
+    <div className="pb-28 pt-28 md:pb-16 md:pt-32">
+      <header className="container-x flex items-start justify-between gap-4 md:items-end">
+        <div className="flex min-w-0 flex-col gap-4 md:flex-row md:items-center md:gap-5">
+          {/* the same ring as on the public page: orange for Pro, red for Max */}
           <motion.span
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface text-[20px] font-medium shadow-lift md:size-20"
+            title={RING[plan] ? t(plan === 'max' ? 'badge.max' : 'badge.pro') : undefined}
+            className={cn('grid w-fit shrink-0 place-items-center rounded-full shadow-lift', RING[plan] ? `p-[2px] ${RING[plan]}` : 'bg-line p-px')}
           >
-            {profile.avatar_url ? <img src={profile.avatar_url} alt="" className="size-full object-cover" /> : initials(name)}
+            <span className="grid size-16 place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[20px] font-medium md:size-20">
+              {profile.avatar_url ? <img src={profile.avatar_url} alt="" className="size-full object-cover" /> : initials(name)}
+            </span>
           </motion.span>
           <div className="min-w-0">
-            <p className="meta mb-2 flex items-center gap-2"><StatusDot status={profile.status} />{t('nav.studio')} · {t(`st.${profile.status}`)}</p>
-            <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="truncate pb-[0.14em] text-[clamp(1.9rem,1.3rem+2.2vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.04em]">
+            <p className="meta mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+              {profile.verified && <VerifiedMark on className="size-4" />}
+              <PlanBadge plan={plan} />
+              <StatusDot status={profile.status} />{t(`st.${profile.status}`)}
+            </p>
+            <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="break-words pb-[0.14em] text-[clamp(1.7rem,1.2rem+2.4vw,3.4rem)] font-medium leading-[1.05] tracking-[-0.04em]">
               {t('studio.hello', { name: name.split(' ')[0] })}
             </motion.h1>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* computers: the page's own address, one click to copy */}
-          {profile.slug && <span className="hidden md:block"><LinkCopy url={shareUrl(profile)} text={displayUrl(shareUrl(profile))} /></span>}
-          <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="h-9 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">
+        <div className="flex shrink-0 items-center gap-2">
+          {profile.slug && <CopyIcon url={shareUrl(profile)} />}
+          {/* computers only: on phones log out sits at the end of the page and in the menu */}
+          <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="hidden h-10 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink md:block">
             {t('studio.logout')}
           </button>
         </div>
       </header>
 
+      {/* phones: the guest view link right under the greeting (the tab row it lives in on computers is hidden) */}
+      {profile.slug && (
+        <div className="container-x mt-5 md:hidden">
+          <a href={profileHref(profile.slug)} className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[13.5px] shadow-card">
+            <EyeIcon />{t('studio.asGuest')}
+          </a>
+        </div>
+      )}
+
       <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
       <PlanBanner profile={profile} />
 
-      <nav ref={tabsRef} className="sticky top-[72px] z-30 mt-8 border-b border-line bg-canvas/90 backdrop-blur-md md:top-[76px]" aria-label={t('nav.studio')}>
+      <nav ref={tabsRef} className="sticky top-[76px] z-30 mt-8 hidden border-b border-line bg-canvas/90 backdrop-blur-md md:block" aria-label={t('nav.studio')}>
         <ScrollTabs
           className="container-x"
           label={t('nav.studio')}
@@ -149,14 +172,14 @@ export default function Studio() {
           items={TABS.map(k => ({ id: k, label: t(`studio.tab.${k}`), count: k === 'portfolio' ? works.length : undefined, badge: k === 'requests' ? unread : 0 }))}
           after={profile.slug && (
             <a href={profileHref(profile.slug)} className="ml-1 flex h-10 shrink-0 items-center gap-2 rounded-full border border-line px-4 text-[14px] text-ink transition-colors hover:bg-surface-2 sm:ml-auto">
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+              <EyeIcon />
               <span className="whitespace-nowrap"><span className="hidden sm:inline">{t('studio.asGuest')}</span><span className="sm:hidden">{t('studio.asGuestShort')}</span></span>
             </a>
           )}
         />
       </nav>
 
-      <div className="container-x mt-8">
+      <div ref={bodyRef} className="container-x mt-6 md:mt-8">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease }}>
             {tab === 'overview' && <Overview backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab} onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }} />}
@@ -167,8 +190,59 @@ export default function Studio() {
             {tab === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} onSaved={onSaved} />}
           </motion.div>
         </AnimatePresence>
+
+        {/* phones: log out at the end of the page */}
+        <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="mx-auto mt-12 flex h-11 items-center gap-2 rounded-full border border-line px-6 text-[14px] text-muted transition-colors active:bg-surface-2 md:hidden">
+          <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M12 14l4-4-4-4M16 10H8" /></svg>
+          {t('studio.logout')}
+        </button>
       </div>
+
+      <TabDock tab={tab} onChange={pickTab} unread={unread} works={works.length} />
     </div>
+  );
+}
+
+function EyeIcon() {
+  return <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>;
+}
+
+const TAB_ICONS = {
+  overview: <><rect x="3" y="3" width="7" height="8" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="15" width="7" height="6" rx="1.5" /></>,
+  profile: <><circle cx="12" cy="8" r="4" /><path d="M4.5 21c1.2-4 4-6 7.5-6s6.3 2 7.5 6" /></>,
+  portfolio: <><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="2" /><path d="m3.5 18 5-5 4 4 3-3 5 5" /></>,
+  packages: <><path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z" /><path d="M3 8.5V16l9 4.5 9-4.5V8.5M12 13v7.5" /></>,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  requests: <><path d="M3 13.5 5.5 5h13l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19v-5.5Z" /><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5" /></>,
+};
+
+/** Phones: the studio's sections as a bar at the bottom of the screen, always one tap away. */
+function TabDock({ tab, onChange, unread }) {
+  const { t } = useI18n();
+  return (
+    <nav aria-label={t('nav.studio')} className="fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-30 md:hidden">
+      <div role="tablist" className="flex gap-1 rounded-full border border-line bg-surface/92 p-1.5 shadow-lift backdrop-blur-md">
+        {TABS.map(k => {
+          const on = k === tab;
+          return (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-label={t(`studio.dock.${k}`)}
+              onClick={() => onChange(k)}
+              className={cn('relative flex h-12 min-w-0 basis-0 items-center justify-center gap-2 rounded-full transition-[flex-grow,color] duration-300', on ? 'grow-[2.6] px-3 text-canvas' : 'grow text-muted active:text-ink')}
+            >
+              {on && <motion.span layoutId="studio-dock" transition={{ type: 'spring', stiffness: 500, damping: 40 }} className="absolute inset-0 -z-10 rounded-full bg-ink" />}
+              <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{TAB_ICONS[k]}</svg>
+              {on && <span className="truncate text-[12.5px] font-medium">{t(`studio.dock.${k}`)}</span>}
+              {k === 'requests' && unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 font-mono text-[9.5px] text-white">{unread}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 
@@ -178,30 +252,11 @@ function StatusDot({ status }) {
 }
 
 function Overview({ backend, profile, works, todo, onSaved, go, onSetup }) {
-  const { t } = useI18n();
-  const stats = [
-    [profile.views, 'studio.stat.views'],
-    [profile.phone_reveals, 'studio.stat.phone'],
-    [works.filter(w => !w.hidden).length, 'studio.stat.works'],
-  ];
-
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <ProfileCard backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={go} onSetup={onSetup} />
-      <PlanCard profile={profile} works={works} go={go} />
-      <Card>
-        <dl className="grid grid-cols-3 gap-4">
-          {stats.map(([n, key]) => (
-            <div key={key} className="flex flex-col justify-between gap-2">
-              <dt className="meta">{t(key)}</dt>
-              <dd className="text-[clamp(1.8rem,1.3rem+2vw,2.6rem)] font-medium leading-none tracking-[-0.04em]">{n}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-5 border-t border-line pt-4 text-[12.5px] text-muted">{t('studio.stat.note')}</p>
-      </Card>
-      <Stats backend={backend} profile={profile} />
-      <PaymentHistory backend={backend} version={`${profile.plan}-${profile.plan_until}`} />
+      <Stats backend={backend} profile={profile} works={works.filter(w => !w.hidden).length} />
+      <PaymentsCard backend={backend} profile={profile} works={works} go={go} />
     </div>
   );
 }
@@ -297,45 +352,41 @@ function PlanBanner({ profile }) {
   );
 }
 
-function PlanCard({ profile, works, go }) {
+/** Payments: the plan in use, what it allows, and past payments that went through. */
+function PaymentsCard({ backend, profile, works, go }) {
   const { t, lang } = useI18n();
   const p = planOf(profile);
   const limits = PLANS[p.id];
   const pkgs = Array.isArray(profile.packages) ? profile.packages.length : 0;
   return (
-    <Card className="grid content-start gap-5">
-      <div className="flex items-start justify-between gap-3">
+    <Card className="grid content-start gap-6 lg:col-span-2">
+      <p className="meta">{t('pay.history')}</p>
+
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-10">
         <div>
-          <p className="meta">{t('studio.plan.label')}</p>
-          <p className="mt-2 flex items-center gap-2 text-[clamp(1.4rem,1.2rem+0.8vw,1.9rem)] font-medium leading-none">
-            {t(`plan.${p.id}`)}
-            {p.intro && <span className="rounded-full bg-accent/12 px-2.5 py-1 text-[11px] font-normal text-accent">{t('studio.plan.badge')}</span>}
-          </p>
+          <p className="text-[13px] text-muted">{t('studio.plan.label')}</p>
+          <p className="mt-1.5 text-[clamp(1.5rem,1.2rem+0.9vw,2rem)] font-medium leading-none tracking-[-0.03em]">{t(`plan.${p.id}`)}</p>
+          {p.active && <p className="mt-2 text-[13px] text-muted">{t('studio.plan.until', { date: fmtDay(p.until, lang) })}</p>}
         </div>
-        {p.active && (
-          <p className="text-right text-[12.5px] text-muted">
-            {t('studio.plan.until', { date: fmtDay(p.until, lang) })}
-            <span className="mt-1 block font-mono text-[11px]">{t('studio.plan.daysLeft', { n: p.daysLeft })}</span>
-          </p>
-        )}
+        <div className="grid grid-cols-2 gap-5">
+          <button type="button" onClick={() => go('portfolio')} className="grid content-start gap-2 text-left">
+            <span className="text-[13px] text-muted">{t('studio.tab.portfolio')}</span>
+            <Usage n={works.length} max={limits.works} />
+          </button>
+          <button type="button" onClick={() => go('packages')} className="grid content-start gap-2 text-left">
+            <span className="text-[13px] text-muted">{t('studio.tab.packages')}</span>
+            <Usage n={pkgs} max={limits.packages} />
+          </button>
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <button type="button" onClick={() => go('portfolio')} className="grid gap-2 text-left">
-          <span className="meta">{t('studio.tab.portfolio')}</span>
-          <Usage n={works.length} max={limits.works} />
-        </button>
-        <button type="button" onClick={() => go('packages')} className="grid gap-2 text-left">
-          <span className="meta">{t('studio.tab.packages')}</span>
-          <Usage n={pkgs} max={limits.packages} />
-        </button>
-      </div>
+
       {!p.active && (
-        <div className="grid gap-4 border-t border-line pt-4">
+        <div className="grid gap-4 border-t border-line pt-5">
           {/* What the free page is missing, plainly: the reasons to move up. */}
-          <ul className="grid gap-2 text-[13px] text-muted">
+          <ul className="grid gap-2.5 text-[13.5px] text-muted">
             {['studio.free.miss1', 'studio.free.miss2', 'studio.free.miss3'].map(k => (
               <li key={k} className="flex items-start gap-2.5">
-                <span className="mt-[5px] grid size-3.5 shrink-0 place-items-center rounded-full bg-accent/15 text-accent" aria-hidden>
+                <span className="mt-[4px] grid size-3.5 shrink-0 place-items-center rounded-full bg-accent/15 text-accent" aria-hidden>
                   <svg viewBox="0 0 10 10" className="size-2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" /></svg>
                 </span>
                 {t(k)}
@@ -347,6 +398,8 @@ function PlanCard({ profile, works, go }) {
           </a>
         </div>
       )}
+
+      <PaymentHistory backend={backend} version={`${profile.plan}-${profile.plan_until}`} />
     </Card>
   );
 }

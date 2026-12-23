@@ -14,7 +14,7 @@ const ease = [0.16, 1, 0.3, 1];
  * One series at a time, so no legend; hover (or tap) a day for its number.
  * On Free: a short note and a link to the plans.
  */
-export default function Stats({ backend, profile }) {
+export default function Stats({ backend, profile, works = 0 }) {
   const { t } = useI18n();
   const plan = planOf(profile);
   const open = !!PLANS[plan.id]?.stats;
@@ -29,16 +29,29 @@ export default function Stats({ backend, profile }) {
     return () => { live = false; };
   }, [open, backend, days]);
 
+  // All-time numbers on top of the card, on every plan.
+  const totals = (
+    <dl className="grid grid-cols-3 gap-3 border-b border-line pb-5">
+      {[[profile.views ?? 0, 'studio.stat.views'], [profile.phone_reveals ?? 0, 'studio.stat.phone'], [works, 'studio.stat.works']].map(([n, key]) => (
+        <div key={key} className="flex min-w-0 flex-col justify-between gap-2">
+          <dt className="meta leading-snug">{t(key)}</dt>
+          <dd className="text-[clamp(1.7rem,1.3rem+1.6vw,2.4rem)] font-medium leading-none tracking-[-0.04em]">{n}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+
   if (!open) {
     return (
-      <Card className="flex flex-wrap items-center justify-between gap-4 lg:col-span-2">
-        <div>
-          <p className="meta">{t('stats.title')}</p>
-          <p className="mt-2 max-w-[60ch] text-[14px] text-muted">{t('stats.locked')}</p>
+      <Card className="lg:col-span-2">
+        <p className="meta mb-4">{t('stats.title')}</p>
+        {totals}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+          <p className="max-w-[60ch] text-[13.5px] text-muted">{t('stats.locked')}</p>
+          <a href="/pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn transition-transform active:scale-[0.97]">
+            {t('studio.plan.see')} <span aria-hidden>→</span>
+          </a>
         </div>
-        <a href="/pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn transition-transform active:scale-[0.97]">
-          {t('studio.plan.see')} <span aria-hidden>→</span>
-        </a>
       </Card>
     );
   }
@@ -49,9 +62,10 @@ export default function Stats({ backend, profile }) {
 
   return (
     <Card className="lg:col-span-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="meta">{t('stats.title')}</p>
-        <p className="text-[12.5px] text-muted">{t('stats.window', { n: DAYS })}</p>
+      <p className="meta mb-4">{t('stats.title')}</p>
+      {totals}
+      <div className="mt-5 flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-[13.5px] font-medium">{t('stats.last')}</p>
       </div>
 
       <div role="tablist" aria-label={t('stats.title')} className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
