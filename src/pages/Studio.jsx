@@ -211,7 +211,7 @@ export default function Studio() {
 
       <div className="container-x mt-6 grid gap-14 md:mt-8 md:gap-20">
         {TABS.map(k => (
-          <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className="last:min-h-[calc(100svh-190px)]">
+          <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={k === TABS[TABS.length - 1] ? "min-h-[calc(100svh-190px)]" : undefined}>
             <h2 id={`studio-h-${k}`} className="mb-5 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
               {t(`studio.tab.${k}`)}
               {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
