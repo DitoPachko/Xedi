@@ -29,17 +29,24 @@ function random(seed) {
 }
 const shuffle = (list, rnd) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-/** This week's photos: photographers in a weekly order, each giving one photo per turn. */
+/**
+ * This week's photos: photographers in a weekly order, each giving one photo per turn, so every
+ * photographer gets an equal share of the wall (with many photographers, as many as fit each show one;
+ * with few, someone with only a handful of photos has them shown again rather than being crowded out).
+ */
 function weeklyPick(creators, max) {
   const rnd = random(weekNumber());
   // sorted first, so the week's order depends only on the week and on who is on the site
   const byId = (a, b) => String(a.id ?? a.slug).localeCompare(String(b.id ?? b.slug));
-  const queues = shuffle([...creators].sort(byId), rnd).map(c => shuffle(c.works.filter(w => w.thumb && w.kind !== 'video').sort(byId), rnd));
+  const queues = shuffle([...creators].sort(byId), rnd)
+    .map(c => shuffle(c.works.filter(w => w.thumb && w.kind !== 'video').sort(byId), rnd))
+    .filter(q => q.length);
+  const unique = queues.reduce((n, q) => n + q.length, 0);
   const out = [];
-  for (let turn = 0; out.length < max && queues.some(q => q.length > turn); turn++) {
-    for (const q of queues) if (q[turn] && out.length < max) out.push(q[turn]);
+  for (let turn = 0; out.length < Math.min(max, Math.max(unique, MIN_PHOTOS)) && queues.length; turn++) {
+    for (const q of queues) if (out.length < max) out.push(q[turn % q.length]);
   }
-  return out;
+  return { photos: out, unique };
 }
 
 export default function HeroWall({ className }) {
@@ -69,11 +76,12 @@ export default function HeroWall({ className }) {
     return () => { io.disconnect(); removeEventListener('scroll', onScroll); clearTimeout(timer); };
   }, []);
 
-  const photos = weeklyPick(creators, shape.max);
-  const enough = photos.length >= MIN_PHOTOS;
-  // Each column gets its own slice of the week's photos (offset so neighbours differ).
+  const { photos, unique } = weeklyPick(creators, shape.max);
+  const enough = unique >= MIN_PHOTOS;
+  // The week's photos go down the columns in turn order (photographer A, B, C…), so each column and
+  // each row mixes photographers; every column starts a little further along, so neighbours differ.
   const columns = enough
-    ? Array.from({ length: shape.cols }, (_, c) => Array.from({ length: shape.perCol }, (_, k) => photos[(c * 5 + k * shape.cols + c) % photos.length]))
+    ? Array.from({ length: shape.cols }, (_, c) => Array.from({ length: shape.perCol }, (_, k) => photos[(c * shape.perCol + k + c * 2) % photos.length]))
     : [];
 
   return (
