@@ -21,9 +21,8 @@ const spring = { type: 'spring', stiffness: 420, damping: 36 };
  */
 const LOOK = { compact: true, standardFirst: true, navyPro: true };
 const C = LOOK.compact;
-// The highlighted card: deep blue in both themes, with light-yellow details and a blue button.
-// Inside it "ink" is the card, "canvas" the text.
-const NAVY = { '--ink': '#14224F', '--canvas': '#F3F5FB', '--accent': '#FFD54A', '--accent-text': '#FFD54A', '--on-accent': '#1A1206', background: 'linear-gradient(165deg, #1D3170 0%, #121C40 70%)', borderColor: 'rgba(120,150,255,0.35)' };
+// The deep-blue card: its own ink, paper and accent, the same in light and dark.
+const NAVY = { '--ink': '#14224F', '--canvas': '#F3F5FB', '--accent': '#5B85F5', background: 'linear-gradient(165deg, #1D3170 0%, #121C40 70%)', borderColor: 'rgba(120,150,255,0.35)' };
 
 /**
  * /pricing: Standard, Pro and Max, plus Studio for teams. Free is not sold here:
@@ -245,7 +244,7 @@ function PeriodToggle({ period, setPeriod }) {
           {period === p && <motion.span layoutId="period" transition={spring} className="absolute inset-0 rounded-full bg-ink shadow-btn" />}
           <span className="relative">{t(p === 'year' ? 'pricing.yearly' : 'pricing.monthly')}</span>
           {p === 'year' && (
-            <span className={cn('relative hidden rounded-full px-2 py-0.5 font-mono text-[10px] transition-colors sm:inline', period === p ? 'bg-accent text-on-accent' : 'bg-accent/12 text-accent')}>
+            <span className={cn('relative hidden rounded-full px-2 py-0.5 font-mono text-[10px] transition-colors sm:inline', period === p ? 'bg-accent text-white' : 'bg-accent/12 text-accent')}>
               {t('pricing.save')}
             </span>
           )}
@@ -296,7 +295,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         {current ? (
           <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px]', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>{paid && <CheckIcon className="size-2.5" />}{t(paid ? 'pricing.youHave' : 'pricing.current')}</span>
         ) : badge ? (
-          <span className="rounded-full bg-accent px-3 py-1 text-[11.5px] text-on-accent">{badge}</span>
+          <span className="rounded-full bg-accent px-3 py-1 text-[11.5px] text-white">{badge}</span>
         ) : null}
       </div>
       <p className={cn(C ? 'mt-1 text-[13px]' : 'mt-1.5 text-[13.5px]', featured ? 'text-canvas/65' : 'text-muted')}>{t(`pricing.tag.${id}`)}</p>
@@ -308,7 +307,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
             {/* the old price, struck out with a bold slash */}
             <span aria-hidden className="absolute -inset-x-1 top-1/2 h-[2.5px] -translate-y-1/2 -rotate-[10deg] rounded-full bg-accent" />
           </del>
-          <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11.5px] font-medium text-on-accent">{t('pricing.sale', { n: Math.round((1 - price / was) * 100) })}</span>
+          <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11.5px] font-medium text-white">{t('pricing.sale', { n: Math.round((1 - price / was) * 100) })}</span>
         </p>
       )}
       <div className={cn('flex items-baseline gap-2', was > price ? 'mt-2' : C ? 'mt-4' : 'mt-6')}>
@@ -335,17 +334,17 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         {rows.map(({ label: [key, vars], on, fresh, unlimited }, i) => (
           <li key={i} className={cn('flex items-start gap-3', !on && (featured ? 'text-canvas/45' : 'text-muted'), fresh && 'font-medium')}>
             {unlimited ? (
-              <span className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[14px] font-semibold leading-none text-on-accent" aria-hidden>∞</span>
+              <span className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[14px] font-semibold leading-none text-white" aria-hidden>∞</span>
             ) : on ? (
               <span className={cn('mt-[3px] grid size-4 shrink-0 place-items-center rounded-full',
-                fresh ? 'bg-accent text-on-accent' : featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>
+                fresh ? 'bg-accent text-white' : featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>
                 <CheckIcon className="size-2.5" />
               </span>
             ) : (
               <Cross delay={0.35 + i * 0.06} />
             )}
             {unlimited ? (
-              <span className={cn('font-semibold text-accent', C ? 'text-[14.5px]' : 'text-[15.5px]')}>{t(key, vars ?? undefined)}</span>
+              <span className={cn('bg-gradient-to-r from-accent to-[#6E93FF] bg-clip-text font-semibold text-transparent', C ? 'text-[14.5px]' : 'text-[15.5px]')}>{t(key, vars ?? undefined)}</span>
             ) : (
               <span className="flex flex-wrap items-baseline gap-x-2">{t(key, vars ?? undefined)}</span>
             )}
@@ -357,7 +356,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         {(() => {
           const cls = cn(
             C ? 'h-11' : 'h-12', 'group flex w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98] disabled:opacity-60',
-            popular ? 'bg-[#5B85F5] text-white shadow-[0_12px_30px_-10px_#5B85F5]'
+            popular ? 'bg-accent text-white shadow-[0_12px_30px_-10px_var(--accent)]'
               : featured ? 'bg-canvas text-ink'
               : id === 'max' ? 'bg-ink text-canvas'
               : 'border border-line bg-surface-2/60 text-ink hover:border-ink',
@@ -401,7 +400,7 @@ function Cross({ delay = 0 }) {
     transition: { duration: 0.35, delay: delay + i * 0.12, ease },
   });
   return (
-    <span className="mt-[3px] grid size-4 shrink-0 place-items-center rounded-full bg-muted/15 text-muted" role="img" aria-label="✕">
+    <span className="mt-[3px] grid size-4 shrink-0 place-items-center rounded-full bg-accent/15 text-accent" role="img" aria-label="✕">
       <svg viewBox="0 0 10 10" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
         <motion.path d="M2 2L8 8" {...stroke(0)} />
         <motion.path d="M8 2L2 8" {...stroke(1)} />
