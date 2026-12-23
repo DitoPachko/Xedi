@@ -71,7 +71,7 @@ export default function ScrollTabs({ items, value, onChange, label, layoutId = '
               {on && <motion.span layoutId={layoutId} transition={{ type: 'spring', stiffness: 460, damping: 38 }} className="absolute inset-0 -z-0 rounded-full bg-ink shadow-btn" />}
               <span className="relative whitespace-nowrap">{it.label}</span>
               {it.count != null && <span className={cn('relative font-mono text-[11px]', on ? 'text-canvas/70' : 'text-muted')}>{it.count}</span>}
-              {it.badge > 0 && <span className="relative inline-grid min-w-[18px] place-items-center rounded-full bg-accent px-1 font-mono text-[10.5px] leading-[18px] text-white">{it.badge}</span>}
+              {it.badge > 0 && <span className="relative inline-grid min-w-[18px] place-items-center rounded-full bg-accent px-1 font-mono text-[10.5px] leading-[18px] text-on-accent">{it.badge}</span>}
             </button>
           );
         })}

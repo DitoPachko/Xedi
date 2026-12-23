@@ -182,7 +182,7 @@ function ReviewForm({ open, onClose, creator }) {
                       </button>
                     ))}
                   </div>
-                  {errors.rating && <p className="mt-1 text-[12.5px] text-accent">{errors.rating}</p>}
+                  {errors.rating && <p className="mt-1 text-[12.5px] text-danger">{errors.rating}</p>}
                 </fieldset>
                 <Input compact label={t('req.name')} autoComplete="name" maxLength={60} value={f.name} onChange={set('name')} error={errors.name} />
                 <TextArea label={t('rev.body')} placeholder={t('rev.bodyPh')} rows={4} maxLength={1000} value={f.body} onChange={set('body')} error={errors.body} />

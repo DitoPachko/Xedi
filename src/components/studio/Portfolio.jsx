@@ -184,7 +184,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px]">{q.name}</span>
-                    <span className={cn('block text-[12px]', q.stage === 'error' ? 'text-accent' : 'text-muted')}>{q.error ?? (q.stage === 'queued' ? '…' : t(`studio.stage.${q.stage}`))}</span>
+                    <span className={cn('block text-[12px]', q.stage === 'error' ? 'text-danger' : 'text-muted')}>{q.error ?? (q.stage === 'queued' ? '…' : t(`studio.stage.${q.stage}`))}</span>
                   </span>
                   <StageIcon stage={q.stage} />
                 </motion.li>
@@ -300,7 +300,7 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
             <div className="flex items-center gap-2 border-t border-line bg-accent/5 px-3 py-2.5">
               <span className="min-w-0 flex-1 text-[13px]">{t('studio.w.confirmLong')}</span>
               <button type="button" onClick={() => setConfirm(false)} className="h-9 rounded-full px-4 text-[13px] hover:bg-surface-2">{t('studio.w.no')}</button>
-              <button type="button" onClick={async () => { await backend.deleteWork(w.id); onDelete(); }} className="h-9 rounded-full bg-accent px-4 text-[13px] font-medium text-white">{t('studio.w.yes')}</button>
+              <button type="button" onClick={async () => { await backend.deleteWork(w.id); onDelete(); }} className="h-9 rounded-full bg-danger px-4 text-[13px] font-medium text-white">{t('studio.w.yes')}</button>
             </div>
           </motion.div>
         )}
@@ -364,7 +364,7 @@ function IconBtn({ label, onClick, active, danger, className, children }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={active || undefined}
       className={cn('grid size-10 place-items-center rounded-full transition-colors', className,
-        active ? 'text-ink' : 'text-muted', danger ? 'hover:bg-accent/10 hover:text-accent' : 'hover:bg-surface-2 hover:text-ink', !onClick && 'cursor-default')}>
+        active ? 'text-ink' : 'text-muted', danger ? 'hover:bg-danger/10 hover:text-danger' : 'hover:bg-surface-2 hover:text-ink', !onClick && 'cursor-default')}>
       <svg viewBox="0 0 20 20" className="size-[18px]" aria-hidden>{children}</svg>
     </button>
   );
@@ -410,11 +410,11 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onDelet
             {confirm ? (
               <span className="inline-flex flex-wrap items-center gap-1 text-[12px]">
                 <span className="px-1 text-muted">{count ? t('album.deleteConfirmN', { n: count }) : t('album.deleteConfirm')}</span>
-                <button type="button" onClick={() => onDelete(current.id)} className="rounded-full bg-accent px-3 py-1.5 text-white">{t('studio.w.yes')}</button>
+                <button type="button" onClick={() => onDelete(current.id)} className="rounded-full bg-danger px-3 py-1.5 text-white">{t('studio.w.yes')}</button>
                 <button type="button" onClick={() => setConfirm(false)} className="rounded-full px-3 py-1.5 hover:bg-surface-2">{t('studio.w.no')}</button>
               </span>
             ) : (
-              <button type="button" onClick={() => setConfirm(true)} className="rounded-full px-3 py-1.5 text-[12px] text-muted transition-colors hover:bg-accent/10 hover:text-accent">{t('album.delete')}</button>
+              <button type="button" onClick={() => setConfirm(true)} className="rounded-full px-3 py-1.5 text-[12px] text-muted transition-colors hover:bg-danger/10 hover:text-danger">{t('album.delete')}</button>
             )}
           </span>
         </div>
@@ -496,7 +496,7 @@ function FirstAlbum({ onCreate }) {
 
 function StageIcon({ stage }) {
   if (stage === 'done') return <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="grid size-6 place-items-center rounded-full bg-available text-white"><CheckIcon className="size-3" /></motion.span>;
-  if (stage === 'error') return <span className="grid size-6 place-items-center rounded-full bg-accent/15 font-mono text-[12px] text-accent">!</span>;
+  if (stage === 'error') return <span className="grid size-6 place-items-center rounded-full bg-danger/15 font-mono text-[12px] text-danger">!</span>;
   return <Spinner className="size-4 text-muted" />;
 }
 

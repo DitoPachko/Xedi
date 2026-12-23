@@ -125,7 +125,7 @@ function AvatarCard({ backend, profile, onSaved }) {
       <div className="min-w-0 flex-1">
         <h2 className="text-[17px] font-medium">{t('studio.f.avatar')}</h2>
         <p className="mt-1 text-[13.5px] text-muted">{t('studio.f.avatarHint')}</p>
-        {error && <p className="mt-2 text-[13px] text-accent" role="alert">{error}</p>}
+        {error && <p className="mt-2 text-[13px] text-danger" role="alert">{error}</p>}
       </div>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onFile} />
       <button type="button" onClick={() => input.current?.click()} disabled={busy} className="col-span-2 h-10 w-fit rounded-full border border-line bg-surface px-5 text-[13.5px] font-medium shadow-card transition-colors hover:border-ink sm:col-auto">

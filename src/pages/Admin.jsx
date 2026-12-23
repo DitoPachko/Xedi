@@ -178,7 +178,7 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
                 <button type="button" onClick={() => onFeature('profile', p.id, !p.featured)} aria-pressed={!!p.featured}
                   className={cn('flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors', p.featured ? 'border-accent/60 bg-accent/10' : 'border-line hover:border-line-2')}>
                   <span className="min-w-0"><span className="block font-medium">{t('admin.featureProfile')}</span><span className="block text-[12px] text-muted">{t('admin.featureProfileSub')}</span></span>
-                  <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', p.featured ? 'bg-accent text-white' : 'bg-surface-2 text-muted')}><Star filled={!!p.featured} /></span>
+                  <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', p.featured ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted')}><Star filled={!!p.featured} /></span>
                 </button>
                 <button type="button" onClick={() => onVerify(p.id, !p.verified)} aria-pressed={!!p.verified}
                   className={cn('flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors', p.verified ? 'border-[#2f6fdb]/50 bg-[#2f6fdb]/10' : 'border-line hover:border-line-2')}>
@@ -489,7 +489,7 @@ function AdminAlbum({ album: g, albums, busy, onBack, onRename, onCat, onDelete,
         <span className="font-mono text-[12px] text-muted">{t('album.count', { n: g.list.length })}</span>
         {busy && <Spinner className="size-4 text-muted" />}
         {real && !g.list.length && (
-          <button type="button" onClick={onDelete} className="ml-auto rounded-full px-3 py-1.5 text-[12px] text-muted hover:bg-accent/10 hover:text-accent">{t('album.delete')}</button>
+          <button type="button" onClick={onDelete} className="ml-auto rounded-full px-3 py-1.5 text-[12px] text-muted hover:bg-danger/10 hover:text-danger">{t('album.delete')}</button>
         )}
       </div>
       {g.list.length ? (
@@ -503,7 +503,7 @@ function AdminAlbum({ album: g, albums, busy, onBack, onRename, onCat, onDelete,
               </button>
               <button type="button" onClick={() => onFeature('work', w.id, !w.featured)} aria-pressed={!!w.featured} title={t('admin.featureWork')} aria-label={t('admin.featureWork')}
                 className={cn('absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full shadow-card transition-opacity focus:opacity-100 group-hover:opacity-100',
-                  w.featured ? 'bg-accent text-white opacity-100' : 'bg-surface/95 text-ink opacity-0 [@media(hover:none)]:opacity-100')}>
+                  w.featured ? 'bg-accent text-on-accent opacity-100' : 'bg-surface/95 text-ink opacity-0 [@media(hover:none)]:opacity-100')}>
                 <Star filled={!!w.featured} />
               </button>
               {albums.length > 0 && (

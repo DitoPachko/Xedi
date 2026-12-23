@@ -232,7 +232,7 @@ function PeriodToggle({ period, setPeriod }) {
           {period === p && <motion.span layoutId="period" transition={spring} className="absolute inset-0 rounded-full bg-ink shadow-btn" />}
           <span className="relative">{t(p === 'year' ? 'pricing.yearly' : 'pricing.monthly')}</span>
           {p === 'year' && (
-            <span className={cn('relative hidden rounded-full px-2 py-0.5 font-mono text-[10px] transition-colors sm:inline', period === p ? 'bg-accent text-white' : 'bg-accent/12 text-accent')}>
+            <span className={cn('relative hidden rounded-full px-2 py-0.5 font-mono text-[10px] transition-colors sm:inline', period === p ? 'bg-accent text-on-accent' : 'bg-accent/12 text-accent')}>
               {t('pricing.save')}
             </span>
           )}
@@ -297,14 +297,14 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
           {/* tier marks: one, two, three */}
           <span className="flex gap-1" aria-hidden>
             {[1, 2, 3].map(k => (
-              <span key={k} className={cn('size-1.5 rounded-full', k <= PLANS[id].rank ? (featured || id === 'max' ? 'bg-accent' : 'bg-ink') : featured ? 'bg-canvas/20' : 'bg-line')} />
+              <span key={k} className={cn('size-1.5 rounded-full', k <= PLANS[id].rank ? (featured ? 'bg-canvas' : 'bg-ink') : featured ? 'bg-canvas/20' : 'bg-line')} />
             ))}
           </span>
         </h2>
         {current ? (
           <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px]', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>{paid && <CheckIcon className="size-2.5" />}{t(paid ? 'pricing.youHave' : 'pricing.current')}</span>
         ) : badge ? (
-          <span className="rounded-full bg-accent px-3 py-1 text-[11.5px] text-white">{badge}</span>
+          <span className="rounded-full bg-accent px-3 py-1 text-[11.5px] text-on-accent">{badge}</span>
         ) : null}
       </div>
       <p className={cn('mt-1.5 text-[13.5px]', featured ? 'text-canvas/65' : 'text-muted')}>{t(`pricing.tag.${id}`)}</p>
@@ -312,8 +312,8 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
       {/* on sale: the old price crossed out, with a sale tag */}
       {was > price && (
         <p className="mt-5 flex flex-wrap items-center gap-2">
-          <span className={cn('font-mono text-[18px] line-through decoration-accent decoration-2', featured ? 'text-canvas/55' : 'text-muted')}>{money(was, lang)} ₾</span>
-          <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11.5px] font-medium text-white">{t('pricing.sale', { n: Math.round((1 - price / was) * 100) })}</span>
+          <span className={cn('font-mono text-[18px] line-through decoration-2', featured ? 'text-canvas/55 decoration-canvas' : 'text-muted decoration-ink')}>{money(was, lang)} ₾</span>
+          <span className={cn('rounded-full px-2.5 py-0.5 text-[11.5px] font-medium', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>{t('pricing.sale', { n: Math.round((1 - price / was) * 100) })}</span>
         </p>
       )}
       <div className={cn('flex items-baseline gap-2', was > price ? 'mt-2' : 'mt-6')}>
@@ -334,23 +334,23 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
           {t('pricing.perDay', { n: (price / (period === 'year' ? 365 : 30)).toLocaleString(lang === 'ka' ? 'ka-GE' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
         </p>
       )}
-      {note && <p className={cn('mt-3 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[12.5px]', featured ? 'bg-canvas/12 text-canvas' : 'bg-accent/10 text-accent')}><span className="size-1.5 rounded-full bg-accent" />{note}</p>}
+      {note && <p className={cn('mt-3 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[12.5px]', featured ? 'bg-canvas/12 text-canvas' : 'bg-accent/10 text-accent')}><span className={cn('size-1.5 rounded-full', featured ? 'bg-canvas' : 'bg-accent')} />{note}</p>}
 
       <ul className="mt-6 grid gap-3 text-[14px]">
         {rows.map(({ label: [key, vars], on, fresh, unlimited }, i) => (
           <li key={i} className={cn('flex items-start gap-3', !on && (featured ? 'text-canvas/45' : 'text-muted'), fresh && 'font-medium')}>
             {unlimited ? (
-              <span className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[14px] font-semibold leading-none text-white" aria-hidden>∞</span>
+              <span className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[14px] font-semibold leading-none text-on-accent" aria-hidden>∞</span>
             ) : on ? (
               <span className={cn('mt-[3px] grid size-4 shrink-0 place-items-center rounded-full',
-                fresh ? 'bg-accent text-white' : featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>
+                fresh ? (featured ? 'bg-canvas text-ink' : 'bg-accent text-on-accent') : featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>
                 <CheckIcon className="size-2.5" />
               </span>
             ) : (
               <Cross delay={0.35 + i * 0.06} />
             )}
             {unlimited ? (
-              <span className="bg-gradient-to-r from-accent to-[#F5A24A] bg-clip-text text-[15.5px] font-semibold text-transparent">{t(key, vars ?? undefined)}</span>
+              <span className="text-[15.5px] font-semibold">{t(key, vars ?? undefined)}</span>
             ) : (
               <span className="flex flex-wrap items-baseline gap-x-2">{t(key, vars ?? undefined)}</span>
             )}
@@ -362,7 +362,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         {(() => {
           const cls = cn(
             'group flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98] disabled:opacity-60',
-            popular ? 'bg-accent text-white shadow-[0_12px_30px_-10px_var(--accent)]'
+            popular ? (featured ? 'bg-canvas text-ink' : 'bg-accent text-on-accent')
               : featured ? 'bg-canvas text-ink'
               : id === 'max' ? 'bg-ink text-canvas'
               : 'border border-line bg-surface-2/60 text-ink hover:border-ink',
@@ -385,19 +385,19 @@ function Popular() {
     <span className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2">
       <motion.span
         initial={{ opacity: 0, y: 6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.7, delay: 0.45, ease }}
-        className="relative inline-flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-r from-[#C9590A] via-[#F28C28] to-[#C9590A] px-4 py-1.5 text-[12px] font-medium tracking-[0.01em] text-white shadow-[0_10px_30px_-10px_rgba(201,89,10,0.8)]"
+        className="relative inline-flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-line-2 bg-surface px-4 py-1.5 text-[12px] font-medium tracking-[0.01em] text-ink shadow-card"
       >
         <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden><path d="M5 0l1.3 3.7L10 5 6.3 6.3 5 10 3.7 6.3 0 5l3.7-1.3z" fill="currentColor" /></svg>
         {t('pricing.popular')}
         {/* a slow sheen across the ribbon */}
-        <motion.span aria-hidden className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/35 to-transparent"
+        <motion.span aria-hidden className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-ink/10 to-transparent"
           animate={{ x: ['0%', '400%'] }} transition={{ duration: 2.4, delay: 1.2, repeat: Infinity, repeatDelay: 4, ease: 'easeInOut' }} />
       </motion.span>
     </span>
   );
 }
 
-/** "Not included": a red cross that draws itself in when the card appears. */
+/** "Not included": a grey cross that draws itself in when the card appears. */
 function Cross({ delay = 0 }) {
   const stroke = i => ({
     initial: { pathLength: 0 },
@@ -406,7 +406,7 @@ function Cross({ delay = 0 }) {
     transition: { duration: 0.35, delay: delay + i * 0.12, ease },
   });
   return (
-    <span className="mt-[3px] grid size-4 shrink-0 place-items-center rounded-full bg-accent/15 text-accent" role="img" aria-label="✕">
+    <span className="mt-[3px] grid size-4 shrink-0 place-items-center rounded-full bg-muted/15 text-muted" role="img" aria-label="✕">
       <svg viewBox="0 0 10 10" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
         <motion.path d="M2 2L8 8" {...stroke(0)} />
         <motion.path d="M8 2L2 8" {...stroke(1)} />

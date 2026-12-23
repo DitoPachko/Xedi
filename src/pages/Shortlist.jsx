@@ -110,7 +110,7 @@ export default function Shortlist({ shared = null }) {
                     <Cell label={t('profile.years')}>{t('profile.yearsN', { n: new Date().getFullYear() - c.since })}</Cell>
                   </dl>
                   {!isShared && (
-                    <button type="button" onClick={() => list.remove(c.slug)} className="justify-self-start rounded-full px-3 py-1.5 text-[12.5px] text-muted transition-colors hover:bg-accent/10 hover:text-accent lg:justify-self-end">
+                    <button type="button" onClick={() => list.remove(c.slug)} className="justify-self-start rounded-full px-3 py-1.5 text-[12.5px] text-muted transition-colors hover:bg-danger/10 hover:text-danger lg:justify-self-end">
                       {t('sl.remove')}
                     </button>
                   )}

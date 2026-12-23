@@ -125,11 +125,11 @@ export default function Requests({ backend, profile, items, setItems, onSaved })
                 )}
                 {confirm === r.id ? (
                   <span className="inline-flex items-center gap-1 text-[12px]">
-                    <button type="button" onClick={() => remove(r.id)} className="rounded-full bg-accent px-3 py-1.5 text-white">{t('studio.w.yes')}</button>
+                    <button type="button" onClick={() => remove(r.id)} className="rounded-full bg-danger px-3 py-1.5 text-white">{t('studio.w.yes')}</button>
                     <button type="button" onClick={() => setConfirm(null)} className="rounded-full px-3 py-1.5 hover:bg-surface-2">{t('studio.w.no')}</button>
                   </span>
                 ) : (
-                  <button type="button" onClick={() => setConfirm(r.id)} className="rounded-full px-3 py-1.5 text-[12.5px] text-muted hover:bg-accent/10 hover:text-accent">{t('studio.w.delete')}</button>
+                  <button type="button" onClick={() => setConfirm(r.id)} className="rounded-full px-3 py-1.5 text-[12.5px] text-muted hover:bg-danger/10 hover:text-danger">{t('studio.w.delete')}</button>
                 )}
               </span>
             </div>

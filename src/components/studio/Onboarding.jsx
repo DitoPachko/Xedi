@@ -92,7 +92,7 @@ function Step({ title, sub, children, onBack, onSkip, onNext, nextLabel, busy, c
         {sub && <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted">{sub}</p>}
       </div>
       <div className="grid gap-5">{children}</div>
-      {error && <p className="text-[13.5px] text-accent" role="alert">{error}</p>}
+      {error && <p className="text-[13.5px] text-danger" role="alert">{error}</p>}
       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-6">
         {onBack && (
           <button type="button" onClick={onBack} className="h-11 rounded-full px-4 text-[14px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">← {t('onb.back')}</button>
@@ -311,7 +311,7 @@ function PhotosStep({ backend, profile, works, setWorks, onSaved, onNext, onBack
                 <span className="absolute right-1.5 top-1.5">
                   {i.state === 'up' ? <span className="grid size-5 place-items-center rounded-full bg-surface/90"><Spinner className="size-3" /></span>
                     : i.state === 'ok' ? <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="grid size-5 place-items-center rounded-full bg-ink text-canvas"><CheckIcon className="size-2.5" /></motion.span>
-                    : <span className="grid size-5 place-items-center rounded-full bg-accent font-mono text-[11px] text-white">!</span>}
+                    : <span className="grid size-5 place-items-center rounded-full bg-accent font-mono text-[11px] text-on-accent">!</span>}
                 </span>
               </motion.li>
             ))}

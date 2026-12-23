@@ -1,5 +1,3 @@
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { useRef } from 'react';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { BRAND } from '../lib/brand';
@@ -8,14 +6,11 @@ import SpecularButton from '../components/motion/SpecularButton';
 import { SplitHeading } from '../components/Reveal';
 
 export default function Footer() {
-  const { t, lang, brand } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useAuth();
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
-  const y = useTransform(scrollYProgress, [0, 1], ['35%', '0%']);
 
   return (
-    <footer id="join" ref={ref} className={cn('relative overflow-hidden border-t border-line', !user && 'pt-20 md:pt-24')}>
+    <footer id="join" className={cn('relative overflow-hidden border-t border-line', !user && 'pt-20 md:pt-24')}>
       {/* "Are you a photographer?" is for visitors; someone signed in already has a page */}
       {!user && <div className="container-x grid gap-10 md:grid-cols-[1.3fr_1fr] md:items-end">
         <SplitHeading key={lang} text={t('footer.ask')} className="max-w-[12em] text-[clamp(2.25rem,1.2rem+4vw,5rem)] font-medium leading-[1] tracking-[-0.04em]" />
@@ -39,11 +34,6 @@ export default function Footer() {
         <span className="meta">{t('footer.made')}</span>
       </div>
 
-      <div className="pointer-events-none select-none overflow-hidden" aria-hidden>
-        <motion.p style={{ y }} className="font-display whitespace-nowrap text-center text-[clamp(3rem,14vw,17rem)] leading-[1.1] text-ink/[0.07]">
-          {brand}
-        </motion.p>
-      </div>
       <div className="pb-5" />
     </footer>
   );

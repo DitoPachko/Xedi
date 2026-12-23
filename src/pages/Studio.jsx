@@ -235,7 +235,7 @@ export default function Studio() {
             <h2 id={`studio-h-${k}`} className="mb-5 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
               {t(`studio.tab.${k}`)}
               {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
-              {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-white">{unread}</span>}
+              {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-on-accent">{unread}</span>}
             </h2>
             {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
             {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
@@ -290,7 +290,7 @@ function TabDock({ tab, onChange, unread, dockRef }) {
               {on && <motion.span layoutId="studio-dock" transition={{ type: 'spring', stiffness: 500, damping: 40 }} className="absolute inset-0 -z-10 rounded-full bg-ink" />}
               <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{TAB_ICONS[k]}</svg>
               {on && <span className="truncate text-[12.5px] font-medium">{t(`studio.dock.${k}`)}</span>}
-              {k === 'requests' && unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 font-mono text-[9.5px] text-white">{unread}</span>}
+              {k === 'requests' && unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 font-mono text-[9.5px] text-on-accent">{unread}</span>}
             </button>
           );
         })}
@@ -300,7 +300,7 @@ function TabDock({ tab, onChange, unread, dockRef }) {
 }
 
 function StatusDot({ status }) {
-  const color = { draft: 'bg-muted/60', pending: 'bg-[#d9a441]', approved: 'bg-available', rejected: 'bg-accent' }[status];
+  const color = { draft: 'bg-muted/60', pending: 'bg-[#d9a441]', approved: 'bg-available', rejected: 'bg-danger' }[status];
   return <span className={cn('inline-block size-2 rounded-full', color)} aria-hidden />;
 }
 

@@ -177,7 +177,7 @@ function AccountButton() {
 export function AlertDot({ n, label, className }) {
   return (
     <span role="status" aria-label={label} title={label}
-      className={cn('inline-grid min-w-[18px] place-items-center rounded-full bg-accent px-1 font-mono text-[10.5px] leading-[18px] text-white', className)}>
+      className={cn('inline-grid min-w-[18px] place-items-center rounded-full bg-accent px-1 font-mono text-[10.5px] leading-[18px] text-on-accent', className)}>
       {n > 99 ? '99+' : n}
     </span>
   );
@@ -304,7 +304,7 @@ function BubbleMenu({ open, onNavigate, onClose }) {
                     <span className={cn('flex-1 font-display text-[clamp(1.6rem,7.4vw,2.3rem)] leading-[1.15]', accent(href) && 'text-accent')}>
                       {t(key)}
                     </span>
-                    {badge && <span className="grid h-7 min-w-7 place-items-center rounded-full bg-accent px-2 font-mono text-[12px] text-white">{badge}</span>}
+                    {badge && <span className="grid h-7 min-w-7 place-items-center rounded-full bg-accent px-2 font-mono text-[12px] text-on-accent">{badge}</span>}
                     <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-muted transition-transform group-active:translate-x-1" aria-hidden><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>
                   </motion.a>
                 </li>

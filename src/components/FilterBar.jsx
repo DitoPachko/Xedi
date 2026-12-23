@@ -96,7 +96,7 @@ export default function FilterBar({ groups, total, chips, onClear }) {
                   animate={{ scale: 1, width: 'auto' }}
                   exit={{ scale: 0, width: 0 }}
                   transition={spring}
-                  className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 font-mono text-[10px] text-white"
+                  className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 font-mono text-[10px] text-on-accent"
                 >
                   {activeRest}
                 </motion.span>

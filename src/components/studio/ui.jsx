@@ -15,7 +15,7 @@ export function Field({ label, hint, error, children, className, htmlFor }) {
       {children}
       <AnimatePresence initial={false} mode="wait">
         {error ? (
-          <motion.p key="e" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-[12.5px] text-accent" role="alert">{error}</motion.p>
+          <motion.p key="e" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-[12.5px] text-danger" role="alert">{error}</motion.p>
         ) : hint ? (
           <motion.p key="h" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-[12.5px] text-muted">{hint}</motion.p>
         ) : null}
@@ -26,7 +26,7 @@ export function Field({ label, hint, error, children, className, htmlFor }) {
 
 export function Input({ label, hint, error, className, inputClassName, compact, prefix, suffix, ...rest }) {
   const id = useId();
-  const input = <input id={id} aria-invalid={!!error || undefined} className={cn(control, compact ? 'h-11' : 'h-12', error && 'border-accent', prefix && 'font-mono', suffix && 'pr-10', inputClassName)}
+  const input = <input id={id} aria-invalid={!!error || undefined} className={cn(control, compact ? 'h-11' : 'h-12', error && 'border-danger', prefix && 'font-mono', suffix && 'pr-10', inputClassName)}
     style={prefix ? { paddingLeft: `calc(1rem + ${prefix.length}ch)` } : undefined} {...rest} />;
   return (
     <Field label={label} hint={hint} error={error} className={className} htmlFor={id}>
@@ -45,7 +45,7 @@ export function TextArea({ label, hint, error, className, rows = 4, ...rest }) {
   const id = useId();
   return (
     <Field label={label} hint={hint} error={error} className={className} htmlFor={id}>
-      <textarea id={id} rows={rows} className={cn(control, 'resize-y py-3 leading-relaxed', error && 'border-accent')} {...rest} />
+      <textarea id={id} rows={rows} className={cn(control, 'resize-y py-3 leading-relaxed', error && 'border-danger')} {...rest} />
     </Field>
   );
 }
@@ -142,7 +142,7 @@ export function Spinner({ className = 'size-4' }) {
 
 export function Notice({ tone = 'neutral', children, className }) {
   return (
-    <div className={cn('rounded-xl border px-4 py-3 text-[13.5px] leading-relaxed', tone === 'error' ? 'border-accent/40 bg-accent/5 text-ink' : 'border-line bg-surface-2/60 text-ink/90', className)} role={tone === 'error' ? 'alert' : undefined}>
+    <div className={cn('rounded-xl border px-4 py-3 text-[13.5px] leading-relaxed', tone === 'error' ? 'border-danger/40 bg-danger/5 text-ink' : 'border-line bg-surface-2/60 text-ink/90', className)} role={tone === 'error' ? 'alert' : undefined}>
       {children}
     </div>
   );
@@ -174,7 +174,7 @@ export function SaveBar({ dirty, saving, saved, onSave, onReset, error }) {
           className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-3"
         >
           <div className="flex items-center gap-3 rounded-full border border-line bg-surface/95 py-2 pl-5 pr-2 shadow-lift backdrop-blur-md">
-            <span className={cn('text-[13.5px]', error ? 'text-accent' : 'text-ink/90')}>
+            <span className={cn('text-[13.5px]', error ? 'text-danger' : 'text-ink/90')}>
               {error ?? (saved && !dirty ? t('studio.saved') : t('studio.unsaved'))}
             </span>
             {dirty && onReset && !saving && (
