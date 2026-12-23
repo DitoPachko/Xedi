@@ -312,7 +312,10 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
       {/* on sale: the old price crossed out, with a sale tag */}
       {was > price && (
         <p className="mt-5 flex flex-wrap items-center gap-2">
-          <span className={cn('font-mono text-[18px] line-through decoration-2', featured ? 'text-canvas/55 decoration-canvas' : 'text-muted decoration-ink')}>{money(was, lang)} ₾</span>
+          <del className={cn('relative font-mono text-[24px] leading-none no-underline', featured ? 'text-canvas/70' : 'text-ink/60')}>{money(was, lang)} ₾
+            {/* the old price, struck out with a bold red slash */}
+            <span aria-hidden className="absolute -inset-x-1 top-1/2 h-[2.5px] -translate-y-1/2 -rotate-[10deg] rounded-full bg-danger" />
+          </del>
           <span className={cn('rounded-full px-2.5 py-0.5 text-[11.5px] font-medium', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>{t('pricing.sale', { n: Math.round((1 - price / was) * 100) })}</span>
         </p>
       )}
