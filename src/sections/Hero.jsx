@@ -3,7 +3,6 @@ import { useI18n } from '../lib/i18n';
 import { useScrollTo } from '../lib/smooth';
 import { CITIES } from '../data/catalog';
 import { useCatalog } from '../data/store';
-import DriftWall from '../components/motion/DriftWall';
 import SpecularButton from '../components/motion/SpecularButton';
 import { SplitHeading } from '../components/Reveal';
 
@@ -15,7 +14,7 @@ export default function Hero() {
   const { scrollY } = useScroll();
   const fade = useTransform(scrollY, [0, 520], [1, 0]);
   const lift = useTransform(scrollY, [0, 520], [0, -90]);
-  const { creators: CREATORS, works, total } = useCatalog();
+  const { creators: CREATORS, total } = useCatalog();
   const available = CREATORS.filter(c => c.available).length;
 
   const stats = [
@@ -32,7 +31,14 @@ export default function Hero() {
         className="absolute inset-0 -z-20"
         style={{ background: 'radial-gradient(55% 60% at 72% 38%, var(--glow-a), transparent 70%), radial-gradient(40% 40% at 20% 90%, var(--glow-b), transparent 70%)' }}
       />
-      {works.length > 0 && <DriftWall items={works.slice(0, 60)} className="-z-10" />}
+      {/* The photo wall is one ready-made picture (a tilted grid of photos, transparent between them), so
+          scrolling never redraws dozens of tilted photos. It stays still: any motion here cost smoothness. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden [contain:strict]">
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/wall-tall.webp" />
+          <img src="/wall-wide.webp" alt="" decoding="async" fetchPriority="low" className="absolute inset-0 h-full w-full animate-[wall-in_1.2s_ease-out] object-cover" />
+        </picture>
+      </div>
       {/* phones: a paper-coloured veil softens the wall (instead of making the wall itself see-through) */}
       <div aria-hidden className="absolute inset-0 -z-10 bg-canvas/45 md:hidden" />
 

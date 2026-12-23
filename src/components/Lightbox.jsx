@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
+import { useLenis } from '../lib/smooth';
 import { profileHref, useRouter } from '../lib/router';
 import { pad } from '../lib/util';
 import { exifLine } from '../lib/backend/exif';
@@ -42,6 +43,7 @@ const slide = {
 function Lightbox({ state, onClose, onStep }) {
   const { t, L } = useI18n();
   const { navigate } = useRouter();
+  const lenis = useLenis();
   const closeRef = useRef(null);
   const { items, index, dir, sharedId } = state;
   const item = items[index];
@@ -55,14 +57,16 @@ function Lightbox({ state, onClose, onStep }) {
   };
 
   useEffect(() => {
+    lenis?.stop();
     document.documentElement.style.overflow = 'hidden';
     const prev = document.activeElement;
     closeRef.current?.focus({ preventScroll: true });
     return () => {
+      lenis?.start();
       document.documentElement.style.overflow = '';
       prev?.focus?.({ preventScroll: true });
     };
-  }, []);
+  }, [lenis]);
 
   useEffect(() => {
     const onKey = e => {
@@ -87,7 +91,7 @@ function Lightbox({ state, onClose, onStep }) {
       role="dialog"
       aria-modal="true"
       aria-label={L(item.title)}
-     
+      data-lenis-prevent
       className="fixed inset-0 z-[90] flex flex-col"
     >
       <motion.div className="absolute inset-0 bg-canvas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} />

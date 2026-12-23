@@ -75,7 +75,7 @@ export default function RequestForm({ open, onClose, creator, pkg, date }) {
           className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 backdrop-blur-sm md:items-center md:p-6"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}
           onClick={onClose}
-         
+          data-lenis-prevent
         >
           <motion.div
             role="dialog"

@@ -3,7 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { I18nProvider } from './lib/i18n';
 import { ThemeProvider } from './lib/theme';
 import { RouterProvider, useRouter } from './lib/router';
-import { SmoothScroll, useScrollTo } from './lib/smooth';
+import { SmoothScroll, useLenis, useScrollTo } from './lib/smooth';
 import { LightboxProvider } from './components/Lightbox';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
@@ -63,6 +63,7 @@ export default function App() {
 
 function Shell() {
   const { route, navigate } = useRouter();
+  const lenis = useLenis();
   const scrollTo = useScrollTo();
   const pendingAnchor = useRef(null);
 
@@ -98,7 +99,9 @@ function Shell() {
 
   const resetScroll = () => {
     // a pending section jump (goHome) places the page itself
-    if (!pendingAnchor.current) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (pendingAnchor.current) return;
+    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const key = route.name === 'browse' ? `browse-${route.cat}-${route.city}` : route.name === 'creator' ? `creator-${route.slug}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : ['login', 'signup', 'reset'].includes(route.name) ? 'auth' : route.name;
