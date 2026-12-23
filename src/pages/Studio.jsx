@@ -17,6 +17,7 @@ import Stats from '../components/studio/Stats';
 import BusyDates from '../components/studio/BusyDates';
 import Requests from '../components/studio/Requests';
 import { PaymentHistory, PaymentReturn } from '../components/studio/Payments';
+import Onboarding, { resetOnboarded, shouldOnboard } from '../components/studio/Onboarding';
 
 const ease = [0.16, 1, 0.3, 1];
 const TABS = ['overview', 'profile', 'portfolio', 'packages', 'calendar', 'requests'];
@@ -29,6 +30,7 @@ export default function Studio() {
   const { reload } = useCatalog();
   const [tab, setTab] = useState('overview');
   const [works, setWorks] = useState(null);
+  const [setup, setSetup] = useState(null);           // null = not decided yet; true = the first-steps guide is open
 
   const loadWorks = useCallback(async () => {
     if (!backend || !user) return;
@@ -81,6 +83,16 @@ export default function Studio() {
   }
 
   const onSaved = p => { if (p) setProfile(p); reload(); };
+  // A fresh account sees the first-steps guide once: decided on the first full load and
+  // kept, so filling it in (which makes the account no longer "fresh") doesn't close it.
+  if (setup === null) {
+    const first = shouldOnboard(user, profile, works);
+    queueMicrotask(() => setSetup(s => s ?? first));
+    if (first) return <Onboarding backend={backend} user={user} profile={profile} works={works} setWorks={setWorks} onSaved={onSaved} onClose={() => { setSetup(false); setTab('overview'); window.scrollTo(0, 0); }} />;
+  }
+  if (setup) {
+    return <Onboarding backend={backend} user={user} profile={profile} works={works} setWorks={setWorks} onSaved={onSaved} onClose={() => { setSetup(false); setTab('overview'); window.scrollTo(0, 0); }} />;
+  }
   const name = profile.name_ka || profile.name_en || user.email;
   const todo = missing(profile, works);
 
@@ -135,7 +147,7 @@ export default function Studio() {
       <div className="container-x mt-8">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease }}>
-            {tab === 'overview' && <Overview backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={setTab} />}
+            {tab === 'overview' && <Overview backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={setTab} onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }} />}
             {tab === 'profile' && <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />}
             {tab === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
             {tab === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
@@ -153,7 +165,7 @@ function StatusDot({ status }) {
   return <span className={cn('inline-block size-2 rounded-full', color)} aria-hidden />;
 }
 
-function Overview({ backend, profile, works, todo, onSaved, go }) {
+function Overview({ backend, profile, works, todo, onSaved, go, onSetup }) {
   const { t } = useI18n();
   const stats = [
     [profile.views, 'studio.stat.views'],
@@ -163,7 +175,7 @@ function Overview({ backend, profile, works, todo, onSaved, go }) {
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
-      <ProfileCard backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={go} />
+      <ProfileCard backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={go} onSetup={onSetup} />
       <PlanCard profile={profile} works={works} go={go} />
       <Card>
         <dl className="grid grid-cols-3 gap-4">
@@ -183,7 +195,7 @@ function Overview({ backend, profile, works, todo, onSaved, go }) {
 }
 
 /** Profile: one number, one bar, what's left, and the send button. */
-function ProfileCard({ backend, profile, works, todo, onSaved, go }) {
+function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup }) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
@@ -235,6 +247,11 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go }) {
           </SpecularButton>
         )}
       </div>
+      {s === 'draft' && required.length > 1 && (
+        <button type="button" onClick={onSetup} className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink">
+          {t('onb.reopen')} →
+        </button>
+      )}
       {(s === 'pending' || s === 'rejected') && <p className="mt-3 text-[13px] text-muted">{t(`studio.st.${s}.body`)}</p>}
       {s === 'rejected' && profile.review_note && (
         <Notice className="mt-3"><span className="meta mb-1 block">{t('studio.note')}</span>{profile.review_note}</Notice>
