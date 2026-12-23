@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { cn, money } from '../../lib/util';
@@ -7,45 +7,17 @@ import WorkCard from '../WorkCard';
 import HoloCard from '../motion/HoloCard';
 import SpecularButton from '../motion/SpecularButton';
 import { CheckIcon } from '../Icons';
+import ScrollTabs from '../ScrollTabs';
 
 export const TABS = ['photos', 'packages'];
 
-/** Sticky tab bar; the underline slides between tabs (shared layoutId). */
+/** Sticky tab bar: the same pill tabs as Studio. */
 export function TabBar({ tab, onChange, counts }) {
   const { t } = useI18n();
-  const refs = useRef({});
-
-  const onKeyDown = e => {
-    const i = TABS.indexOf(tab);
-    const next = e.key === 'ArrowRight' ? TABS[(i + 1) % TABS.length] : e.key === 'ArrowLeft' ? TABS[(i - 1 + TABS.length) % TABS.length] : null;
-    if (next) { e.preventDefault(); onChange(next); refs.current[next]?.focus(); }
-  };
-
   return (
-    <div className="sticky top-[76px] z-30 -mx-[clamp(16px,3.2vw,48px)] border-b border-line bg-canvas/92 px-[clamp(16px,3.2vw,48px)] backdrop-blur-md">
-      <div role="tablist" aria-orientation="horizontal" onKeyDown={onKeyDown} className="no-scrollbar flex gap-1 overflow-x-auto">
-        {TABS.map(id => {
-          const on = tab === id;
-          return (
-            <button
-              key={id}
-              ref={el => (refs.current[id] = el)}
-              id={`tab-${id}`}
-              role="tab"
-              type="button"
-              aria-selected={on}
-              aria-controls={`panel-${id}`}
-              tabIndex={on ? 0 : -1}
-              onClick={() => onChange(id)}
-              className={cn('relative flex h-14 shrink-0 items-center gap-2 px-3 text-[14px] transition-colors md:px-4', on ? 'text-ink' : 'text-muted hover:text-ink')}
-            >
-              {t(`tab.${id}`)}
-              {counts[id] != null && <span className="font-mono text-[11px] text-muted">{counts[id]}</span>}
-              {on && <motion.span layoutId="tab-underline" transition={{ type: 'spring', stiffness: 420, damping: 36 }} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-accent" />}
-            </button>
-          );
-        })}
-      </div>
+    <div className="sticky top-[72px] z-30 -mx-[clamp(16px,3.2vw,48px)] border-b border-line bg-canvas/92 px-[clamp(16px,3.2vw,48px)] backdrop-blur-md md:top-[76px]">
+      <ScrollTabs layoutId="tab-underline" idPrefix="tab-" value={tab} onChange={onChange} label={t('tab.photos')}
+        items={TABS.map(id => ({ id, label: t(`tab.${id}`), count: counts[id] ?? undefined }))} />
     </div>
   );
 }
@@ -70,22 +42,28 @@ export function TabPanel({ id, children }) {
 
 export function PhotosPanel({ creator }) {
   const open = useLightbox();
-  const [album, setAlbum] = useState('all');
+  const { t } = useI18n();
   const all = creator.works.filter(w => w.kind === 'photo');
-  // Albums that have at least one photo; their cover is the first.
-  const albums = (creator.albums ?? [])
+  // Photos are shown album by album (no mixed "all photos" view). Albums with at least one
+  // photo; their cover is the first. Older photos outside any album gather in "Other photos".
+  const listed = (creator.albums ?? [])
     .map(a => ({ ...a, photos: all.filter(w => w.albumId === a.id) }))
     .filter(a => a.photos.length);
-  const current = albums.find(a => a.id === album);
+  const inAlbums = new Set(listed.flatMap(a => a.photos.map(w => w.id)));
+  const rest = all.filter(w => !inAlbums.has(w.id));
+  const albums = listed.length && rest.length ? [...listed, { id: 'rest', title: null, photos: rest }] : listed;
+  const [album, setAlbum] = useState(null);
+  const current = albums.find(a => a.id === album) ?? albums[0];
   const photos = current ? current.photos : all;
+  const key = current?.id ?? 'all';
 
   return (
     <>
       {albums.length > 0 && (
-        <AlbumRow albums={albums} all={all} active={current ? album : 'all'} onPick={setAlbum} />
+        <AlbumRow albums={albums} active={key} onPick={setAlbum} restLabel={t('album.rest')} />
       )}
       <LayoutGroup id="profile-photos">
-        <motion.div key={current ? album : 'all'} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }} className="columns-2 gap-3 sm:gap-5 lg:columns-3">
+        <motion.div key={key} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }} className="columns-2 gap-3 sm:gap-5 lg:columns-3">
           <AnimatePresence initial={false}>
             {photos.map((w, i) => (
               <WorkCard key={w.id} work={w} showCreator={false} onOpen={() => open(photos, i, { shared: true })} />
@@ -97,10 +75,10 @@ export function PhotosPanel({ creator }) {
   );
 }
 
-/** Album covers above the photos; the first card shows everything. */
-function AlbumRow({ albums, all, active, onPick }) {
+/** Album covers above the photos; tapping one shows its photos. */
+function AlbumRow({ albums, active, onPick, restLabel }) {
   const { t, L } = useI18n();
-  const cards = [{ id: 'all', title: null, photos: all }, ...albums];
+  const cards = albums;
   return (
     <div className="no-scrollbar -mx-[clamp(16px,3.2vw,48px)] mb-8 flex gap-3 overflow-x-auto px-[clamp(16px,3.2vw,48px)] pb-1" role="tablist" aria-label={t('album.title')}>
       {cards.map(a => {
@@ -117,9 +95,8 @@ function AlbumRow({ albums, all, active, onPick }) {
           >
             <span className={cn('relative block aspect-[4/5] overflow-hidden rounded-[14px] bg-surface-2 ring-offset-2 ring-offset-canvas transition-shadow duration-300', on ? 'ring-2 ring-ink' : 'ring-0')} style={{ backgroundColor: cover?.tone }}>
               {cover && <img src={cover.thumb} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />}
-              {a.id === 'all' && <span className="absolute inset-0 bg-ink/35" aria-hidden />}
             </span>
-            <span className="mt-2 block truncate text-[13.5px] font-medium">{a.title ? L(a.title) : t('album.all')}</span>
+            <span className="mt-2 block truncate text-[13.5px] font-medium">{a.title ? L(a.title) : restLabel}</span>
             <span className="block font-mono text-[11px] text-muted">{t('album.count', { n: a.photos.length })}</span>
           </button>
         );

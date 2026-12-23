@@ -103,3 +103,20 @@ export function exifLine(e) {
     e.iso && `ISO ${e.iso}`,
   ].filter(Boolean).join(' · ');
 }
+
+/**
+ * Files in the order they were taken (oldest first). Phones hand over picked photos in
+ * their own order; this reads only each file's small header. Photos without a date keep
+ * their file date, then their name ("DSC00065" before "DSC00083").
+ */
+export async function sortByTaken(files) {
+  const list = await Promise.all([...files].map(async (f, i) => {
+    let taken = null;
+    try { taken = (await readExif(f))?.taken ?? null; } catch { taken = null; }
+    return { f, i, key: taken ? Date.parse(taken.replace(' ', 'T')) || null : null };
+  }));
+  const at = x => x.key ?? x.f.lastModified ?? 0;
+  return list
+    .sort((a, b) => at(a) - at(b) || a.f.name.localeCompare(b.f.name, undefined, { numeric: true }) || a.i - b.i)
+    .map(x => x.f);
+}

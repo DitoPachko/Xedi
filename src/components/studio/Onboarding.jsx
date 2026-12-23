@@ -5,6 +5,7 @@ import { CITIES } from '../../data/catalog';
 import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../../lib/role';
 import { MIN_WORKS, THIS_YEAR, cleanAlbums, cleanInstagram, newAlbumId, normalizePhone, validPhone } from '../../lib/backend/shape';
 import { cleanUsername, usernameProblem } from '../../lib/username';
+import { sortByTaken } from '../../lib/backend/exif';
 import { limitsOf } from '../../lib/plans';
 import { cn, initials } from '../../lib/util';
 import { CheckIcon } from '../Icons';
@@ -260,7 +261,7 @@ function PhotosStep({ backend, profile, works, setWorks, onSaved, onNext, onBack
   const room = Math.max(0, limitsOf(profile).works - works.length);
 
   const pick = async files => {
-    const list = [...files].slice(0, room);
+    const list = (await sortByTaken(files)).slice(0, room);
     if (!list.length) return;
     setError(null);
     let album = albums[0];
@@ -291,7 +292,7 @@ function PhotosStep({ backend, profile, works, setWorks, onSaved, onNext, onBack
     <Step title={t('onb.photos.title')} sub={t('onb.photos.sub')} error={error} onBack={onBack} canNext={!busy}
       onSkip={() => onNext(false)} onNext={() => onNext(okCount > 0)} nextLabel={okCount ? t('onb.next') : t('onb.photos.noPhotos')}>
       <Input label={t('onb.photos.album')} value={title} maxLength={60} onChange={e => setTitle(e.target.value)} hint={t('onb.photos.albumHint')} />
-      <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => { pick(e.target.files); e.target.value = ''; }} />
+      <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => { pick([...e.target.files]); e.target.value = ''; }} />
       <button type="button" onClick={() => input.current?.click()} disabled={busy || !room}
         className="grid place-items-center gap-2 rounded-[18px] border border-dashed border-line-2 bg-surface px-6 py-10 text-center transition-colors hover:border-ink/50 disabled:opacity-50">
         <span className="grid size-12 place-items-center rounded-full border border-line bg-surface-2">

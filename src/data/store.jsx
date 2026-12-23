@@ -40,7 +40,9 @@ export function CatalogProvider({ children }) {
     const creators = listed.map((c, i) => [c, i]).sort((a, b) => first(a[0]) - first(b[0]) || a[1] - b[1]).map(([c]) => c);
     const lead = roundRobin(creators.filter(c => c.plan === 'max').map(c => c.works.slice(0, BOOSTED)));
     const leadIds = new Set(lead.map(w => w.id));
-    const works = [...lead, ...listed.flatMap(c => c.works).filter(w => !leadIds.has(w.id))];
+    // The rest of the feed is mixed: a random order per visit, so it never reads as one
+    // photographer's album after another (and stays put while the visitor browses).
+    const works = [...lead, ...shuffled(listed.flatMap(c => c.works).filter(w => !leadIds.has(w.id)))];
     const bySlug = new Map(creators.map(c => [c.slug, c]));
     if (own && !bySlug.has(own.slug)) { own.preview = true; bySlug.set(own.slug, own); }
     // Front page: the admin's picks and Max photographers lead; other photographers fill in.
@@ -62,6 +64,15 @@ export function CatalogProvider({ children }) {
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
 }
+
+/** A random order that is the same for the whole visit (seeded once per page load). */
+const SEED = Math.floor(Math.random() * 2 ** 31);
+function rank(id) {
+  let h = SEED ^ 0x9e3779b9;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x5bd1e995) ^ (h >>> 15);
+  return (h ^ (h >>> 13)) >>> 0;
+}
+const shuffled = list => list.map(w => [rank(String(w.id)), w]).sort((a, b) => a[0] - b[0]).map(([, w]) => w);
 
 /** Spotlight: at least 4 cards, up to 6 real ones. Up close: 7 photos. */
 const SPOT_MIN = 4;

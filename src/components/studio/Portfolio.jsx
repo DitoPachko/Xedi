@@ -4,7 +4,7 @@ import { useI18n } from '../../lib/i18n';
 import { CATEGORIES } from '../../data/catalog';
 import { ALBUMS_MAX, ALBUM_TITLE_MAX, MIN_WORKS, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
 import { limitsOf, planOf } from '../../lib/plans';
-import { exifLine } from '../../lib/backend/exif';
+import { exifLine, sortByTaken } from '../../lib/backend/exif';
 import { cn } from '../../lib/util';
 import { CheckIcon } from '../Icons';
 import { Card, Chip, Spinner, useErrorText } from './ui';
@@ -42,15 +42,20 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const albumIds = new Set(albums.map(a => a.id));
   const loose = works.filter(w => !albumIds.has(w.album_id));
   const [albumPick, setAlbum] = useState(() => albums[0]?.id ?? 'all');
-  const album = albumIds.has(albumPick) || (albumPick === 'none' && loose.length) ? albumPick : 'all';
+  // Always inside an album; "Without album" only while older photos still need one.
+  const album = albumIds.has(albumPick) || (albumPick === 'none' && loose.length) ? albumPick : albums[0]?.id ?? (loose.length ? 'none' : 'all');
   const inAlbum = albumIds.has(album);
   const shown = album === 'all' ? works : album === 'none' ? loose : works.filter(w => w.album_id === album);
-  const createAlbum = async raw => {
-    const title = raw.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
-    if (!title) return;
-    const a = { id: newAlbumId(), title };
+  // "+" makes an album at once ("Album 2"); its name field opens focused, to rename or leave.
+  const [fresh, setFresh] = useState(null);
+  const createAlbum = async () => {
+    const taken = new Set(albums.map(a => a.title));
+    let n = albums.length + 1;
+    while (taken.has(t('album.untitled', { n }))) n += 1;
+    const a = { id: newAlbumId(), title: t('album.untitled', { n }) };
     await saveAlbums([...albums, a]);
     setAlbum(a.id);
+    setFresh(a.id);
   };
   const saveAlbums = async list => { await backend.updateProfile({ albums: list }); onChanged(); };
   const reorderShown = sub => setWorks(ws => {
@@ -80,9 +85,10 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
     onChanged();
   };
 
-  const add = files => {
+  const add = async files => {
     if (!inAlbum) return;
-    const all = [...files];
+    // Upload in the order the photos were taken, not the order the phone hands them over.
+    const all = await sortByTaken(files);
     setTrimmed(all.length > room);
     const items = all.slice(0, room).map(file => ({
       key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 7)}`,
@@ -103,7 +109,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 pb-24">
-      <AlbumBar albums={albums} max={limitsOf(profile).albums} works={works} loose={loose.length} active={album} onPick={setAlbum} onSave={saveAlbums} onCreate={createAlbum}
+      <AlbumBar albums={albums} max={limitsOf(profile).albums} works={works} loose={loose.length} active={album} onPick={setAlbum} onSave={saveAlbums} onCreate={createAlbum} fresh={fresh}
         onDelete={async id => {
           // An album takes its photos with it: a photo can't live outside an album.
           const gone = works.filter(w => w.album_id === id);
@@ -123,7 +129,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       <motion.label
         onDragOver={e => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
-        onDrop={e => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
+        onDrop={e => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]); }}
         animate={{ scale: over ? 1.01 : 1 }}
         transition={{ type: 'spring', stiffness: 400, damping: 30 }}
         className={cn(
@@ -131,7 +137,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
           over ? 'border-accent bg-accent/5' : 'border-line-2 bg-surface hover:border-ink/40',
         )}
       >
-        <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" onChange={e => { add(e.target.files); e.target.value = ''; }} />
+        <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" onChange={e => { add([...e.target.files]); e.target.value = ''; }} />
         <UploadGlyph active={over} />
         <p className="mt-5 text-[clamp(1.15rem,1rem+0.6vw,1.5rem)] font-medium tracking-[-0.02em]">{t('studio.drop.title')}</p>
         <p className="mt-2 text-[13px] text-muted">{t('album.uploadInto', { name: albums.find(a => a.id === album)?.title })}</p>
@@ -172,7 +178,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       </AnimatePresence>
 
       {/* works */}
-      <Card className="p-3 md:p-4">
+      <Card className="!p-2 sm:!p-3 md:!p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-2 pb-3 pt-2">
           <p className="meta">{t('creators.works', { n: shown.length })}</p>
           <p className="text-[12.5px] text-muted">{album === 'none' ? t('album.looseHint') : inAlbum && !shown.length ? t('album.empty') : works.length ? t('studio.works.hint') : t('studio.works.empty', { n: MIN_WORKS })}</p>
@@ -198,8 +204,9 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
 }
 
 function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, onDelete, onCover, onCommitOrder }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const controls = useDragControls();
+  const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [titles, setTitles] = useState({ title_ka: w.title_ka, title_en: w.title_en });
   const [saving, setSaving] = useState(false);
@@ -210,6 +217,8 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
   };
   const blur = k => () => { if (titles[k] !== w[k]) save({ [k]: titles[k] }); };
   const toggleCat = c => save({ categories: w.categories.includes(c) ? w.categories.filter(x => x !== c) : [...w.categories, c] });
+  const album = albums.find(a => a.id === w.album_id);
+  const title = w.title_ka || w.title_en;
 
   return (
     <Reorder.Item
@@ -222,99 +231,145 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.4, ease }}
       whileDrag={{ scale: 1.015, boxShadow: 'var(--shadow-lift)', zIndex: 5 }}
-      className="relative grid grid-cols-[auto_76px_minmax(0,1fr)] items-start gap-3 rounded-xl border border-line bg-surface p-2.5 md:grid-cols-[auto_120px_minmax(0,1fr)_160px] md:gap-4"
+      className="relative overflow-hidden rounded-xl border border-line bg-surface"
     >
-      <button
-        type="button"
-        aria-label={t('studio.w.drag')}
-        onPointerDown={e => controls.start(e)}
-        className="grid h-full w-7 cursor-grab touch-none place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink active:cursor-grabbing"
-      >
-        <svg viewBox="0 0 10 16" className="h-4 w-2.5" aria-hidden>{[3, 8, 13].flatMap(y => [2, 8].map(x => <circle key={`${x}${y}`} cx={x} cy={y} r="1.3" fill="currentColor" />))}</svg>
-      </button>
+      <div className="flex items-center gap-2 p-1.5 sm:gap-3 sm:p-2.5">
+        <button
+          type="button"
+          aria-label={t('studio.w.drag')}
+          onPointerDown={e => controls.start(e)}
+          className="grid h-14 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink active:cursor-grabbing"
+        >
+          <svg viewBox="0 0 10 16" className="h-4 w-2.5" aria-hidden>{[3, 8, 13].flatMap(y => [2, 8].map(x => <circle key={`${x}${y}`} cx={x} cy={y} r="1.3" fill="currentColor" />))}</svg>
+        </button>
 
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-surface-2" style={{ backgroundColor: w.tone }}>
-        {w.thumb_url && <img src={w.thumb_url} alt="" draggable="false" className={cn('size-full object-cover transition-[opacity,filter] duration-300', (w.hidden || offPlan) && 'opacity-40 grayscale')} />}
-        <span className="absolute left-1.5 top-1.5 rounded-full bg-surface/90 px-1.5 font-mono text-[10px] text-ink">{String(index + 1).padStart(2, '0')}</span>
-      </div>
+        <button type="button" onClick={() => setOpen(o => !o)} className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-surface-2 sm:size-16 md:size-20" style={{ backgroundColor: w.tone }} aria-label={t('studio.w.edit')}>
+          {w.thumb_url && <img src={w.thumb_url} alt="" draggable="false" className={cn('size-full object-cover transition-[opacity,filter] duration-300', (w.hidden || offPlan) && 'opacity-40 grayscale')} />}
+          <span className="absolute left-1 top-1 rounded-full bg-surface/90 px-1.5 font-mono text-[10px] text-ink">{String(index + 1).padStart(2, '0')}</span>
+          {isCover && <span className="absolute inset-x-0 bottom-0 bg-ink/75 py-0.5 text-center text-[10px] text-canvas">{t('studio.w.coverShort')}</span>}
+        </button>
 
-      <div className="order-last col-span-3 grid min-w-0 gap-2 md:order-none md:col-span-1">
-        <div className="grid gap-2 lg:grid-cols-2">
-          {['title_ka', 'title_en'].map(k => (
-            <input
-              key={k}
-              lang={k.slice(-2)}
-              value={titles[k]}
-              placeholder={t(k === 'title_ka' ? 'studio.w.titleKa' : 'studio.w.titleEn')}
-              maxLength={120}
-              onChange={e => setTitles(s => ({ ...s, [k]: e.target.value }))}
-              onBlur={blur(k)}
-              onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
-              className="h-10 w-full rounded-lg border border-transparent bg-surface-2/70 px-3 text-base outline-none transition-colors placeholder:text-muted/70 hover:border-line focus:border-ink focus:bg-surface md:text-[14px]"
-            />
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[...CATEGORIES, 'other'].map(c => <Chip key={c} active={w.categories.includes(c)} onClick={() => toggleCat(c)}>{t(`cat.${c}`)}</Chip>)}
-          {saving && <Spinner className="ml-1 size-3.5 text-muted" />}
-        </div>
-        {albums.length > 0 && (
-          <label className="flex items-center gap-2 text-[12.5px] text-muted">
-            {t('album.label')}:
-            <select value={albums.some(a => a.id === w.album_id) ? w.album_id : ''} onChange={e => e.target.value && save({ album_id: e.target.value })}
-              className={cn('h-8 max-w-[220px] rounded-lg border bg-surface px-2 text-[13px] text-ink outline-none focus:border-ink', albums.some(a => a.id === w.album_id) ? 'border-line' : 'border-accent')}>
-              {!albums.some(a => a.id === w.album_id) && <option value="">{t('album.choose')}</option>}
-              {albums.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
-            </select>
-          </label>
-        )}
-        <p className="truncate font-mono text-[11px] text-muted" title={exifLine(w.exif) || undefined}>
-          <span className="text-ink/70">{t('exif.title')}:</span> {exifLine(w.exif) || t('exif.none')}
-        </p>
-        {w.hidden && <p className="text-[12px] text-accent">{t('studio.w.hidden')}</p>}
-        {offPlan && <p className="text-[12px] text-muted">{t('studio.w.offPlan')}</p>}
-      </div>
+        <button type="button" onClick={() => setOpen(o => !o)} className="min-w-0 flex-1 text-left">
+          <span className={cn('block truncate text-[14px]', !title && 'text-muted')}>{title || t('studio.w.untitled')}</span>
+          <span className="mt-0.5 block truncate text-[12px] text-muted">
+            {[album?.title ?? t('album.none'), ...w.categories.slice(0, 2).map(c => t(`cat.${c}`))].join(' · ')}
+          </span>
+          {w.hidden && <span className="mt-0.5 block text-[12px] text-accent">{t('studio.w.hidden')}</span>}
+          {offPlan && <span className="mt-0.5 block text-[12px] text-muted">{t('studio.w.offPlan')}</span>}
+        </button>
 
-      <div className="flex flex-col items-end gap-1 self-start">
-        {isCover ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-[12px]"><CheckIcon className="size-3" />{t('studio.w.isCover')}</span>
-        ) : w.kind === 'photo' && (
-          <button type="button" onClick={onCover} className="rounded-full px-3 py-1.5 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">{t('studio.w.cover')}</button>
-        )}
-        <AnimatePresence mode="wait" initial={false}>
-          {confirm ? (
-            <motion.span key="c" initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="inline-flex items-center gap-1 text-[12px]">
-              <span className="px-1 text-muted">{t('studio.w.confirm')}</span>
-              <button type="button" onClick={async () => { await backend.deleteWork(w.id); onDelete(); }} className="rounded-full bg-accent px-3 py-1.5 text-white">{t('studio.w.yes')}</button>
-              <button type="button" onClick={() => setConfirm(false)} className="rounded-full px-3 py-1.5 hover:bg-surface-2">{t('studio.w.no')}</button>
-            </motion.span>
-          ) : (
-            <motion.button key="d" type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setConfirm(true)} className="rounded-full px-3 py-1.5 text-[12px] text-muted transition-colors hover:bg-accent/10 hover:text-accent" lang={lang}>
-              {t('studio.w.delete')}
-            </motion.button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          {saving && <Spinner className="mr-1 size-3.5 text-muted" />}
+          {w.kind === 'photo' && (
+            <IconBtn className="hidden sm:grid" label={t(isCover ? 'studio.w.isCover' : 'studio.w.cover')} active={isCover} onClick={isCover ? undefined : onCover}>
+              <path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill={isCover ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+            </IconBtn>
           )}
-        </AnimatePresence>
+          <IconBtn label={t('studio.w.edit')} active={open} onClick={() => setOpen(o => !o)}>
+            <path d="M12.8 4.2l3 3L7.5 15.5H4.5v-3z M11 6l3 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />
+          </IconBtn>
+          <IconBtn label={t('studio.w.delete')} danger onClick={() => setConfirm(true)}>
+            <path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />
+          </IconBtn>
+        </div>
       </div>
+
+      {/* delete: its own line, so nothing squeezes on a phone */}
+      <AnimatePresence initial={false}>
+        {confirm && (
+          <motion.div key="confirm" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease }} className="overflow-hidden">
+            <div className="flex items-center gap-2 border-t border-line bg-accent/5 px-3 py-2.5">
+              <span className="min-w-0 flex-1 text-[13px]">{t('studio.w.confirmLong')}</span>
+              <button type="button" onClick={() => setConfirm(false)} className="h-9 rounded-full px-4 text-[13px] hover:bg-surface-2">{t('studio.w.no')}</button>
+              <button type="button" onClick={async () => { await backend.deleteWork(w.id); onDelete(); }} className="h-9 rounded-full bg-accent px-4 text-[13px] font-medium text-white">{t('studio.w.yes')}</button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* details: opened on demand */}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div key="edit" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease }} className="overflow-hidden">
+            <div className="grid gap-4 border-t border-line p-3 md:p-4">
+              <div className="grid gap-2 md:grid-cols-2">
+                {['title_ka', 'title_en'].map(k => (
+                  <input
+                    key={k}
+                    lang={k.slice(-2)}
+                    value={titles[k]}
+                    placeholder={t(k === 'title_ka' ? 'studio.w.titleKa' : 'studio.w.titleEn')}
+                    maxLength={120}
+                    onChange={e => setTitles(s => ({ ...s, [k]: e.target.value }))}
+                    onBlur={blur(k)}
+                    onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+                    className="h-11 w-full rounded-lg border border-line bg-surface-2/50 px-3 text-base outline-none transition-colors placeholder:text-muted/70 focus:border-ink focus:bg-surface md:text-[14px]"
+                  />
+                ))}
+              </div>
+              {albums.length > 0 && (
+                <label className="grid gap-1.5 text-[12.5px] text-muted">
+                  {t('album.label')}
+                  <select value={album ? w.album_id : ''} onChange={e => e.target.value && save({ album_id: e.target.value })}
+                    className={cn('h-11 rounded-lg border bg-surface px-3 text-base text-ink outline-none focus:border-ink md:text-[14px]', album ? 'border-line' : 'border-accent')}>
+                    {!album && <option value="">{t('album.choose')}</option>}
+                    {albums.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
+                  </select>
+                </label>
+              )}
+              <div className="grid gap-1.5">
+                <span className="text-[12.5px] text-muted">{t('studio.w.cats')}</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[...CATEGORIES, 'other'].map(c => <Chip key={c} active={w.categories.includes(c)} onClick={() => toggleCat(c)}>{t(`cat.${c}`)}</Chip>)}
+                </div>
+              </div>
+              {w.kind === 'photo' && (
+                <button type="button" onClick={isCover ? undefined : onCover} disabled={isCover}
+                  className={cn('inline-flex h-10 items-center gap-2 justify-self-start rounded-full border px-4 text-[13px] transition-colors sm:hidden', isCover ? 'border-ink bg-ink text-canvas' : 'border-line hover:border-ink')}>
+                  <svg viewBox="0 0 20 20" className="size-4" aria-hidden><path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill={isCover ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+                  {t(isCover ? 'studio.w.isCover' : 'studio.w.cover')}
+                </button>
+              )}
+              <p className="truncate font-mono text-[11px] text-muted" title={exifLine(w.exif) || undefined}>
+                <span className="text-ink/70">{t('exif.title')}:</span> {exifLine(w.exif) || t('exif.none')}
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </Reorder.Item>
   );
 }
 
+function IconBtn({ label, onClick, active, danger, className, children }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={active || undefined}
+      className={cn('grid size-10 place-items-center rounded-full transition-colors', className,
+        active ? 'text-ink' : 'text-muted', danger ? 'hover:bg-accent/10 hover:text-accent' : 'hover:bg-surface-2 hover:text-ink', !onClick && 'cursor-default')}>
+      <svg viewBox="0 0 20 20" className="size-[18px]" aria-hidden>{children}</svg>
+    </button>
+  );
+}
+
 /** All · each album · + new album. With an album picked: rename or delete it. */
-function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate, onDelete }) {
+function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate, onDelete, fresh }) {
   const { t } = useI18n();
-  const [adding, setAdding] = useState(false);
-  const [name, setName] = useState('');
+  const [creating, setCreating] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const current = albums.find(a => a.id === active);
+  // A just-made album: its name is selected, so typing replaces "Album 2".
+  const nameRef = useRef(null);
+  useEffect(() => {
+    if (!fresh || current?.id !== fresh) return undefined;
+    const id = setTimeout(() => { nameRef.current?.focus(); nameRef.current?.select(); }, 60);
+    return () => clearTimeout(id);
+  }, [fresh, current?.id]);
   const [title, setTitle] = useState(current?.title ?? '');
   useEffect(() => { setTitle(current?.title ?? ''); setConfirm(false); }, [current?.id, current?.title]);
 
-  const create = async e => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    setAdding(false);
-    setName('');
-    await onCreate(name);
+  const create = async () => {
+    setCreating(true);
+    try { await onCreate(); } finally { setCreating(false); }
   };
   const rename = () => {
     const v = title.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
@@ -327,25 +382,19 @@ function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate,
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="meta mr-1">{t('album.title')}</span>
-        {[...(albums.length ? [{ id: 'all', title: t('album.all') }] : []), ...albums, ...(loose ? [{ id: 'none', title: t('album.none') }] : [])].map(a => (
+        {[...albums, ...(loose ? [{ id: 'none', title: t('album.none') }] : [])].map(a => (
           <Chip key={a.id} active={active === a.id} onClick={() => onPick(a.id)}>
             {a.title} <span className="ml-1 font-mono text-[10.5px] opacity-60">{count(a.id)}</span>
           </Chip>
         ))}
-        {adding ? (
-          <form onSubmit={create} className="flex items-center gap-1.5">
-            <input autoFocus value={name} maxLength={ALBUM_TITLE_MAX} placeholder={t('album.newPh')} onChange={e => setName(e.target.value)}
-              onKeyDown={e => e.key === 'Escape' && setAdding(false)}
-              className="h-8 w-44 rounded-full border border-ink bg-surface px-3 text-base outline-none md:text-[13px]" />
-            <button type="submit" className="h-8 rounded-full bg-ink px-3 text-[12.5px] text-canvas">{t('album.create')}</button>
-            <button type="button" onClick={() => setAdding(false)} className="h-8 rounded-full px-2 text-[12.5px] text-muted hover:text-ink">✕</button>
-          </form>
-        ) : albums.length >= Math.min(max, ALBUMS_MAX) ? (
+        {albums.length >= Math.min(max, ALBUMS_MAX) ? (
           <a href="#pricing" className="text-[12.5px] text-muted underline decoration-line underline-offset-4 hover:text-ink">{t('album.limit', { n: max })}</a>
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className="h-8 rounded-full border border-dashed border-line-2 px-3 text-[12.5px] text-muted transition-colors hover:border-ink hover:text-ink">
-            + {t('album.new')}
-          </button>
+          <motion.button type="button" onClick={create} disabled={creating} whileTap={{ scale: 0.92 }} aria-label={t('album.new')} title={t('album.new')}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-dashed border-line-2 px-3.5 text-[13px] text-muted transition-colors hover:border-ink hover:text-ink">
+            {creating ? <Spinner className="size-3.5" /> : <span className="text-[17px] leading-none" aria-hidden>+</span>}
+            {t('album.add')}
+          </motion.button>
         )}
       </div>
       <AnimatePresence initial={false}>
@@ -353,7 +402,7 @@ function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate,
           <motion.div key="edit" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
               <span className="text-[12.5px] text-muted">{t('album.rename')}:</span>
-              <input value={title} maxLength={ALBUM_TITLE_MAX} onChange={e => setTitle(e.target.value)} onBlur={rename} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+              <input key={current.id} ref={nameRef} value={title} maxLength={ALBUM_TITLE_MAX} onChange={e => setTitle(e.target.value)} onBlur={rename} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
                 className="h-8 min-w-0 flex-1 rounded-lg border border-transparent bg-surface-2/70 px-2.5 text-base outline-none hover:border-line focus:border-ink focus:bg-surface md:text-[13.5px] sm:max-w-xs" />
               <span className="ml-auto">
                 {confirm ? (
@@ -374,27 +423,25 @@ function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate,
   );
 }
 
-/** No albums yet: the first one is made right here, and uploading opens up. */
+/** No albums yet: one tap makes the first, and uploading opens up. */
 function FirstAlbum({ onCreate }) {
   const { t } = useI18n();
-  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <form
-      onSubmit={async e => { e.preventDefault(); if (!name.trim()) return; setBusy(true); try { await onCreate(name); } finally { setBusy(false); } }}
-      className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4 rounded-[18px] border border-dashed border-line-2 bg-surface px-5 py-14 text-center sm:px-6"
+    <motion.button
+      type="button"
+      onClick={async () => { setBusy(true); try { await onCreate(); } finally { setBusy(false); } }}
+      disabled={busy}
+      whileTap={{ scale: 0.98 }}
+      className="group grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4 rounded-[18px] border border-dashed border-line-2 bg-surface px-5 py-14 text-center transition-colors hover:border-ink/50 sm:px-6"
     >
-      <UploadGlyph active={false} />
-      <p className="text-[clamp(1.15rem,1rem+0.6vw,1.5rem)] font-medium tracking-[-0.02em]">{t('album.firstTitle')}</p>
-      <p className="w-full max-w-[44ch] text-[13px] text-muted [overflow-wrap:anywhere]">{t('album.firstSub')}</p>
-      <div className="flex w-full max-w-sm gap-2">
-        <input value={name} maxLength={ALBUM_TITLE_MAX} placeholder={t('album.firstPh')} onChange={e => setName(e.target.value)}
-          className="h-10 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-base outline-none focus:border-ink md:text-[14px]" />
-        <button type="submit" disabled={busy || !name.trim()} className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn disabled:opacity-40">
-          {busy && <Spinner className="size-3.5" />}{t('album.create')}
-        </button>
-      </div>
-    </form>
+      <motion.span whileHover={{ rotate: 90 }} transition={{ type: 'spring', stiffness: 300, damping: 15 }}
+        className="grid size-16 place-items-center rounded-full bg-ink text-[30px] font-light leading-none text-canvas shadow-btn">
+        {busy ? <Spinner className="size-5" /> : '+'}
+      </motion.span>
+      <span className="text-[clamp(1.15rem,1rem+0.6vw,1.5rem)] font-medium tracking-[-0.02em]">{t('album.firstTitle')}</span>
+      <span className="w-full max-w-[44ch] text-[13px] text-muted">{t('album.firstSub')}</span>
+    </motion.button>
   );
 }
 

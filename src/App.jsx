@@ -120,7 +120,7 @@ function Shell() {
 
   return (
     <>
-      <div className="grain" aria-hidden />
+      <div className="grain-frame" aria-hidden><div className="grain" /></div>
       <Navbar onSection={onSection} onSearch={focusSearch} />
       <AnimatePresence mode="wait" onExitComplete={resetScroll}>
         <motion.main

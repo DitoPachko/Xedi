@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
@@ -17,6 +17,7 @@ import Stats from '../components/studio/Stats';
 import BusyDates from '../components/studio/BusyDates';
 import Requests from '../components/studio/Requests';
 import { PaymentHistory, PaymentReturn } from '../components/studio/Payments';
+import ScrollTabs from '../components/ScrollTabs';
 import Onboarding, { resetOnboarded, shouldOnboard } from '../components/studio/Onboarding';
 
 const ease = [0.16, 1, 0.3, 1];
@@ -30,7 +31,16 @@ export default function Studio() {
   const { reload } = useCatalog();
   const [tab, setTab] = useState('overview');
   const [works, setWorks] = useState(null);
-  const [setup, setSetup] = useState(null);           // null = not decided yet; true = the first-steps guide is open
+  const [setup, setSetup] = useState(null);
+  const tabsRef = useRef(null);
+  // Switching tabs further down the page brings the new tab's top into view.
+  const pickTab = k => {
+    setTab(k);
+    const nav = tabsRef.current;
+    if (!nav) return;
+    const top = nav.getBoundingClientRect().top + window.scrollY - 72;
+    if (window.scrollY > top + 4) window.scrollTo({ top, behavior: 'smooth' });
+  };           // null = not decided yet; true = the first-steps guide is open
 
   const loadWorks = useCallback(async () => {
     if (!backend || !user) return;
@@ -130,24 +140,21 @@ export default function Studio() {
       <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
       <PlanBanner profile={profile} />
 
-      <nav className="sticky top-[76px] z-30 mt-10 border-b border-line bg-canvas/85 backdrop-blur-md" aria-label={t('nav.studio')}>
-        <div role="tablist" className="container-x no-scrollbar flex gap-1 overflow-x-auto">
-          {TABS.map(k => (
-            <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}
-              className={cn('relative shrink-0 px-3 py-4 text-[14px] transition-colors md:px-4', tab === k ? 'text-ink' : 'text-muted hover:text-ink')}>
-              {t(`studio.tab.${k}`)}
-              {k === 'portfolio' && <span className="ml-1.5 font-mono text-[11px] text-muted">{works.length}</span>}
-              {k === 'requests' && unread > 0 && <span className="ml-1.5 inline-grid min-w-[18px] place-items-center rounded-full bg-accent px-1 font-mono text-[10.5px] leading-[18px] text-white">{unread}</span>}
-              {tab === k && <motion.span layoutId="studio-tab" transition={{ type: 'spring', stiffness: 420, damping: 36 }} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-accent" />}
-            </button>
-          ))}
-        </div>
+      <nav ref={tabsRef} className="sticky top-[72px] z-30 mt-8 border-b border-line bg-canvas/90 backdrop-blur-md md:top-[76px]" aria-label={t('nav.studio')}>
+        <ScrollTabs
+          className="container-x"
+          label={t('nav.studio')}
+          layoutId="studio-tab"
+          value={tab}
+          onChange={pickTab}
+          items={TABS.map(k => ({ id: k, label: t(`studio.tab.${k}`), count: k === 'portfolio' ? works.length : undefined, badge: k === 'requests' ? unread : 0 }))}
+        />
       </nav>
 
       <div className="container-x mt-8">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease }}>
-            {tab === 'overview' && <Overview backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={setTab} onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }} />}
+            {tab === 'overview' && <Overview backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab} onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }} />}
             {tab === 'profile' && <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />}
             {tab === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
             {tab === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
