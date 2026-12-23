@@ -74,9 +74,9 @@ export default function Navbar({ onSearch, onSection }) {
             transition={{ duration: 0.4 }}
           />
 
-          <motion.a layout="position" transition={morph} href="#top" onClick={e => go('#top', e)} className="flex items-center gap-2.5" aria-label={brand}>
+          <motion.a layout="position" transition={morph} href="#top" onClick={e => go('#top', e)} className="flex items-center gap-2 min-[360px]:gap-2.5" aria-label={brand}>
             <Mark />
-            <span className="font-display text-[19px] leading-none">{brand}</span>
+            <span className="font-display text-[16px] leading-none min-[360px]:text-[19px]">{brand}</span>
           </motion.a>
 
           <motion.ul layout="position" transition={morph} className="hidden items-center lg:flex" onPointerLeave={() => setHovered(null)}>
@@ -97,7 +97,7 @@ export default function Navbar({ onSearch, onSection }) {
             ))}
           </motion.ul>
 
-          <motion.div layout="position" transition={morph} className="flex items-center gap-1.5 sm:gap-2">
+          <motion.div layout="position" transition={morph} className="flex items-center gap-0.5 min-[360px]:gap-1.5 sm:gap-2">
             <IconButton label={t('nav.search')} onClick={onSearch}>
               <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
                 <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.3" />
@@ -184,7 +184,7 @@ export function Mark({ className = 'size-[17px]' }) {
 
 function IconButton({ label, children, ...rest }) {
   return (
-    <button type="button" aria-label={label} className="grid size-9 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2" {...rest}>
+    <button type="button" aria-label={label} className="grid size-8 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2 min-[360px]:size-9" {...rest}>
       {children}
     </button>
   );
@@ -229,7 +229,7 @@ export function ThemeToggle() {
 function MenuButton({ open, label, onClick }) {
   const { alerts } = useAuth();
   return (
-    <button type="button" aria-label={label} aria-expanded={open} onClick={onClick} className="relative grid size-9 place-items-center rounded-full bg-ink text-canvas lg:hidden">
+    <button type="button" aria-label={label} aria-expanded={open} onClick={onClick} className="relative grid size-8 place-items-center rounded-full bg-ink text-canvas min-[360px]:size-9 lg:hidden">
       {alerts > 0 && !open && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-canvas" aria-hidden />}
       <span className="relative block h-[9px] w-[16px]">
         <motion.span className="absolute left-0 top-0 h-[1.5px] w-full rounded bg-current" animate={open ? { y: 4, rotate: 45 } : { y: 0, rotate: 0 }} />

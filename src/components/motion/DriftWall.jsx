@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   motion,
   useAnimationFrame,
@@ -21,8 +21,20 @@ import {
  * - The plane tilts toward the pointer (parallax) on a spring.
  * - Pauses when off-screen; static under prefers-reduced-motion.
  */
-export default function DriftWall({ items, columns = 6, baseSpeed = 22, tilt = { x: 22, z: -12 }, className }) {
+export default function DriftWall({ items: all, columns: wide = 6, baseSpeed = 22, tilt = { x: 22, z: -12 }, className }) {
   const root = useRef(null);
+  // Phones get a lighter wall: fewer columns and photos (it sits faint behind the text there).
+  const phone = typeof innerWidth !== 'undefined' && innerWidth < 768;
+  const columns = phone ? 4 : wide;
+  const items = useMemo(() => (phone ? all.slice(0, 24) : all), [all, phone]);
+  // Start after the page has painted and settled, then fade in: the first screen never waits for it.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? (fn => setTimeout(fn, 300));
+    const cancel = window.cancelIdleCallback ?? clearTimeout;
+    const id = idle(() => setReady(true), { timeout: 1200 });
+    return () => cancel(id);
+  }, []);
   const inView = useInView(root, { margin: '20% 0px' });
   const reduce = useReducedMotion();
 
@@ -72,8 +84,17 @@ export default function DriftWall({ items, columns = 6, baseSpeed = 22, tilt = {
   const colRefs = useRef([]);
   const speeds = useMemo(() => cols.map((_, i) => (0.75 + ((i * 37) % 10) / 20) * (i % 2 ? 1 : -1)), [cols]);
 
+  // Column heights, measured when they change (not on every frame).
+  const heights = useRef([]);
+  useEffect(() => {
+    if (!ready) return undefined;
+    const ro = new ResizeObserver(() => colRefs.current.forEach((el, i) => { if (el) heights.current[i] = el.scrollHeight; }));
+    colRefs.current.forEach(el => el && ro.observe(el));
+    return () => ro.disconnect();
+  }, [ready, cols]);
+
   useAnimationFrame((_, delta) => {
-    if (reduce || !inView || document.hidden) return;
+    if (!ready || reduce || !inView || document.hidden) return;
     const dt = Math.min(delta, 50) / 1000;
     const target = Math.min(Math.abs(scrollVelocity.get()) / 900, 4) + pointerBoost.current;
     boost.current += (target - boost.current) * Math.min(1, dt * 4);   // ease toward target
@@ -81,7 +102,7 @@ export default function DriftWall({ items, columns = 6, baseSpeed = 22, tilt = {
 
     colRefs.current.forEach((el, i) => {
       if (!el) return;
-      const half = el.scrollHeight / 2;
+      const half = (heights.current[i] ?? 0) / 2;
       if (!half) return;
       let y = offsets.current[i] + speeds[i] * baseSpeed * (1 + boost.current) * dt;
       y = ((y % half) + half) % half;                 // wrap into [0, half)
@@ -91,7 +112,8 @@ export default function DriftWall({ items, columns = 6, baseSpeed = 22, tilt = {
   });
 
   return (
-    <div ref={root} aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden [perspective:1400px] ${className ?? ''}`}>
+    <div ref={root} aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-[1400ms] ease-out [perspective:1400px] ${ready ? '' : '!opacity-0'} ${className ?? ''}`}>
+      {ready && (
       <motion.div
         className="absolute left-[-25%] top-[-45%] flex h-[190%] w-[150%] gap-3 sm:gap-4 [transform-style:preserve-3d]"
         style={{ rotateX, rotateY, rotateZ: tilt.z, x: shiftX }}
@@ -119,6 +141,7 @@ export default function DriftWall({ items, columns = 6, baseSpeed = 22, tilt = {
           </div>
         ))}
       </motion.div>
+      )}
     </div>
   );
 }

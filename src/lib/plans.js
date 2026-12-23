@@ -2,7 +2,7 @@
  * Plans for photographers. Clients never pay.
  *
  * Payment is manual for now: a photographer pays by bank transfer and an
- * admin sets their plan and an end date. Nothing renews by itself. When the
+ * admin sets their plan and an end date. Paid plans renew automatically until cancelled in the studio. 
  * date passes the profile behaves as Free again: nothing is deleted, the
  * photos and packages over the Free limits are just not shown, and they come
  * back as soon as the plan is renewed.

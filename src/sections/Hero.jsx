@@ -25,7 +25,7 @@ export default function Hero() {
   ];
 
   return (
-    <section id="top" className="relative isolate flex min-h-[100svh] items-end overflow-hidden pb-[max(20px,4svh)] pt-24 md:pb-[7svh] md:pt-28">
+    <section id="top" className="relative isolate flex min-h-[100svh] items-stretch overflow-hidden pb-[max(20px,3svh)] pt-[104px] md:items-end md:pb-[7svh] md:pt-28">
       {/* ambient light behind the wall */}
       <div
         aria-hidden
@@ -39,7 +39,8 @@ export default function Hero() {
       <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-[85%] bg-gradient-to-t from-canvas via-canvas/90 md:h-[72%] to-transparent" />
       <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-canvas to-transparent" />
 
-      <motion.div style={{ opacity: fade, y: lift }} className="container-x">
+      {/* Phones: words at the top, numbers at the bottom of the first screen. Desktop: all at the bottom. */}
+      <motion.div style={{ opacity: fade, y: lift }} className="container-x flex w-full flex-col md:block">
         {available > 0 && <motion.p
           className="meta mb-4 flex items-center gap-3 md:mb-7"
           initial={{ opacity: 0, y: 10 }}
@@ -58,18 +59,18 @@ export default function Hero() {
           className="max-w-[13em] text-[clamp(1.9rem,min(0.8rem+4.5vw,8.6svh),5rem)] font-medium leading-[1] tracking-[-0.045em] [text-wrap:balance]"
         />
 
-        <div className="mt-5 grid gap-5 md:mt-10 md:gap-8 md:grid-cols-[minmax(0,34rem)_1fr] md:items-end">
+        <div className="mt-5 flex flex-1 flex-col gap-5 md:mt-10 md:grid md:grid-cols-[minmax(0,34rem)_1fr] md:items-end md:gap-8">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.55, ease }}>
             <p className="max-w-[44ch] text-[14.5px] leading-[1.6] text-muted md:text-[16px] md:leading-relaxed">{t('hero.lede')}</p>
             {/* side by side on phones too, so both stay on the first screen */}
-            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3 md:mt-7">
+            <div className="mt-5 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap sm:gap-3 md:mt-7">
               <SpecularButton size="lg" className="!px-3 !text-[13.5px] sm:!px-7 sm:!text-[15px]" onClick={() => scrollTo('#work')}>{t('hero.explore')}</SpecularButton>
               <SpecularButton size="lg" variant="ghost" dot className="!px-3 !text-[13.5px] sm:!px-7 sm:!text-[15px]" onClick={() => scrollTo('#join')}>{t('nav.join')}</SpecularButton>
             </div>
           </motion.div>
 
           <motion.dl
-            className="flex gap-8 md:justify-end md:gap-12 [@media(max-height:620px)]:hidden"
+            className="mt-auto flex justify-between border-t border-line pt-4 md:mt-0 md:justify-end md:gap-12 md:border-0 md:pt-0 [@media(max-height:560px)]:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 1, delay: 0.8 }}

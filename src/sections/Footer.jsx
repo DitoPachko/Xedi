@@ -5,8 +5,6 @@ import { useAuth } from '../lib/auth';
 import { BRAND } from '../lib/brand';
 import SpecularButton from '../components/motion/SpecularButton';
 import { SplitHeading } from '../components/Reveal';
-import { CATEGORIES } from '../data/catalog';
-import { browseHref } from '../lib/router';
 
 export default function Footer() {
   const { t, lang, brand } = useI18n();
@@ -28,16 +26,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <nav aria-label={t('footer.genres')} className="container-x mt-20 border-t border-line pt-8">
-        <p className="meta mb-4">{t('footer.genres')}</p>
-        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
-          {CATEGORIES.map(c => (
-            <li key={c}><a href={browseHref(c)} className="text-muted transition-colors hover:text-ink">{t(`browse.who.${c}`)}</a></li>
-          ))}
-        </ul>
-      </nav>
-
-      <div className="container-x mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line py-6 text-[13px] text-muted">
+      <div className="container-x mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-line py-6 text-[13px] text-muted">
         <nav className="flex flex-wrap gap-x-6 gap-y-2">
           <a href="/about" className="transition-colors hover:text-ink">{t('footer.about')}</a>
           {user && <a href="/pricing" className="transition-colors hover:text-ink">{t('footer.pricing')}</a>}

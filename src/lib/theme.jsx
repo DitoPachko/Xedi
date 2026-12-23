@@ -20,7 +20,11 @@ export function ThemeProvider({ children }) {
     try { localStorage.setItem(KEY, next); } catch { /* ignore */ }
 
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!document.startViewTransition || reduce) { setTheme(next); return; }
+    // Colours switch in one step (no per-element colour transitions), then transitions come back.
+    const root = document.documentElement;
+    root.classList.add('theme-swap');
+    const release = () => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-swap')));
+    if (!document.startViewTransition || reduce) { flushSync(() => setTheme(next)); root.dataset.theme = next; release(); return; }
 
     const x = event?.clientX ?? innerWidth / 2;
     const y = event?.clientY ?? 0;
@@ -29,6 +33,7 @@ export function ThemeProvider({ children }) {
       flushSync(() => setTheme(next));
       document.documentElement.dataset.theme = next;
     });
+    vt.finished.finally(release);
     vt.ready.then(() => {
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },

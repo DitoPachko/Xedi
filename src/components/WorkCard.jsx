@@ -71,8 +71,8 @@ export function FadeImage({ src, className, alt = '' }) {
       draggable="false"
       onLoad={() => setLoaded(true)}
       ref={el => { if (el?.complete && el.naturalWidth && !loaded) setLoaded(true); }}
-      // Soft loading: the photo's own colour shows first, then the photo fades in from a light blur.
-      className={cn('absolute inset-0 h-full w-full object-cover transition-[opacity,filter] duration-700 ease-out', loaded ? 'opacity-100 blur-0' : 'opacity-0 blur-md', className)}
+      // Soft loading: the photo's own colour shows first, then the photo fades in (opacity only: cheap on phones).
+      className={cn('absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out', loaded ? 'opacity-100' : 'opacity-0', className)}
     />
   );
 }
