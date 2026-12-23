@@ -244,7 +244,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
         type="button"
         onClick={google}
         disabled={busy || !backend}
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-full border border-line bg-surface text-[14.5px] font-medium text-ink transition-[border-color,transform] hover:border-ink active:scale-[0.98] disabled:opacity-50"
+        className="flex h-12 w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-ink bg-surface text-[14.5px] font-medium text-ink shadow-card ring-4 ring-ink/[0.06] transition-[box-shadow,transform] hover:ring-ink/12 active:scale-[0.98] disabled:opacity-50"
       >
         <GoogleMark />
         {t('auth.google')}
@@ -368,20 +368,6 @@ function Showcase({ mode }) {
   const perks = ['auth.perk1', 'auth.perk2', 'auth.perk3'];
   return (
     <>
-      {/* Phones: a short photo banner above the form, so the page opens with pictures, not just fields. */}
-      <div className="relative -mb-2 h-[132px] overflow-hidden rounded-[20px] border border-line bg-[radial-gradient(80%_120%_at_85%_20%,rgba(214,80,58,.4),transparent_70%),#141414] shadow-lift lg:hidden">
-        <PhotoWall count={30} cols={7} className="animate-[wall-in_1.2s_ease-out]" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/5" />
-        <div className="absolute inset-y-0 left-0 flex max-w-[72%] flex-col justify-center gap-2 p-5 text-on-photo">
-          <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/70">photohub.ge</span>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.p key={mode} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.35, ease }} className="text-[14.5px] font-medium leading-snug">
-              {t(mode === 'signup' ? 'auth.bannerSignup' : 'auth.bannerLogin')}
-            </motion.p>
-          </AnimatePresence>
-        </div>
-      </div>
-
       {/* Computers: a tall card with the wall of photos and the three promises. */}
       <div className="relative hidden h-[min(760px,calc(100svh-8rem))] min-h-[480px] overflow-hidden rounded-[22px] border border-line bg-[radial-gradient(70%_60%_at_70%_25%,rgba(214,80,58,.35),transparent_70%),#141414] shadow-lift lg:sticky lg:top-[88px] lg:block">
         <PhotoWall count={42} cols={6} className="animate-[wall-in_1.4s_ease-out]" />
