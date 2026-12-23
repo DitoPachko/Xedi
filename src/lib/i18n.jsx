@@ -789,6 +789,10 @@ export const DICT = {
     'pricing.yourPlan': "შენი გეგმა",
     'pricing.onFreeShort': "{works} ფოტო · {albums} ალბომი · {packages} პაკეტი",
     'pricing.maxRibbon': "ყველაზე თვალსაჩინო",
+    'pricing.freePack': "უფასო პაკეტი",
+    'pricing.freeLast': "სიაში ბოლოში",
+    'pricing.freeHas': "რა შედის",
+    'pricing.freeLacks': "რა არ შედის",
 
   },
 
@@ -1576,6 +1580,10 @@ export const DICT = {
     'pricing.yourPlan': "Your plan",
     'pricing.onFreeShort': "{works} photos · {albums} album · {packages} package",
     'pricing.maxRibbon': "Most visible",
+    'pricing.freePack': "Free plan",
+    'pricing.freeLast': "Listed last",
+    'pricing.freeHas': "Included",
+    'pricing.freeLacks': "Not included",
 
   },
 };
