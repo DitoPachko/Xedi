@@ -30,26 +30,26 @@ export default function Creators() {
   return (
     <section id="creators" className="relative py-20 md:py-16">
       <SectionHead index="03" title={t('creators.title')} sub={t('creators.sub')} />
-      {sorted.length > 0 && <div className="container-x -mt-4 mb-8 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 md:-mt-8">
+      {sorted.length > 0 && <div className="container-x -mt-4 mb-7 flex flex-wrap items-center gap-1.5 sm:gap-2 md:-mt-8">
         {/* A plain button that reads "pick a date" (or the chosen date); the browser's own date picker opens on tap. */}
-        <label className={cn('group relative flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-full border bg-surface pl-4 text-[14px] shadow-card transition-colors sm:inline-flex sm:w-auto', date ? 'border-ink pr-1.5' : 'border-line pr-5 hover:border-ink/40')}>
-          <svg viewBox="0 0 16 16" className="size-4 text-muted" aria-hidden><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
-          <span className="flex-1 sm:flex-none">{date ? t('cal.freeOn', { date: niceDay(date, lang) }) : t('cal.pick')}</span>
+        <label className={cn('group relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border pl-2.5 text-[12px] sm:pl-3 transition-colors sm:text-[13px]', date ? 'border-ink bg-ink text-canvas pr-1' : 'border-line pr-2.5 text-ink/80 sm:pr-3 hover:border-ink/40 hover:text-ink')}>
+          <svg viewBox="0 0 16 16" className="hidden size-3.5 opacity-60 sm:block" aria-hidden><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
+          <span>{date ? t('cal.freeOn', { date: niceDay(date, lang) }) : t('cal.pick')}</span>
           <input type="date" min={todayIso()} value={date} onChange={e => setDate(e.target.value)} aria-label={t('cal.pick')}
             onClick={e => { try { e.currentTarget.showPicker?.(); } catch { /* older browsers open it themselves */ } }}
             className="absolute inset-0 size-full cursor-pointer opacity-0 [color-scheme:light] dark:[color-scheme:dark]" />
           {date && (
             <button type="button" onClick={e => { e.preventDefault(); setDate(''); }} aria-label={t('cal.filterClear')}
-              className="relative z-10 grid size-8 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink">
+              className="relative z-10 grid size-7 place-items-center rounded-full text-canvas/70 transition-colors hover:bg-canvas/15 hover:text-canvas">
               <svg viewBox="0 0 12 12" className="size-3" aria-hidden><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
             </button>
           )}
         </label>
         {/* Photographer type: same look as the date button; the phone's own list opens on tap. */}
-        <label className={cn('group relative flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-full border bg-surface pl-4 text-[14px] shadow-card transition-colors sm:inline-flex sm:w-auto', type ? 'border-ink pr-1.5' : 'border-line pr-4 hover:border-ink/40')}>
-          <svg viewBox="0 0 16 16" className="size-4 text-muted" aria-hidden><rect x="1.5" y="4" width="13" height="9.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M5.5 4l1-2h3l1 2" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /><circle cx="8" cy="8.75" r="2.4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
-          <span className="flex-1 sm:flex-none">{type ? t(`cat.${type}`) : t('creators.type')}</span>
-          {!type && <svg viewBox="0 0 10 10" className="size-2.5 text-muted" aria-hidden><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+        <label className={cn('group relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border pl-2.5 text-[12px] sm:pl-3 transition-colors sm:text-[13px]', type ? 'border-ink bg-ink text-canvas pr-1' : 'border-line pr-2.5 text-ink/80 sm:pr-3 hover:border-ink/40 hover:text-ink')}>
+          <svg viewBox="0 0 16 16" className="hidden size-3.5 opacity-60 sm:block" aria-hidden><rect x="1.5" y="4" width="13" height="9.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M5.5 4l1-2h3l1 2" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /><circle cx="8" cy="8.75" r="2.4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
+          <span>{type ? t(`cat.${type}`) : t('creators.type')}</span>
+          {!type && <svg viewBox="0 0 10 10" className="size-2.5 opacity-60" aria-hidden><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}
           <select value={type} onChange={e => setType(e.target.value)} aria-label={t('creators.type')}
             className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0">
             <option value="">{t('creators.typeAll')}</option>
@@ -57,14 +57,14 @@ export default function Creators() {
           </select>
           {type && (
             <button type="button" onClick={e => { e.preventDefault(); setType(''); }} aria-label={t('creators.typeClear')}
-              className="relative z-10 grid size-8 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink">
+              className="relative z-10 grid size-7 place-items-center rounded-full text-canvas/70 transition-colors hover:bg-canvas/15 hover:text-canvas">
               <svg viewBox="0 0 12 12" className="size-3" aria-hidden><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
             </button>
           )}
         </label>
         <AnimatePresence>
           {(date || type) && (
-            <motion.p initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-3 pl-1 text-[13.5px] text-muted sm:pl-0">
+            <motion.p initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-3 pl-1 text-[12.5px] text-muted">
               <span>{date ? t('cal.filterCount', { n: shown.length }) : t('creators.typeCount', { n: shown.length })}</span>
             </motion.p>
           )}

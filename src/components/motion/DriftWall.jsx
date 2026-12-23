@@ -26,7 +26,7 @@ export default function DriftWall({ items: all, columns: wide = 6, baseSpeed = 2
   // Phones get a lighter wall: fewer columns and photos (it sits faint behind the text there).
   const phone = typeof innerWidth !== 'undefined' && innerWidth < 768;
   const columns = phone ? 4 : wide;
-  const items = useMemo(() => (phone ? all.slice(0, 24) : all), [all, phone]);
+  const items = useMemo(() => all.slice(0, phone ? 20 : 42), [all, phone]);
   // Start after the page has painted and settled, then fade in: the first screen never waits for it.
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -112,7 +112,10 @@ export default function DriftWall({ items: all, columns: wide = 6, baseSpeed = 2
   });
 
   return (
-    <div ref={root} aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-[1400ms] ease-out [perspective:1400px] ${ready ? '' : '!opacity-0'} ${className ?? ''}`}>
+    // Layers: this wall never depends on the theme (no theme colours, shadows or opacity on it), so a theme
+    // switch or a scroll only moves it and never repaints it. Fading it is done by a veil above it (see Hero).
+    // Opacity is set only while it fades in: opacity on a 3D wall makes the browser redraw it as one picture.
+    <div ref={root} aria-hidden style={{ contain: 'strict' }} className={`pointer-events-none absolute inset-0 overflow-hidden [perspective:1400px] ${ready ? 'animate-[wall-in_1.4s_ease-out]' : 'opacity-0'} ${className ?? ''}`}>
       {ready && (
       <motion.div
         className="absolute left-[-25%] top-[-45%] flex h-[190%] w-[150%] gap-3 sm:gap-4 [transform-style:preserve-3d]"
@@ -124,16 +127,16 @@ export default function DriftWall({ items: all, columns: wide = 6, baseSpeed = 2
               {[...col, ...col].map((item, k) => (
                 <div
                   key={k}
-                  className="relative overflow-hidden rounded-[6px] bg-surface-2 shadow-card"
+                  className="rounded-[6px] bg-[#8080801f]"
                   style={{ aspectRatio: `${item.w} / ${item.h}` }}
                 >
+                  {/* all loaded up front: a photo drifting into view never has to load mid-motion */}
                   <img
                     src={item.thumb}
                     alt=""
-                    loading={k < 4 ? 'eager' : 'lazy'}
                     decoding="async"
                     draggable="false"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full rounded-[6px] object-cover"
                   />
                 </div>
               ))}

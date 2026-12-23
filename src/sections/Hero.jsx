@@ -32,7 +32,9 @@ export default function Hero() {
         className="absolute inset-0 -z-20"
         style={{ background: 'radial-gradient(55% 60% at 72% 38%, var(--glow-a), transparent 70%), radial-gradient(40% 40% at 20% 90%, var(--glow-b), transparent 70%)' }}
       />
-      {works.length > 0 && <DriftWall items={works.slice(0, 60)} className="-z-10 opacity-55 md:opacity-100" />}
+      {works.length > 0 && <DriftWall items={works.slice(0, 60)} className="-z-10" />}
+      {/* phones: a paper-coloured veil softens the wall (instead of making the wall itself see-through) */}
+      <div aria-hidden className="absolute inset-0 -z-10 bg-canvas/45 md:hidden" />
 
       {/* legibility: paper fades over the wall where the type sits */}
       <div aria-hidden className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,var(--canvas)_0%,color-mix(in_srgb,var(--canvas)_88%,transparent)_34%,transparent_68%)] md:block" />

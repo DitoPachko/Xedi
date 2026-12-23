@@ -185,6 +185,9 @@
   100% { transform: translate(0, 0); }
 }
 
+/* The photo wall fades in once (opacity only during these 1.4 s). */
+@keyframes wall-in { from { opacity: 0; } to { opacity: 1; } }
+
 /* Theme iris (View Transitions) */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { z-index: 2; }
