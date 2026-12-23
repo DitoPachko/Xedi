@@ -20,6 +20,9 @@ const day = iso => {
   return months[m - 1] ? `${d} ${months[m - 1]} ${y}` : '';
 };
 
+const PLAN = { pro: 'Pro', max: 'Max' };
+const PERIOD = { month: '1 თვე', year: '1 წელი' };
+
 /** Subject, a few lines of text, and one button: [subject, rows, button label, button link, reply-to]. */
 export function compose(b) {
   const who = b.photographer || '';
@@ -63,6 +66,21 @@ export function compose(b) {
         title: `${who ? `${who}, ` : ''}პროფილი ჯერ ვერ გამოქვეყნდა`,
         rows: [['შენიშვნა', b.message || 'გადახედე პროფილს და ფოტოებს, შემდეგ ხელახლა გაგზავნე.']],
         button: ['პროფილის გასწორება', `${SITE}/#studio`],
+      };
+    case 'paid':
+      return {
+        subject: `გადახდა მიღებულია — ${PLAN[b.plan] ?? b.plan}`,
+        title: `${who ? `${who}, ` : ''}მადლობა! ${PLAN[b.plan] ?? b.plan} ჩართულია`,
+        rows: [['გეგმა', `${PLAN[b.plan] ?? b.plan} · ${PERIOD[b.period] ?? ''}`], ['თანხა', b.amount ? `${Number(b.amount)} ₾` : ''], ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : '']],
+        button: ['სტუდიაში გადასვლა', `${SITE}/#studio`],
+        foot: 'გეგმა თავისით არ განახლდება — ბოლო თარიღამდე სტუდიაში შეგახსენებთ.',
+      };
+    case 'sale':
+      return {
+        subject: `ახალი გადახდა — ${Number(b.amount)} ₾`,
+        title: `${who} — ${PLAN[b.plan] ?? b.plan} (${PERIOD[b.period] ?? ''})`,
+        rows: [['თანხა', `${Number(b.amount)} ₾`], ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : ''], ['პროფილი', b.slug ? `photohub.ge/${b.slug}` : '']],
+        button: ['ადმინში გახსნა', `${SITE}/#admin`],
       };
     default:
       return null;

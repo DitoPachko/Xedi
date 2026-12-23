@@ -83,9 +83,9 @@ let db = load();
 function load() {
   try {
     const d = JSON.parse(store.get(DB_KEY));
-    if (d?.users && d.profiles && d.works) { delete d.stories; d.daily ??= []; d.requests ??= []; d.reviews ??= []; return d; }
+    if (d?.users && d.profiles && d.works) { delete d.stories; d.daily ??= []; d.requests ??= []; d.reviews ??= []; d.payments ??= []; return d; }
   } catch { /* fresh */ }
-  return { users: [], profiles: {}, works: {}, daily: [], requests: [], reviews: [] };
+  return { users: [], profiles: {}, works: {}, daily: [], requests: [], reviews: [], payments: [] };
 }
 function save() {
   store.set(DB_KEY, JSON.stringify(db));
@@ -413,6 +413,37 @@ export const local = {
     if (!u) return 0;
     if (admin) return isAdmin(u.id) ? Object.values(db.profiles).filter(p => p.status === 'pending' && !p.is_admin).length + db.reviews.filter(r => r.status === 'pending').length : 0;
     return db.requests.filter(r => r.creator_id === u.id && r.status === 'new').length;
+  },
+
+  /** Demo: no bank. The plan switches on at once, as the real callback would. */
+  async startPayment(plan, period) {
+    const u = requireUser();
+    await wait();
+    const p = db.profiles[u.id];
+    const price = { 'pro/month': 19, 'pro/year': 190, 'max/month': 49, 'max/year': 490 }[`${plan}/${period}`];
+    if (!price) throw new AuthError('payment');
+    const intro = plan === 'pro' && period === 'month' && !p.intro_offer && !db.payments.some(x => x.profile_id === u.id && x.status === 'completed');
+    const day = new Date().toISOString().slice(0, 10);
+    const from = p.plan === plan && p.plan_until >= day ? p.plan_until : day;
+    const d = new Date(`${from}T12:00:00Z`);
+    if (period === 'year') d.setUTCFullYear(d.getUTCFullYear() + 1); else d.setUTCMonth(d.getUTCMonth() + 1);
+    const until = d.toISOString().slice(0, 10);
+    const pay = { id: uid(), profile_id: u.id, plan, period, amount: intro ? 5 : price, intro, status: 'completed', plan_until: until, created_at: now(), paid_at: now() };
+    db.payments.push(pay);
+    Object.assign(p, { plan, plan_until: until, intro_offer: p.intro_offer || intro });
+    save();
+    return `${location.pathname}?pay=${pay.id}#studio`;
+  },
+
+  async paymentStatus(id) {
+    const u = requireUser();
+    const x = db.payments.find(r => r.id === id && r.profile_id === u.id);
+    return x ? { id: x.id, plan: x.plan, period: x.period, amount: x.amount, status: x.status, plan_until: x.plan_until } : null;
+  },
+
+  async listPayments() {
+    const u = requireUser();
+    return db.payments.filter(r => r.profile_id === u.id && r.status !== 'created').sort((a, b) => b.created_at.localeCompare(a.created_at));
   },
 
   async listReviews(creatorId) {

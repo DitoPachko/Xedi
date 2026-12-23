@@ -43,6 +43,7 @@ const dbCode = error => {
   if (/intro_plan/.test(m)) return 'introPlan';
   if (/request_closed/.test(m)) return 'requestClosed';
   if (/review_closed/.test(m)) return 'reviewClosed';
+  if (/payments_off|bank|pay_state/.test(m)) return 'payment';
   if (/\brate\b/.test(m)) return 'rate';
   return undefined;
 };
@@ -376,6 +377,35 @@ export function createSupabaseBackend(url, key) {
       ]);
       if (p.error) fail(p.error);
       return (p.count ?? 0) + (r.count ?? 0);
+    },
+
+    /* ---------------------------------------------------------- payments */
+
+    /** Start paying for a plan: the database sets the price, BOG shows its page. */
+    async startPayment(plan, period) {
+      await requireUser();
+      const { data, error } = await sb.rpc('pay_create', { p_plan: plan, p_period: period });
+      if (error) fail(error);
+      const r = await fetch('/api/pay/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.id }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url) fail(null, 'payment');
+      return j.url;
+    },
+
+    /** Back from the bank: make sure the outcome is recorded, then read it. */
+    async paymentStatus(id) {
+      await fetch('/api/pay/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {});
+      const { data, error } = await sb.from('payments').select('id, plan, period, amount, status, plan_until').eq('id', id).maybeSingle();
+      if (error) fail(error);
+      if (data?.status === 'completed') emit();
+      return data;
+    },
+
+    async listPayments() {
+      const { data, error } = await sb.from('payments').select('id, plan, period, amount, intro, status, plan_until, created_at, paid_at')
+        .neq('status', 'created').order('created_at', { ascending: false }).limit(50);
+      if (error) fail(error);
+      return data;
     },
 
     /* ---------------------------------------------------------- reviews */

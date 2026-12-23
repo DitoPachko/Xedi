@@ -618,6 +618,127 @@ end $$;
 drop trigger if exists notify_profile_status on public.profiles;
 create trigger notify_profile_status after update of status on public.profiles for each row execute function private.on_profile_status();
 
+-- ───────────────────────────────────────────────────────────── payments (BOG)
+-- A photographer starts a payment here (the price is set by the database, never
+-- by the browser); api/pay/* creates the BOG order and, once BOG confirms it,
+-- calls pay_complete(), which switches the plan on. The api/* functions prove
+-- who they are with the same private secret as the email alerts (NOTIFY_SECRET).
+create table if not exists public.payments (
+  id           uuid primary key default gen_random_uuid(),
+  profile_id   uuid references public.profiles (id) on delete set null,
+  plan         text not null check (plan in ('pro', 'max')),
+  period       text not null check (period in ('month', 'year')),
+  amount       numeric(10, 2) not null check (amount > 0),
+  intro        boolean not null default false,
+  status       text not null default 'created' check (status in ('created', 'completed', 'rejected', 'refunded')),
+  bog_order_id text unique,
+  plan_until   date,
+  created_at   timestamptz not null default now(),
+  paid_at      timestamptz
+);
+create index if not exists payments_profile_idx on public.payments (profile_id, created_at desc);
+alter table public.payments enable row level security;
+drop policy if exists "payments: owner reads" on public.payments;
+create policy "payments: owner reads" on public.payments for select
+  using (profile_id = auth.uid() or public.is_admin());
+revoke all on public.payments from anon, authenticated;
+grant select on public.payments to authenticated;
+
+create or replace function public.plan_price(p_plan text, p_period text) returns numeric
+language sql immutable as $$
+  select case p_plan || '/' || p_period
+    when 'pro/month' then 19 when 'pro/year' then 190
+    when 'max/month' then 49 when 'max/year' then 490 end::numeric;
+$$;
+
+create or replace function private.server_ok(p_secret text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(p_secret, '') <> '' and p_secret = (select value from private.settings where key = 'notify_secret');
+$$;
+
+-- The photographer, from the browser: start a payment. Returns its id and amount.
+create or replace function public.pay_create(p_plan text, p_period text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare p profiles; v_amount numeric; v_intro boolean := false; v_id uuid;
+begin
+  select * into p from profiles where id = auth.uid();
+  if p.id is null then raise exception 'session' using errcode = 'P0001'; end if;
+  v_amount := public.plan_price(p_plan, p_period);
+  if v_amount is null then raise exception 'bad_plan' using errcode = 'P0001'; end if;
+  if (select count(*) from payments where profile_id = p.id and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'rate' using errcode = 'P0001';
+  end if;
+  -- The 5 ₾ first month of Pro: once per photographer, for the first 50.
+  if p_plan = 'pro' and p_period = 'month' and not p.intro_offer and public.intro_offers_left() > 0
+     and not exists (select 1 from payments where profile_id = p.id and status = 'completed') then
+    v_amount := 5; v_intro := true;
+  end if;
+  insert into payments (profile_id, plan, period, amount, intro) values (p.id, p_plan, p_period, v_amount, v_intro) returning id into v_id;
+  return jsonb_build_object('id', v_id, 'amount', v_amount, 'intro', v_intro, 'plan', p_plan, 'period', p_period);
+end $$;
+revoke all on function public.pay_create(text, text) from public;
+grant execute on function public.pay_create(text, text) to authenticated;
+
+-- The server: read a payment.
+create or replace function public.pay_get(p_secret text, p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r payments;
+begin
+  if not private.server_ok(p_secret) then raise exception 'forbidden' using errcode = '42501'; end if;
+  select * into r from payments where id = p_id;
+  if r.id is null then return null; end if;
+  return to_jsonb(r);
+end $$;
+
+-- The server: remember the BOG order made for a payment.
+create or replace function public.pay_attach(p_secret text, p_id uuid, p_order text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not private.server_ok(p_secret) then raise exception 'forbidden' using errcode = '42501'; end if;
+  update payments set bog_order_id = p_order where id = p_id and status = 'created' and bog_order_id is null;
+  if not found then raise exception 'pay_state' using errcode = 'P0001'; end if;
+end $$;
+
+-- The server, after asking BOG itself: record the outcome and switch the plan on.
+create or replace function public.pay_complete(p_secret text, p_id uuid, p_order text, p_status text, p_amount numeric) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r payments; p profiles; v_from date; v_until date;
+begin
+  if not private.server_ok(p_secret) then raise exception 'forbidden' using errcode = '42501'; end if;
+  select * into r from payments where id = p_id for update;
+  if r.id is null or r.bog_order_id is distinct from p_order then raise exception 'pay_unknown' using errcode = 'P0001'; end if;
+
+  if p_status = 'completed' then
+    if r.status = 'completed' then return jsonb_build_object('status', 'completed', 'plan_until', r.plan_until); end if;
+    if r.status <> 'created' then raise exception 'pay_state' using errcode = 'P0001'; end if;
+    if coalesce(p_amount, 0) < r.amount then raise exception 'pay_amount' using errcode = 'P0001'; end if;
+    select * into p from profiles where id = r.profile_id for update;
+    if p.id is null then raise exception 'pay_unknown' using errcode = 'P0001'; end if;
+    -- Same plan still running: add the time to its end. Otherwise start today.
+    v_from := case when p.plan = r.plan and p.plan_until >= current_date then p.plan_until else current_date end;
+    v_until := (v_from + case r.period when 'year' then interval '1 year' else interval '1 month' end)::date;
+    update profiles set plan = r.plan, plan_until = v_until, intro_offer = intro_offer or r.intro where id = p.id;
+    update payments set status = 'completed', paid_at = now(), plan_until = v_until where id = r.id;
+    perform private.notify(jsonb_build_object('kind', 'paid', 'to', (select jsonb_build_array(email) from auth.users where id = p.id),
+      'photographer', coalesce(nullif(p.name_ka, ''), p.name_en), 'plan', r.plan, 'period', r.period, 'amount', r.amount, 'until', v_until));
+    perform private.notify(jsonb_build_object('kind', 'sale', 'to', private.admin_emails(),
+      'photographer', coalesce(nullif(p.name_ka, ''), p.name_en), 'slug', p.slug, 'plan', r.plan, 'period', r.period, 'amount', r.amount, 'until', v_until));
+    return jsonb_build_object('status', 'completed', 'plan_until', v_until);
+  elsif p_status = 'rejected' and r.status = 'created' then
+    update payments set status = 'rejected' where id = r.id;
+  elsif p_status = 'refunded' and r.status = 'completed' then
+    -- The plan is left as it is: an admin decides what a refund changes.
+    update payments set status = 'refunded' where id = r.id;
+  end if;
+  return jsonb_build_object('status', (select status from payments where id = r.id));
+end $$;
+revoke all on function public.pay_get(text, uuid) from public;
+revoke all on function public.pay_attach(text, uuid, text) from public;
+revoke all on function public.pay_complete(text, uuid, text, text, numeric) from public;
+grant execute on function public.pay_get(text, uuid) to anon, authenticated;
+grant execute on function public.pay_attach(text, uuid, text) to anon, authenticated;
+grant execute on function public.pay_complete(text, uuid, text, text, numeric) to anon, authenticated;
+
 -- ───────────────────────────────────────────────────────────── first admin
 -- After you sign up with your own email, make that account an admin:
 --   update public.profiles set is_admin = true

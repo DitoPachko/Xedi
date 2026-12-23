@@ -16,6 +16,7 @@ import PackagesForm from '../components/studio/PackagesForm';
 import Stats from '../components/studio/Stats';
 import BusyDates from '../components/studio/BusyDates';
 import Requests from '../components/studio/Requests';
+import { PaymentHistory, PaymentReturn } from '../components/studio/Payments';
 
 const ease = [0.16, 1, 0.3, 1];
 const TABS = ['overview', 'profile', 'portfolio', 'packages', 'calendar', 'requests'];
@@ -114,6 +115,7 @@ export default function Studio() {
         </div>
       </header>
 
+      <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
       <PlanBanner profile={profile} />
 
       <nav className="sticky top-[76px] z-30 mt-10 border-b border-line bg-canvas/85 backdrop-blur-md" aria-label={t('nav.studio')}>
@@ -175,6 +177,7 @@ function Overview({ backend, profile, works, todo, onSaved, go }) {
         <p className="mt-5 border-t border-line pt-4 text-[12.5px] text-muted">{t('studio.stat.note')}</p>
       </Card>
       <Stats backend={backend} profile={profile} />
+      <PaymentHistory backend={backend} version={`${profile.plan}-${profile.plan_until}`} />
     </div>
   );
 }

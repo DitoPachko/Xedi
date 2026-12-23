@@ -7,19 +7,24 @@ import { BRAND } from '../lib/brand';
 import { INTRO, PLANS, planOf } from '../lib/plans';
 import { cn, money } from '../lib/util';
 import { CheckIcon } from '../components/Icons';
+import { Notice, Spinner, useErrorText } from '../components/studio/ui';
 
 const ease = [0.16, 1, 0.3, 1];
 const spring = { type: 'spring', stiffness: 420, damping: 36 };
 
 /**
- * #pricing — Free, Pro and Max, plus Studio for teams. Payment is manual for now:
- * the paid plans' buttons open an email to us; an admin switches the plan on.
+ * #pricing — Free, Pro and Max, plus Studio for teams. Pro and Max are paid on
+ * the Bank of Georgia's page (card, Apple Pay, Google Pay, BOG app) and switch
+ * on by themselves; Studio is still arranged by email.
  */
 export default function Pricing() {
   const { t, lang } = useI18n();
   const { backend, user, profile } = useAuth();
   const [period, setPeriod] = useState('month');
   const [left, setLeft] = useState(null);
+  const [paying, setPaying] = useState(null);
+  const [payError, setPayError] = useState(null);
+  const errorText = useErrorText();
 
   useEffect(() => {
     let live = true;
@@ -35,6 +40,29 @@ export default function Pricing() {
     const body = t(plan === 'studio' ? 'pricing.mailBodyStudio' : 'pricing.mailBody', { plan: name, period: t(period === 'year' ? 'pricing.yearly' : 'pricing.monthly'), who });
     return `mailto:${BRAND.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
+
+  const buy = async plan => {
+    setPayError(null);
+    setPaying(plan);
+    try {
+      const url = await backend.startPayment(plan, period);
+      window.location.assign(url);
+    } catch (e) {
+      setPayError(errorText(e));
+      setPaying(null);
+    }
+  };
+  const introOpen = left > 0 && period === 'month' && !profile?.intro_offer && !(mine?.paid);
+  const introNote = introOpen ? t('pricing.introNote', { n: INTRO.price }) : null;
+  const renew = plan => mine?.paid === plan && mine.active;
+  const buyCta = plan => (!user
+    ? { href: '#signup', label: t(`pricing.cta.${plan}`) }
+    : {
+      onClick: () => buy(plan),
+      busy: paying === plan,
+      disabled: !!paying || !backend?.startPayment,
+      label: plan === 'pro' && introOpen ? t('pricing.cta.intro', { n: INTRO.price }) : t(renew(plan) ? 'pricing.cta.renew' : `pricing.cta.${plan}`),
+    });
 
   // One list of rows for all cards, so they line up and the difference reads at a glance.
   // [free, pro, max] labels (null = not included), soon?
@@ -59,8 +87,8 @@ export default function Pricing() {
       rows: col(0),
       cta: user ? { href: '#studio', label: t('pricing.cta.studio') } : { href: '#signup', label: t('pricing.cta.free') },
     },
-    { id: 'pro', featured: true, rows: col(1), cta: { href: mail('pro'), label: t('pricing.cta.pro') } },
-    { id: 'max', rows: col(2), cta: { href: mail('max'), label: t('pricing.cta.max') } },
+    { id: 'pro', featured: true, rows: col(1), cta: buyCta('pro'), note: introNote },
+    { id: 'max', rows: col(2), cta: buyCta('max') },
   ];
 
   return (
@@ -82,6 +110,14 @@ export default function Pricing() {
       </header>
 
       <IntroBanner left={left} />
+
+      <AnimatePresence>
+        {payError && (
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-8">
+            <Notice tone="error">{payError}</Notice>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <LayoutGroup>
         <div className="mt-8 grid gap-4 lg:grid-cols-3">
@@ -179,11 +215,11 @@ function IntroBanner({ left }) {
   );
 }
 
-function PlanCard({ id, rows, cta, featured, period, index, current, lang }) {
+function PlanCard({ id, rows, cta, note, featured, period, index, current, lang }) {
   const { t } = useI18n();
   const plan = PLANS[id];
   const price = plan.price[period];
-  const external = cta.href.startsWith('mailto:');
+  const external = cta.href?.startsWith('mailto:');
   return (
     <motion.article
       initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1 + index * 0.08, ease }}
@@ -214,6 +250,7 @@ function PlanCard({ id, rows, cta, featured, period, index, current, lang }) {
           {price === 0 ? t('pricing.forever') : t(period === 'year' ? 'pricing.perYear' : 'pricing.perMonth')}
         </span>
       </div>
+      {note && <p className={cn('mt-3 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[12.5px]', featured ? 'bg-canvas/12 text-canvas' : 'bg-accent/10 text-accent')}><span className="size-1.5 rounded-full bg-accent" />{note}</p>}
 
       <ul className="mt-8 grid gap-3.5 text-[14.5px]">
         {rows.map(({ label: [key, vars], on, soon }, i) => (
@@ -234,17 +271,17 @@ function PlanCard({ id, rows, cta, featured, period, index, current, lang }) {
       </ul>
 
       <div className="mt-auto pt-10">
-        <a
-          href={cta.href}
-          {...(external ? { rel: 'noopener' } : {})}
-          className={cn(
-            'group flex h-12 items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98]',
+        {(() => {
+          const cls = cn(
+            'group flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98] disabled:opacity-60',
             featured ? 'bg-canvas text-ink' : 'border border-line bg-surface-2/60 text-ink hover:border-ink',
-          )}
-        >
-          {cta.label}
-          <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
-        </a>
+          );
+          const inner = cta.busy ? <Spinner /> : <>{cta.label}<span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span></>;
+          return cta.onClick
+            ? <button type="button" onClick={cta.onClick} disabled={cta.disabled} className={cls}>{inner}</button>
+            : <a href={cta.href} {...(external ? { rel: 'noopener' } : {})} className={cls}>{inner}</a>;
+        })()}
+        {cta.onClick && <p className={cn('mt-3 text-center text-[12px]', featured ? 'text-canvas/60' : 'text-muted')}>{t('pricing.payNote')}</p>}
       </div>
     </motion.article>
   );
