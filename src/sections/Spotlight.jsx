@@ -17,7 +17,7 @@ export default function Spotlight() {
   if (!SPOTLIGHT.length) return null;
 
   return (
-    <section className="relative pt-24 md:pt-36">
+    <section className="relative pt-20 md:pt-24">
       <SectionHead index="04" title={t('spot.title')} sub={t('spot.sub')} />
       <div className="container-x">
         <ScrollStack

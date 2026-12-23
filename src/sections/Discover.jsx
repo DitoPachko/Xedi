@@ -74,16 +74,16 @@ export default function Discover() {
   };
   const count = (key, value) => WORKS.filter(w => matches(w, { ...filters, [key]: value }, index)).length;
 
-  // The feed starts as one row; the last photo of the last row opens more rows.
+  // The feed starts as three rows; the last photo of the last row opens more rows.
   const cols = useColumns();
-  const [rows, setRows] = useState(1);
-  useEffect(() => { setRows(1); }, [filters]);
+  const [rows, setRows] = useState(3);
+  useEffect(() => { setRows(3); }, [filters]);
   const step = cols <= 2 ? 3 : 2;
   const shown = visible.slice(0, rows * cols);
   const more = visible.length - shown.length;
 
   return (
-    <section id="work" className="relative py-24 md:py-36">
+    <section id="work" className="relative py-24 md:pb-36 md:pt-24">
       <SectionHead index="02" title={t('feed.title')} sub={t('feed.sub')}>
         <label className="relative block w-full max-w-sm">
           <span className="sr-only">{t('nav.search')}</span>

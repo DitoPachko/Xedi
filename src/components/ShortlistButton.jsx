@@ -62,7 +62,7 @@ export default function ShortlistButton({ creator, compact = false, solid = fals
         aria-label={label}
         title={label}
         whileTap={{ scale: 0.88 }}
-        className={cn('grid size-9 place-items-center rounded-full bg-surface/90 text-ink shadow-card backdrop-blur transition-colors hover:text-accent', className)}
+        className={cn('z-30 grid size-10 place-items-center rounded-full bg-surface text-ink shadow-card transition-colors hover:text-accent', className)}
       >
         {heart}
       </motion.button>

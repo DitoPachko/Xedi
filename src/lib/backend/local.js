@@ -1,4 +1,4 @@
-import { newProfile, missing } from './shape';
+import { newProfile, missing, ratingSummary } from './shape';
 import { cleanUsername, usernameProblem } from '../username';
 import { INTRO, PLANS, limitsOf, today } from '../plans';
 import { processAvatar, processFile } from './media';
@@ -157,7 +157,8 @@ async function workWithUrls(w) {
   return { ...w, thumb_url, full_url };
 }
 async function bundle(profile) {
-  return { profile: await withUrls(profile), works: await Promise.all(worksOf(profile.id).map(workWithUrls)) };
+  const rating = ratingSummary((db.reviews ?? []).filter(r => r.creator_id === profile.id && r.status === 'approved'));
+  return { profile: { ...(await withUrls(profile)), rating }, works: await Promise.all(worksOf(profile.id).map(workWithUrls)) };
 }
 
 /** One more of `kind` today for a profile's daily statistics. */
@@ -287,8 +288,10 @@ export const local = {
     const p = db.profiles[u.id];
     if (missing(p, worksOf(u.id)).length) throw new AuthError('incomplete');
     if (p.status === 'draft' || p.status === 'rejected') {
-      p.status = 'pending';
+      // No manual review for now: a complete page goes live at once.
+      p.status = 'approved';
       p.submitted_at = now();
+      p.reviewed_at = now();
       p.review_note = null;
       save();
     }
@@ -423,7 +426,12 @@ export const local = {
     if (!price) throw new AuthError('payment');
     const intro = plan === 'pro' && period === 'month' && !p.intro_offer && !db.payments.some(x => x.profile_id === u.id && x.status === 'completed');
     const day = new Date().toISOString().slice(0, 10);
-    const from = p.plan === plan && p.plan_until >= day ? p.plan_until : day;
+    if (p.plan === 'max' && plan === 'pro' && p.plan_until >= day) throw new AuthError('downgrade');
+    const MONTH = { pro: 19, max: 49 };
+    const left = p.plan_until > day && MONTH[p.plan] ? Math.round((new Date(p.plan_until) - new Date(day)) / 864e5) : 0;
+    // Same plan: add to its end. Moving up: the unused days carry over at their value.
+    const from = p.plan === plan && p.plan_until >= day ? p.plan_until
+      : left ? new Date(Date.parse(`${day}T12:00:00Z`) + Math.floor(left * MONTH[p.plan] / MONTH[plan]) * 864e5).toISOString().slice(0, 10) : day;
     const d = new Date(`${from}T12:00:00Z`);
     if (period === 'year') d.setUTCFullYear(d.getUTCFullYear() + 1); else d.setUTCMonth(d.getUTCMonth() + 1);
     const until = d.toISOString().slice(0, 10);

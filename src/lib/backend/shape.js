@@ -153,6 +153,7 @@ export function toCreator(p, works) {
     packages: (p.packages ?? []).slice(0, limit.packages).filter(k => k.price > 0),
     gear: typeof p.gear === 'string' ? p.gear.trim() : '',
     response: p.response_hours,
+    rating: p.rating?.n ? p.rating : null,
     avatar: p.avatar_url ?? null,
     albums: cleanAlbums(p.albums).map(a => ({ id: a.id, title: { ka: a.title, en: a.title } })),
     plan: planOf(p).id,
@@ -186,6 +187,12 @@ export function toCreator(p, works) {
 }
 
 /** Booked days from today on, sorted: the past is of no use to a client. */
+/** Average stars and how many approved reviews, for cards. */
+export function ratingSummary(list) {
+  const n = list.length;
+  return { n, avg: n ? Math.round((list.reduce((a, r) => a + r.rating, 0) / n) * 10) / 10 : 0 };
+}
+
 export function futureDates(list) {
   if (!Array.isArray(list)) return [];
   const from = todayIso();

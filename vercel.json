@@ -10,6 +10,14 @@
       "destination": "/api/share?p=:slug"
     },
     {
+      "source": "/photographers/:cat([a-z]+)",
+      "destination": "/api/share?c=:cat"
+    },
+    {
+      "source": "/photographers/:cat([a-z]+)/:city([a-z]+)",
+      "destination": "/api/share?c=:cat&city=:city"
+    },
+    {
       "source": "/:slug([a-z0-9-]+)",
       "destination": "/api/share?p=:slug&page=1"
     }

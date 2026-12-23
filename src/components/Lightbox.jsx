@@ -48,6 +48,13 @@ function Lightbox({ state, onClose, onStep }) {
   const { items, index, dir, sharedId } = state;
   const item = items[index];
   const ar = item.w / item.h;
+  const [zoomed, setZoomed] = useState(false);
+  useEffect(() => { setZoomed(false); }, [index]);
+  const contact = () => {
+    try { sessionStorage.setItem('photohub:contact', item.creator.slug); } catch { /* private mode */ }
+    onClose();
+    navigate(profileHref(item.creator.slug));
+  };
 
   useEffect(() => {
     lenis?.stop();
@@ -108,17 +115,24 @@ function Lightbox({ state, onClose, onStep }) {
             animate="center"
             exit="exit"
             transition={{ type: 'spring', stiffness: 220, damping: 30 }}
-            drag={items.length > 1 ? 'x' : false}
+            // Swipe sideways for the next photo, down to close; not while zoomed in.
+            drag={zoomed ? false : true}
+            dragDirectionLock
             dragSnapToOrigin
             dragElastic={0.2}
             onDragEnd={(_, info) => {
+              if (Math.abs(info.offset.y) > Math.abs(info.offset.x)) {
+                if (info.offset.y > 110 || info.velocity.y > 700) onClose();
+                return;
+              }
+              if (items.length < 2) return;
               if (info.offset.x < -80 || info.velocity.x < -500) onStep(1);
               else if (info.offset.x > 80 || info.velocity.x > 500) onStep(-1);
             }}
             className="relative overflow-hidden rounded-[8px] bg-surface-2 shadow-lift"
             style={{ aspectRatio: `${item.w} / ${item.h}`, width: `min(100%, calc((100svh - 210px) * ${ar}))` }}
           >
-            <img src={item.src} alt={L(item.title)} draggable="false" className="h-full w-full object-cover" />
+            <ZoomImage src={item.src} alt={L(item.title)} onZoom={setZoomed} />
           </motion.div>
         </AnimatePresence>
 
@@ -137,15 +151,18 @@ function Lightbox({ state, onClose, onStep }) {
         exit={{ opacity: 0 }}
       >
         <div className="min-w-0">
-          <p className="truncate text-[17px] font-medium tracking-[-0.01em]">{L(item.title)}</p>
-          <p className="mt-1 text-[13px] text-muted">
+          <p className="truncate text-[15px] sm:text-[17px] font-medium tracking-[-0.01em]">{L(item.title)}</p>
+          <p className="mt-1 truncate text-[13px] text-muted">
             {L(item.creator.name)} · {t(`city.${item.city}`)} · {item.categories.map(c => t(`cat.${c}`)).join(', ')}
           </p>
           {item.exif && <p className="mt-1.5 truncate font-mono text-[11.5px] text-muted/90" title={t('exif.title')}><ApertureIcon />{exifLine(item.exif)}</p>}
         </div>
-        <SpecularButton variant="ghost" size="sm" onClick={() => { onClose(); navigate(profileHref(item.creator.slug)); }}>
-          {t('lb.profile')} →
-        </SpecularButton>
+        <div className="flex shrink-0 items-center gap-2">
+          <SpecularButton variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => { onClose(); navigate(profileHref(item.creator.slug)); }}>
+            {t('lb.profile')} →
+          </SpecularButton>
+          <SpecularButton size="sm" onClick={contact}>{t('lb.contact')}</SpecularButton>
+        </div>
       </motion.div>
     </motion.div>
   );
@@ -172,5 +189,98 @@ function NavArrow({ dir, label, onClick }) {
         <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.25" />
       </svg>
     </button>
+  );
+}
+
+/**
+ * The photo, with zoom: pinch with two fingers, or double-tap / double-click.
+ * Zoomed in, one finger (or the mouse) moves the photo around. Transforms are
+ * written straight to the element, so zooming never re-renders the viewer.
+ */
+function ZoomImage({ src, alt, onZoom }) {
+  const box = useRef(null);
+  const img = useRef(null);
+  const v = useRef({ s: 1, x: 0, y: 0 });
+  const pts = useRef(new Map());
+  const pinch = useRef(null);
+  const lastTap = useRef(0);
+
+  const apply = (smooth) => {
+    const el = img.current; if (!el) return;
+    const { s, x, y } = v.current;
+    el.style.transition = smooth ? 'transform 300ms cubic-bezier(.16,1,.3,1)' : 'none';
+    el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
+  };
+  const clamp = () => {
+    const r = box.current.getBoundingClientRect();
+    const c = v.current;
+    c.s = Math.min(4, Math.max(1, c.s));
+    const mx = (r.width * (c.s - 1)) / 2, my = (r.height * (c.s - 1)) / 2;
+    c.x = Math.min(mx, Math.max(-mx, c.x));
+    c.y = Math.min(my, Math.max(-my, c.y));
+    if (c.s === 1) { c.x = 0; c.y = 0; }
+  };
+  const set = (s, x, y, smooth) => {
+    const was = v.current.s > 1;
+    v.current = { s, x, y }; clamp(); apply(smooth);
+    const now = v.current.s > 1;
+    if (now !== was) onZoom(now);
+  };
+  // toggle zoom around a point (in px from the centre)
+  const toggleAt = (cx, cy) => {
+    if (v.current.s > 1) set(1, 0, 0, true);
+    else set(2.5, -cx * 1.5, -cy * 1.5, true);
+  };
+  const centre = e => {
+    const r = box.current.getBoundingClientRect();
+    return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2];
+  };
+
+  const down = e => {
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.current.size === 2) {
+      const [a, b] = [...pts.current.values()];
+      pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), s: v.current.s };
+    }
+    if (v.current.s > 1 || pts.current.size === 2) { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); }
+  };
+  const move = e => {
+    const p = pts.current.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.current.size === 2 && pinch.current) {
+      const [a, b] = [...pts.current.values()];
+      const s = pinch.current.s * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.current.d);
+      set(s, v.current.x, v.current.y, false);
+      e.stopPropagation();
+    } else if (v.current.s > 1) {
+      set(v.current.s, v.current.x + dx, v.current.y + dy, false);
+      e.stopPropagation();
+    }
+  };
+  const up = e => {
+    pts.current.delete(e.pointerId);
+    if (pts.current.size < 2) pinch.current = null;
+    if (e.pointerType === 'touch' && pts.current.size === 0) {
+      const now = Date.now();
+      if (now - lastTap.current < 280) { toggleAt(...centre(e)); lastTap.current = 0; } else lastTap.current = now;
+    }
+  };
+
+  useEffect(() => () => onZoom(false), [onZoom]);
+
+  return (
+    <div
+      ref={box}
+      className="absolute inset-0 overflow-hidden"
+      style={{ touchAction: 'none', cursor: 'zoom-in' }}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onDoubleClick={e => toggleAt(...centre(e))}
+    >
+      <img ref={img} src={src} alt={alt} draggable="false" className="h-full w-full object-cover will-change-transform" />
+    </div>
   );
 }

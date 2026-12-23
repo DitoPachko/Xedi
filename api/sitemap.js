@@ -1,4 +1,4 @@
-// /sitemap.xml — the home page and every approved photographer, for search engines.
+// /sitemap.xml: the home page, genre pages and every approved photographer, for search engines.
 // Sample photographers are left out: they are placeholders, not people to be found.
 const SB_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
 const SB_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
@@ -9,16 +9,32 @@ const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;
 async function profiles() {
   if (!SB_URL || !SB_KEY) return [];
   try {
-    const r = await fetch(`${SB_URL}/rest/v1/profiles?status=eq.approved&is_admin=eq.false&select=slug,updated_at&order=updated_at.desc&limit=5000`,
+    const r = await fetch(`${SB_URL}/rest/v1/profiles?status=eq.approved&is_admin=eq.false&select=slug,updated_at,role,city,works(categories,hidden)&order=updated_at.desc&limit=5000`,
       { headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
     return r.ok ? await r.json() : [];
   } catch { return []; }
+}
+
+const GENRES = ['wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone'];
+function genrePages(rows) {
+  const out = new Set();
+  for (const r of rows) {
+    const cats = new Set([r.role, ...(r.works ?? []).filter(w => !w.hidden).flatMap(w => w.categories ?? [])]);
+    for (const c of cats) {
+      if (!GENRES.includes(c)) continue;
+      out.add(`/photographers/${c}`);
+      if (r.city) out.add(`/photographers/${c}/${r.city}`);
+    }
+  }
+  return [...out].sort();
 }
 
 export default async function handler(req, res) {
   const rows = (await profiles()).filter(p => p.slug);
   const urls = [
     `<url><loc>${SITE}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+    // Genre pages, and genre-in-city pages, wherever at least one photographer is.
+    ...genrePages(rows).map(path => `<url><loc>${SITE}${path}</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>`),
     ...rows.map(p => `<url><loc>${SITE}/${esc(p.slug)}</loc>${p.updated_at ? `<lastmod>${esc(p.updated_at.slice(0, 10))}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>0.8</priority></url>`),
   ];
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');

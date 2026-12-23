@@ -53,62 +53,68 @@ export function PhotosPanel({ creator }) {
   const rest = all.filter(w => !inAlbums.has(w.id));
   const albums = rest.length ? [...listed, { id: 'rest', title: null, photos: rest }] : listed;
   const [album, setAlbum] = useState(null);
-  const current = albums.find(a => a.id === album);
+  // The first album is open from the start; the album covers stay above it, so another
+  // album is one tap away.
+  const current = albums.find(a => a.id === album) ?? albums[0];
   const name = a => (a.title ? L(a.title) : t('album.rest'));
-  const pick = id => {
-    setAlbum(id);
-    const top = document.getElementById('panel-photos')?.getBoundingClientRect().top ?? 0;
-    if (top < 0) window.scrollBy({ top: top - 150, behavior: 'smooth' });
-  };
+  if (!current) return null;
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      {current ? (
-        <motion.div key={current.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8">
-            <div className="min-w-0">
-              <button type="button" onClick={() => pick(null)} className="group mb-3 inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[13px] transition-colors hover:border-ink">
-                <span aria-hidden className="transition-transform duration-300 group-hover:-translate-x-0.5">←</span>{t('album.back')}
+    <>
+      {albums.length > 1 && (
+        <div className="no-scrollbar -mx-[clamp(16px,3.2vw,48px)] mb-8 flex gap-3 overflow-x-auto px-[clamp(16px,3.2vw,48px)] pb-1 md:mb-10" role="tablist" aria-label={t('album.title')}>
+          {albums.map(a => {
+            const on = a.id === current.id;
+            return (
+              <button key={a.id} type="button" role="tab" aria-selected={on} onClick={() => setAlbum(a.id)} className="group w-[124px] shrink-0 text-left md:w-[150px]">
+                <span className={cn('relative block aspect-[4/5] overflow-hidden rounded-[12px] ring-offset-2 ring-offset-canvas transition-shadow duration-300', on ? 'ring-2 ring-ink' : 'ring-0')} style={{ backgroundColor: a.photos[0]?.tone }}>
+                  <FadeImage src={a.photos[0].thumb} className={cn('transition-[transform,opacity] duration-700 ease-out group-hover:scale-[1.04]', !on && 'opacity-80 group-hover:opacity-100')} />
+                </span>
+                <span className={cn('mt-2 block truncate text-[13.5px]', on ? 'font-medium' : 'text-muted')}>{name(a)}</span>
+                <span className="block font-mono text-[11px] text-muted">{a.photos.length}</span>
               </button>
-              <h3 className="font-display text-[clamp(1.5rem,1.1rem+1.4vw,2.25rem)] font-medium leading-tight tracking-[-0.03em]">{name(current)}</h3>
-            </div>
-            <span className="meta pb-1.5">{t('album.count', { n: current.photos.length })}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 lg:gap-4">
-            {current.photos.map((w, i) => (
-              <motion.button
-                key={w.id}
-                type="button"
-                layoutId={`media-${w.id}`}
-                onClick={() => open(current.photos, i, { shared: true })}
-                whileTap={{ scale: 0.98 }}
-                aria-label={L(w.title)}
-                style={{ borderRadius: 8, backgroundColor: w.tone }}
-                className="group relative aspect-[4/5] w-full cursor-zoom-in overflow-hidden bg-surface-2"
-              >
-                <FadeImage src={w.thumb} className="transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]" />
-              </motion.button>
-            ))}
-          </div>
-        </motion.div>
-      ) : (
-        <motion.div key="albums" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 md:grid-cols-3 md:gap-y-8 xl:grid-cols-4">
-          {albums.map(a => (
-            <button key={a.id} type="button" onClick={() => pick(a.id)} className="group min-w-0 text-left">
-              <span className="relative block aspect-[4/5] overflow-hidden rounded-[12px] bg-surface-2 shadow-card" style={{ backgroundColor: a.photos[0]?.tone }}>
-                <FadeImage src={a.photos[0].thumb} className="transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]" />
-                <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/35 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-              </span>
-              <span className="mt-3 flex items-baseline justify-between gap-2">
-                <span className="truncate text-[14px] font-medium sm:text-[15px]">{name(a)}</span>
-                <span className="shrink-0 font-mono text-[11px] text-muted">{a.photos.length}</span>
-              </span>
-            </button>
-          ))}
-        </motion.div>
+            );
+          })}
+        </div>
       )}
-    </AnimatePresence>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={current.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+          {/* Editorial opening: one large photo, then the album's name, then the rest. */}
+          <AlbumPhoto w={current.photos[0]} className="aspect-[4/5] sm:aspect-[16/10]" onOpen={() => open(current.photos, 0, { shared: true })} label={L(current.photos[0].title)} eager />
+          <div className="mb-8 mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-line pb-6 md:mb-10 md:mt-8">
+            <h3 className="font-display text-[clamp(1.9rem,1.2rem+2.6vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.035em]">{name(current)}</h3>
+            <p className="meta">{[L(creator.name), t('album.count', { n: current.photos.length })].join(' · ')}</p>
+          </div>
+          <div className="grid grid-flow-dense grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 lg:gap-4">
+            {current.photos.slice(1).map((w, k) => {
+              const i = k + 1;
+              // every sixth photo runs wide, for rhythm
+              const wide = k % 6 === 2 && w.w > w.h;
+              return (
+                <AlbumPhoto key={w.id} w={w} label={L(w.title)} onOpen={() => open(current.photos, i, { shared: true })}
+                  className={wide ? 'col-span-2 aspect-[3/2]' : 'aspect-[4/5]'} />
+              );
+            })}
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </>
+  );
+}
+
+function AlbumPhoto({ w, label, onOpen, className, eager }) {
+  return (
+    <motion.button
+      type="button"
+      layoutId={`media-${w.id}`}
+      onClick={onOpen}
+      whileTap={{ scale: 0.985 }}
+      aria-label={label}
+      style={{ borderRadius: 8, backgroundColor: w.tone }}
+      className={cn('group relative block w-full cursor-zoom-in overflow-hidden bg-surface-2', className)}
+    >
+      <FadeImage src={eager ? w.src : w.thumb} className="transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />
+    </motion.button>
   );
 }
 

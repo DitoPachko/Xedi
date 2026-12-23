@@ -97,6 +97,8 @@ create index if not exists profiles_status on public.profiles (status);
 -- last day it runs. After that day the profile behaves as Free again.
 alter table public.profiles add column if not exists plan text not null default 'free';
 alter table public.profiles add column if not exists plan_until date;
+-- The plan end date a reminder email was already sent for (one reminder per period).
+alter table public.profiles add column if not exists plan_reminded_for date;
 alter table public.profiles add column if not exists intro_offer boolean not null default false;
 alter table public.profiles add column if not exists studio_lead uuid references public.profiles (id) on delete set null;
 alter table public.profiles drop constraint if exists profiles_plan_check;
@@ -160,7 +162,7 @@ alter table public.works add constraint works_album_id_check check (length(album
 -- Usernames: photohub.ge/<username>. Same rules as src/lib/username.js.
 create or replace function public.reserved_slug(s text) returns boolean
 language sql immutable as $$
-  select s = any (array['about', 'admin', 'api', 'app', 'assets', 'auth', 'creator', 'creators', 'favicon', 'help',
+  select s = any (array['about', 'admin', 'api', 'app', 'photographers', 'assets', 'auth', 'creator', 'creators', 'favicon', 'help',
     'index', 'list', 'login', 'logout', 'media', 'p', 'photohub', 'pricing', 'privacy', 'profile', 'robots',
     'settings', 'shortlist', 'signup', 'sitemap', 'static', 'studio', 'support', 'terms', 'www']);
 $$;
@@ -228,6 +230,10 @@ on conflict (id) do nothing;
 -- draft / rejected → pending (submit for review).
 -- Runs as the caller: the rules apply to app users (anon, authenticated);
 -- the SQL editor, service role and track_profile() are not limited.
+-- Pages go live without waiting for an admin. Return false to bring review back.
+create or replace function public.auto_approve() returns boolean
+language sql immutable as $$ select true $$;
+
 create or replace function public.guard_profile() returns trigger
 language plpgsql security invoker set search_path = public as $$
 begin
@@ -252,6 +258,7 @@ begin
   -- Plans are set by an admin only.
   new.plan          := old.plan;
   new.plan_until    := old.plan_until;
+  new.plan_reminded_for := old.plan_reminded_for;
   new.intro_offer   := old.intro_offer;
   new.studio_lead   := old.studio_lead;
   new.featured      := old.featured;
@@ -276,6 +283,12 @@ begin
     if new.status = 'pending' and old.status in ('draft', 'rejected') then
       new.submitted_at := now();
       new.review_note  := null;
+      -- For now there is no manual review: a complete page goes live at once.
+      -- (An admin can still hide or reject a page later.)
+      if public.auto_approve() then
+        new.status      := 'approved';
+        new.reviewed_at := now();
+      end if;
     else
       raise exception 'status change not allowed' using errcode = '42501';
     end if;
@@ -607,6 +620,11 @@ begin
     perform private.notify(jsonb_build_object('kind', 'profile', 'to', private.admin_emails(),
       'photographer', coalesce(nullif(new.name_ka, ''), new.name_en), 'slug', new.slug));
   elsif new.status in ('approved', 'rejected') then
+    -- Published straight away (no review): the admins still hear about the new page.
+    if new.status = 'approved' and new.submitted_at is distinct from old.submitted_at then
+      perform private.notify(jsonb_build_object('kind', 'profile', 'to', private.admin_emails(),
+        'photographer', coalesce(nullif(new.name_ka, ''), new.name_en), 'slug', new.slug));
+    end if;
     select email into v_email from auth.users where id = new.id;
     if v_email is not null then
       perform private.notify(jsonb_build_object('kind', new.status, 'to', jsonb_build_array(v_email),
@@ -665,6 +683,8 @@ begin
   if p.id is null then raise exception 'session' using errcode = 'P0001'; end if;
   v_amount := public.plan_price(p_plan, p_period);
   if v_amount is null then raise exception 'bad_plan' using errcode = 'P0001'; end if;
+  -- No stepping down while a bigger plan is running (it would cut it short).
+  if p.plan = 'max' and p_plan = 'pro' and p.plan_until >= current_date then raise exception 'downgrade' using errcode = 'P0001'; end if;
   if (select count(*) from payments where profile_id = p.id and created_at > now() - interval '1 hour') >= 10 then
     raise exception 'rate' using errcode = 'P0001';
   end if;
@@ -714,8 +734,14 @@ begin
     if coalesce(p_amount, 0) < r.amount then raise exception 'pay_amount' using errcode = 'P0001'; end if;
     select * into p from profiles where id = r.profile_id for update;
     if p.id is null then raise exception 'pay_unknown' using errcode = 'P0001'; end if;
-    -- Same plan still running: add the time to its end. Otherwise start today.
-    v_from := case when p.plan = r.plan and p.plan_until >= current_date then p.plan_until else current_date end;
+    -- Same plan still running: add the time to its end. Otherwise start today; when
+    -- moving up from a running plan, its unused days carry over at their value
+    -- (e.g. 10 days of Pro at 19 ₾ become 3 days of Max at 49 ₾).
+    v_from := case
+      when p.plan = r.plan and p.plan_until >= current_date then p.plan_until
+      when p.plan in ('pro', 'max') and p.plan_until > current_date and public.plan_price(r.plan, 'month') > 0 then
+        current_date + floor((p.plan_until - current_date) * public.plan_price(p.plan, 'month') / public.plan_price(r.plan, 'month'))::int
+      else current_date end;
     v_until := (v_from + case r.period when 'year' then interval '1 year' else interval '1 month' end)::date;
     update profiles set plan = r.plan, plan_until = v_until, intro_offer = intro_offer or r.intro where id = p.id;
     update payments set status = 'completed', paid_at = now(), plan_until = v_until where id = r.id;
@@ -743,3 +769,39 @@ grant execute on function public.pay_complete(text, uuid, text, text, numeric) t
 -- After you sign up with your own email, make that account an admin:
 --   update public.profiles set is_admin = true
 --   where id = (select id from auth.users where email = 'you@example.com');
+
+-- While pages go live without review, anything still waiting is published too.
+update public.profiles set status = 'approved', reviewed_at = now()
+where status = 'pending' and public.auto_approve();
+
+-- ───────────────────────────────────────────────────────── plan reminders
+-- Every morning: photographers whose paid plan ends within 3 days get one email
+-- with a button to renew. pg_cron runs it; without pg_cron nothing breaks.
+create or replace function private.plan_reminders() returns integer
+language plpgsql security definer set search_path = public as $$
+declare r record; n integer := 0;
+begin
+  for r in
+    select p.id, p.slug, p.plan, p.plan_until, coalesce(nullif(p.name_ka, ''), p.name_en) as who, u.email
+    from profiles p join auth.users u on u.id = p.id
+    where p.plan in ('pro', 'max', 'studio') and p.studio_lead is null
+      and p.plan_until between current_date and current_date + 3
+      and p.plan_reminded_for is distinct from p.plan_until
+      and u.email is not null
+  loop
+    perform private.notify(jsonb_build_object('kind', 'plan_ending', 'to', jsonb_build_array(r.email),
+      'photographer', r.who, 'plan', r.plan, 'until', r.plan_until, 'days', r.plan_until - current_date, 'slug', r.slug));
+    update profiles set plan_reminded_for = r.plan_until where id = r.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function private.plan_reminders() from public, anon, authenticated;
+
+do $$ begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'photohub-plan-reminders';
+  -- 06:05 UTC = 10:05 in Tbilisi.
+  perform cron.schedule('photohub-plan-reminders', '5 6 * * *', 'select private.plan_reminders()');
+exception when others then raise notice 'pg_cron not available: plan reminders are off (%)', sqlerrm;
+end $$;

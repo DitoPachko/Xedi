@@ -72,6 +72,7 @@ export default function ProfileHero({ creator: c, onBack }) {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.25 }}
             className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface text-[28px] font-medium tracking-[-0.03em] shadow-lift ring-4 ring-canvas md:size-28"
+            data-flight-target={c.avatar ? '' : undefined}
             aria-hidden
           >
             {c.avatar ? <img src={c.avatar} alt="" className="size-full object-cover" /> : initials(L(c.name))}

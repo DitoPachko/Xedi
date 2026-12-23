@@ -20,7 +20,7 @@ const day = iso => {
   return months[m - 1] ? `${d} ${months[m - 1]} ${y}` : '';
 };
 
-const PLAN = { pro: 'Pro', max: 'Max' };
+const PLAN = { pro: 'Pro', max: 'Max', studio: 'Studio' };
 const PERIOD = { month: '1 თვე', year: '1 წელი' };
 
 /** Subject, a few lines of text, and one button: [subject, rows, button label, button link, reply-to]. */
@@ -48,7 +48,7 @@ export function compose(b) {
     case 'profile':
       return {
         subject: `ახალი პროფილი: ${who}`,
-        title: 'ახალი პროფილი ელოდება შემოწმებას',
+        title: 'საიტზე ახალი პროფილია',
         rows: [['ფოტოგრაფი', who], ['მისამართი', b.slug ? `photohub.ge/${b.slug}` : '']],
         button: ['ადმინში გახსნა', `${SITE}/#admin`],
       };
@@ -75,6 +75,17 @@ export function compose(b) {
         button: ['სტუდიაში გადასვლა', `${SITE}/#studio`],
         foot: 'გეგმა თავისით არ განახლდება, ბოლო თარიღამდე სტუდიაში შეგახსენებთ.',
       };
+    case 'plan_ending': {
+      const left = Number(b.days);
+      const when = left <= 0 ? 'დღეს' : left === 1 ? 'ხვალ' : `${left} დღეში`;
+      return {
+        subject: `${PLAN[b.plan] ?? b.plan} მთავრდება ${when}`,
+        title: `${who ? `${who}, ` : ''}შენი ${PLAN[b.plan] ?? b.plan} ${when} მთავრდება`,
+        rows: [['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : ''], ['პროფილი', b.slug ? `photohub.ge/${b.slug}` : '']],
+        button: ['გაგრძელება', `${SITE}/#pricing`],
+        foot: 'თუ არ გააგრძელებ, გვერდი დარჩება, მაგრამ უფასო გეგმის ლიმიტზე მეტი ფოტო დროებით დაიმალება. გაგრძელებისას ყველაფერი დაბრუნდება.',
+      };
+    }
     case 'sale':
       return {
         subject: `ახალი გადახდა: ${Number(b.amount)} ₾`,

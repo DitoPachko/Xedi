@@ -10,7 +10,7 @@ export const USERNAME_MAX = 30;
 
 // Paths the site itself uses, or that would look official.
 export const RESERVED = new Set([
-  'about', 'admin', 'api', 'app', 'assets', 'auth', 'creator', 'creators', 'favicon', 'help', 'index', 'list',
+  'about', 'admin', 'api', 'photographers', 'app', 'assets', 'auth', 'creator', 'creators', 'favicon', 'help', 'index', 'list',
   'login', 'logout', 'media', 'p', 'photohub', 'pricing', 'privacy', 'profile', 'robots', 'settings', 'shortlist',
   'signup', 'sitemap', 'static', 'studio', 'support', 'terms', 'www',
 ]);

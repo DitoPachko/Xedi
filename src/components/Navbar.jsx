@@ -13,8 +13,9 @@ import { Heart } from './ShortlistButton';
 const LINKS = [
   ['#work', 'nav.work'],
   ['#creators', 'nav.creators'],
-  ['#pricing', 'nav.pricing'],
 ];
+// Plans are for photographers, so only signed-in people see the pricing link.
+const linksFor = user => (user ? [...LINKS, ['#pricing', 'nav.pricing']] : LINKS);
 
 const morph = { type: 'spring', stiffness: 240, damping: 30, mass: 0.9 };
 
@@ -25,6 +26,7 @@ const morph = { type: 'spring', stiffness: 240, damping: 30, mass: 0.9 };
  */
 export default function Navbar({ onSearch, onSection }) {
   const { t, brand } = useI18n();
+  const { user } = useAuth();
   const scrollTo = useScrollTo();
   const lenis = useLenis();
   const { scrollY } = useScroll();
@@ -78,7 +80,7 @@ export default function Navbar({ onSearch, onSection }) {
           </motion.a>
 
           <motion.ul layout="position" transition={morph} className="hidden items-center lg:flex" onPointerLeave={() => setHovered(null)}>
-            {LINKS.map(([href, key]) => (
+            {linksFor(user).map(([href, key]) => (
               <li key={href} className="relative">
                 <a
                   href={href}
@@ -251,7 +253,7 @@ function BubbleMenu({ open, onNavigate, onClose }) {
 
   const { user, profile, alerts } = useAuth();
   const items = [
-    ...LINKS,
+    ...linksFor(user),
     ['#shortlist', 'nav.shortlist', slugs.length || null],
     user ? [profile?.is_admin ? '#admin' : '#studio', profile?.is_admin ? 'nav.admin' : 'nav.profile', alerts || null] : ['#signup', 'nav.join'],
   ];

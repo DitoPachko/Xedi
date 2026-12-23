@@ -5,7 +5,8 @@ import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { BRAND } from '../lib/brand';
 import { INTRO, PLANS, planOf } from '../lib/plans';
-import { cn, money } from '../lib/util';
+import { cn, fmtDay, money } from '../lib/util';
+import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
 import { Notice, Spinner, useErrorText } from '../components/studio/ui';
 
@@ -73,7 +74,6 @@ export default function Pricing() {
     [n('pricing.f.albums', 'free', 'albums'), n('pricing.f.albums', 'pro', 'albums'), ['pricing.f.albumsAll']],
     [['pricing.f.page'], ['pricing.f.page'], ['pricing.f.page']],
     [['pricing.f.counts'], ['pricing.f.counts'], ['pricing.f.counts']],
-    [null, ['pricing.f.review'], ['pricing.f.review']],
     [null, ['pricing.f.stats'], ['pricing.f.stats']],
     [null, ['pricing.f.requests'], ['pricing.f.requests']],
     [null, null, ['pricing.f.first']],
@@ -81,14 +81,24 @@ export default function Pricing() {
   ];
   // A missing row shows the next plan's wording with a red cross.
   const col = i => rows.map(r => (r[i] ? { label: r[i], on: true, soon: i > 0 && r[3] } : { label: r.slice(i + 1, 3).find(Boolean), on: false }));
+  // A running paid plan: say so on its card, and point Pro owners up to Max.
+  const have = mine?.active && ['pro', 'max'].includes(mine.id) ? mine.id : null;
+  const upgrade = have === 'pro';
   const cards = [
     {
       id: 'free',
       rows: col(0),
+      muted: !!have,
       cta: user ? { href: '#studio', label: t('pricing.cta.studio') } : { href: '#signup', label: t('pricing.cta.free') },
     },
-    { id: 'pro', featured: true, rows: col(1), cta: buyCta('pro'), note: introNote },
-    { id: 'max', rows: col(2), cta: buyCta('max') },
+    {
+      id: 'pro', featured: !upgrade, rows: col(1), note: introNote, muted: have === 'max',
+      cta: have === 'max' ? { onClick: () => {}, disabled: true, included: true, label: t('pricing.included') } : buyCta('pro'),
+    },
+    {
+      id: 'max', featured: upgrade, rows: col(2), badge: upgrade ? t('pricing.recommended') : null,
+      cta: upgrade ? { ...buyCta('max'), label: t('pricing.cta.upgrade') } : buyCta('max'),
+    },
   ];
 
   return (
@@ -109,7 +119,23 @@ export default function Pricing() {
         <PeriodToggle period={period} setPeriod={setPeriod} />
       </header>
 
-      <IntroBanner left={left} />
+      {!have && <IntroBanner left={left} />}
+
+      {have && (
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
+          className="mt-10 flex flex-wrap items-center justify-between gap-5 rounded-[22px] border border-line bg-surface p-5 shadow-card md:p-6">
+          <div className="min-w-0 max-w-[60ch]">
+            <p className="flex items-center gap-2.5 text-[16px] font-medium">
+              <span className="grid size-5 place-items-center rounded-full bg-ink text-canvas"><CheckIcon className="size-3" /></span>
+              {t(have === 'max' ? 'pricing.haveMax' : 'pricing.have', { plan: t(`plan.${have}`), date: fmtDay(mine.until, lang) })}
+            </p>
+            {upgrade && <p className="mt-2 text-[14px] leading-relaxed text-muted">{t('pricing.upsell')}</p>}
+          </div>
+          {upgrade && (
+            <SpecularButton onClick={() => buy('max')} disabled={!!paying || !backend?.startPayment} dot>{t('pricing.cta.upgrade')}</SpecularButton>
+          )}
+        </motion.div>
+      )}
 
       <AnimatePresence>
         {payError && (
@@ -122,7 +148,7 @@ export default function Pricing() {
       <LayoutGroup>
         <div className="mt-8 grid gap-4 lg:grid-cols-3">
           {cards.map((c, i) => (
-            <PlanCard key={c.id} {...c} period={period} index={i} current={mine?.id === c.id} lang={lang} />
+            <PlanCard key={c.id} {...c} period={period} index={i} current={mine?.id === c.id} paid={!!have} lang={lang} />
           ))}
         </div>
       </LayoutGroup>
@@ -215,7 +241,7 @@ function IntroBanner({ left }) {
   );
 }
 
-function PlanCard({ id, rows, cta, note, featured, period, index, current, lang }) {
+function PlanCard({ id, rows, cta, note, featured, badge, muted, paid, period, index, current, lang }) {
   const { t } = useI18n();
   const plan = PLANS[id];
   const price = plan.price[period];
@@ -226,13 +252,17 @@ function PlanCard({ id, rows, cta, note, featured, period, index, current, lang 
       className={cn(
         'relative flex flex-col rounded-[26px] border p-6 md:p-7',
         featured ? 'border-ink bg-ink text-canvas shadow-lift' : 'border-line bg-surface shadow-card',
+        current && !featured && 'ring-2 ring-ink',
+        muted && 'opacity-60',
       )}
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[22px] font-medium">{t(`plan.${id}`)}</h2>
         {current ? (
-          <span className={cn('rounded-full px-3 py-1 text-[11.5px]', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>{t('pricing.current')}</span>
-        ) : featured ? (
+          <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px]', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>{paid && <CheckIcon className="size-2.5" />}{t(paid ? 'pricing.youHave' : 'pricing.current')}</span>
+        ) : badge ? (
+          <span className="rounded-full bg-accent px-3 py-1 text-[11.5px] text-white">{badge}</span>
+        ) : featured && !paid ? (
           <span className="rounded-full bg-accent px-3 py-1 text-[11.5px] text-white">{t('pricing.popular')}</span>
         ) : null}
       </div>
@@ -281,7 +311,7 @@ function PlanCard({ id, rows, cta, note, featured, period, index, current, lang 
             ? <button type="button" onClick={cta.onClick} disabled={cta.disabled} className={cls}>{inner}</button>
             : <a href={cta.href} {...(external ? { rel: 'noopener' } : {})} className={cls}>{inner}</a>;
         })()}
-        {cta.onClick && <p className={cn('mt-3 text-center text-[12px]', featured ? 'text-canvas/60' : 'text-muted')}>{t('pricing.payNote')}</p>}
+        {cta.onClick && !cta.included && <p className={cn('mt-3 text-center text-[12px]', featured ? 'text-canvas/60' : 'text-muted')}>{t('pricing.payNote')}</p>}
       </div>
     </motion.article>
   );

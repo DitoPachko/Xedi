@@ -8,8 +8,8 @@ export const LEGAL = {
   about: {
     title: { ka: 'ჩვენ შესახებ', en: 'About' },
     lede: {
-      ka: `${BRAND.ka} არის შერჩეული ფოტოგრაფების კატალოგი საქართველოში. აქ ფოტოგრაფს ირჩევ მისი ნამუშევრებით, არა რეკლამით.`,
-      en: `${BRAND.en} is a curated catalogue of photographers in Georgia. You choose a photographer by their work, not by their ad budget.`,
+      ka: `${BRAND.ka} არის ფოტოგრაფებისა და მათი კლიენტების პლატფორმა საქართველოში. კლიენტები აქ პოულობენ ფოტოგრაფს, ფოტოგრაფებს კი აქვთ საკუთარი, მოწესრიგებული სივრცე.`,
+      en: `${BRAND.en} is a platform for photographers and their clients in Georgia. Clients find a photographer here, and photographers get a tidy space of their own.`,
     },
     sections: [
       {
@@ -26,13 +26,24 @@ export const LEGAL = {
         },
       },
       {
-        h: { ka: 'როგორ ვარჩევთ', en: 'How we select' },
+        h: { ka: 'კლიენტებისთვის', en: 'For clients' },
         p: {
           ka: [
-            'ყველა განაცხადს ადამიანი ათვალიერებს. ვუყურებთ სინათლეს, კომპოზიციას, თანმიმდევრულობას და იმას, ჰყავს თუ არა ფოტოგრაფს საკუთარი ხელწერა. ფასიანი ადგილები და „პრემიუმ“ განთავსება არ არსებობს.',
+            'ეძებ ფოტოგრაფს ქორწილისთვის, პორტრეტისთვის, ბიზნესისთვის თუ სხვა გადაღებისთვის? აქ ნახავ ნამუშევრებს ალბომებად, ფასებსა და პაკეტებს, თავისუფალ დღეებსა და სხვა კლიენტების შეფასებებს. ფოტოგრაფს პირდაპირ უკავშირდები. ეს შენთვის ყოველთვის უფასოა.',
           ],
           en: [
-            'A person reviews every application. We look at light, composition, consistency and whether the photographer has a voice of their own. There are no paid placements and no “premium” listings.',
+            'Looking for a photographer for a wedding, a portrait, your business or any other shoot? Here you see their work in albums, rates and packages, free dates and other clients’ reviews. You contact the photographer directly. It is always free for you.',
+          ],
+        },
+      },
+      {
+        h: { ka: 'ფოტოგრაფებისთვის', en: 'For photographers' },
+        p: {
+          ka: [
+            'შენი გვერდი ერთ ბმულზე: პორტფოლიო ალბომებად, ფასები და პაკეტები, ტექნიკა, დაკავებული დღეები და კონტაქტი. ბმულს უგზავნი კლიენტებს და დებ Instagram-ზე, კლიენტები კი თავად გპოულობენ ჟანრისა და ქალაქის მიხედვით.',
+          ],
+          en: [
+            'Your page at one link: your portfolio in albums, rates and packages, gear, booked dates and contacts. Send the link to clients and put it on Instagram, and clients find you by genre and city.',
           ],
         },
       },
@@ -69,11 +80,11 @@ export const LEGAL = {
         p: {
           ka: [
             'პროფილის შესაქმნელად უნდა იყო მინიმუმ 18 წლის და მიუთითო ნამდვილი სახელი და საკონტაქტო მონაცემები. ანგარიშის უსაფრთხოებაზე, პაროლის ჩათვლით, პასუხისმგებელი შენ ხარ.',
-            'პროფილი საჯაროდ ჩანს მხოლოდ მოდერაციის შემდეგ. შეგვიძლია უარი ვთქვათ განაცხადზე ან მოვხსნათ პროფილი, თუ ის ამ წესებს არღვევს.',
+            'შევსებული პროფილი საჯაროდ ჩანს გამოქვეყნებისთანავე. შეგვიძლია დავმალოთ ან მოვხსნათ პროფილი, თუ ის ამ წესებს არღვევს.',
           ],
           en: [
             'To create a profile you must be at least 18 and give your real name and contact details. You are responsible for keeping your account, including your password, secure.',
-            'A profile becomes public only after review. We may decline an application or remove a profile that breaks these terms.',
+            'A complete profile becomes public as soon as it is published. We may hide or remove a profile that breaks these terms.',
           ],
         },
       },

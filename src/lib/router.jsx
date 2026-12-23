@@ -25,6 +25,8 @@ export const CLEAN_URLS = typeof location !== 'undefined' && /^https?:$/.test(lo
   import.meta.env.VITE_CLEAN_URLS === '1' || /(^|\.)photohub\.ge$/.test(location.hostname) || location.hostname.endsWith('.vercel.app'));
 
 function parseHash(h) {
+  const b = h.match(/^photographers\/([a-z]+)(?:\/([a-z]+))?\/?$/);
+  if (b) return { name: 'browse', cat: b[1], city: b[2] ?? null };
   const m = h.match(/^creator-([a-z0-9-]+)$/);
   if (m) return { name: 'creator', slug: m[1] };
   const sl = h.match(/^list-([a-z0-9-]+)$/);
@@ -40,6 +42,7 @@ function parse() {
   if (CLEAN_URLS && !h) {
     const p = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, '');
     if (SLUG.test(p)) return { name: 'creator', slug: p };
+    if (p.startsWith('photographers/')) return parseHash(p) ?? { name: 'notFound' };
   }
   // A plain word that is neither a page nor a home section: a wrong address.
   if (/^[a-z][a-z0-9-]*$/.test(h) && !SECTIONS.includes(h)) return { name: 'notFound' };
@@ -49,8 +52,8 @@ function parse() {
 /** The tidy address for a route: /<slug> for a profile, /#page for the rest. */
 function cleanUrl(route) {
   const hash = location.hash.replace(/^#$/, '');
-  const path = route.name === 'creator' ? `/${route.slug}` : '/';
-  return path + location.search + (route.name === 'creator' ? '' : hash);
+  const path = route.name === 'creator' ? `/${route.slug}` : route.name === 'browse' ? browsePath(route.cat, route.city) : '/';
+  return path + location.search + (route.name === 'creator' || route.name === 'browse' ? '' : hash);
 }
 
 function tidy(route) {
@@ -60,6 +63,9 @@ function tidy(route) {
 }
 
 export const profileHref = slug => `#creator-${slug}`;
+/** Photographers of one genre, optionally in one city: /photographers/wedding/tbilisi */
+const browsePath = (cat, city) => `/photographers/${cat}${city ? `/${city}` : ''}`;
+export const browseHref = (cat, city) => `#${browsePath(cat, city).slice(1)}`;
 /** Slugs never contain "--", so a double hyphen separates them. */
 export const listHref = slugs => `#list-${slugs.join('--')}`;
 
@@ -76,7 +82,7 @@ export function RouterProvider({ children }) {
   const navigate = useCallback(hash => {
     if (CLEAN_URLS) {
       const r = parseHash(hash.replace(/^#/, '')) ?? { name: 'home' };
-      const url = r.name === 'creator' ? `/${r.slug}` : `/${hash}`;
+      const url = r.name === 'creator' ? `/${r.slug}` : r.name === 'browse' ? browsePath(r.cat, r.city) : `/${hash}`;
       if (url !== location.pathname + location.hash) history.pushState(null, '', url);
       setRoute(parse());
       return;

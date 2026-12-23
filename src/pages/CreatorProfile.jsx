@@ -74,6 +74,12 @@ export default function CreatorProfile({ slug, onHome }) {
     setHighlight(true);
     setTimeout(() => setHighlight(false), 1800);
   };
+  // Arrived from "Contact" in the photo viewer: open the request form or point at the contacts.
+  const wantsContact = (() => { try { return sessionStorage.getItem('photohub:contact') === slug; } catch { return false; } })();
+  if (wantsContact) {
+    try { sessionStorage.removeItem('photohub:contact'); } catch { /* ignore */ }
+    setTimeout(() => book(null), 600);
+  }
   const choosePackages = () => {
     setTab('packages');
     scrollTo('#portfolio', -90);

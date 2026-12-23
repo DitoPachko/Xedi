@@ -35,6 +35,45 @@ async function sb(path) {
     return rows[0] ?? null;
   } catch { return null; }
 }
+async function sbAll(path) {
+  if (!SB_URL || !SB_KEY) return [];
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+    return r.ok ? await r.json() : [];
+  } catch { return []; }
+}
+
+// /photographers/<genre>[/<city>]: the same words the page shows, for search engines.
+const WHO = {
+  wedding: 'ქორწილის ფოტოგრაფები', portrait: 'პორტრეტის ფოტოგრაფები', family: 'ოჯახის ფოტოგრაფები',
+  commercial: 'კომერციული ფოტოგრაფები', fashion: 'მოდის ფოტოგრაფები', food: 'საკვების ფოტოგრაფები',
+  architecture: 'არქიტექტურის ფოტოგრაფები', street: 'ქუჩის ფოტოგრაფები', drone: 'აეროფოტოგრაფები',
+};
+const IN = {
+  tbilisi: 'თბილისში', batumi: 'ბათუმში', kutaisi: 'ქუთაისში', telavi: 'თელავში',
+  mestia: 'მესტიაში', stepantsminda: 'სტეფანწმინდაში', borjomi: 'ბორჯომში',
+};
+async function browseMeta(cat, city, origin) {
+  if (!WHO[cat] || (city && !IN[city])) return null;
+  const rows = await sbAll('profiles?status=eq.approved&is_admin=eq.false&select=slug,name_ka,name_en,role,city,works(categories,hidden)&limit=1000');
+  const list = rows.filter(r => (r.role === cat || (r.works ?? []).some(w => !w.hidden && (w.categories ?? []).includes(cat))) && (!city || r.city === city));
+  const title = `${WHO[cat]} ${city ? IN[city] : 'საქართველოში'}`;
+  const path = `/photographers/${cat}${city ? `/${city}` : ''}`;
+  return {
+    title: `${title} | photohub.ge`,
+    description: list.length
+      ? `${title}: ${list.length} ფოტოგრაფი. ნახე ნამუშევრები და ფასები, დაუკავშირდი პირდაპირ, საკომისიოს გარეშე.`
+      : `${title}. ნახე ნამუშევრები და ფასები photohub.ge-ზე და დაუკავშირდი ფოტოგრაფს პირდაპირ.`,
+    image: `${origin}/og.jpg`,
+    path,
+    empty: !list.length,
+    person: {
+      '@context': 'https://schema.org', '@type': 'ItemList', name: title, url: `${origin}${path}`,
+      itemListElement: list.slice(0, 50).map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: `${origin}/${r.slug}`, name: pick(r.name_ka, r.name_en) })),
+    },
+  };
+}
+
 const fileUrl = p => (p ? `${SB_URL}/storage/v1/object/public/media/${p.split('/').map(encodeURIComponent).join('/')}` : null);
 const firstWork = ws => (ws ?? []).filter(w => !w.hidden).sort((a, b) => a.position - b.position)[0];
 
@@ -104,10 +143,25 @@ export default async function handler(req, res) {
   const q = new URL(req.url, origin).searchParams;
   const slug = (q.get('p') || '').slice(0, 80);
 
+  // A genre page, with or without a city.
+  if (q.get('c')) {
+    const m = await browseMeta(q.get('c'), q.get('city') || null, origin);
+    const html = await appShell(origin);
+    if (html) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400');
+      if (!m) return res.status(404).send(withMeta(html, { title: 'photohub.ge', description: '', noindex: true }, `${origin}/`));
+      // Pages with nobody on them yet stay out of search results until someone joins.
+      return res.status(200).send(withMeta(html, { ...m, noindex: m.empty }, `${origin}${m.path}`));
+    }
+    res.setHeader('Location', `/#photographers/${encodeURIComponent(q.get('c'))}${q.get('city') ? `/${encodeURIComponent(q.get('city'))}` : ''}`);
+    return res.status(302).end();
+  }
+
   const found = slug ? await profileMeta(slug, origin) : null;
   const meta = found || {
-    title: `${BRAND.ka} · ფოტოგრაფები საქართველოში`,
-    description: 'შერჩეული ფოტოგრაფები საქართველოში: ნამუშევრები, ფასები და პირდაპირი კონტაქტი.',
+    title: `${BRAND.ka} · იპოვე ფოტოგრაფი საქართველოში`,
+    description: 'იპოვე ფოტოგრაფი საქართველოში: ნამუშევრები, ფასები, თავისუფალი დღეები და პირდაპირი კონტაქტი. ფოტოგრაფებისთვის: საკუთარი გვერდი პორტფოლიოსთვის და ფასებისთვის.',
     image: `${origin}/og.jpg`,
     to: '/',
   };

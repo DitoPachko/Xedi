@@ -27,6 +27,7 @@ const Admin = lazy(() => import('./pages/Admin'));
 const Shortlist = lazy(() => import('./pages/Shortlist'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Pricing = lazy(() => import('./pages/Pricing'));
+const Browse = lazy(() => import('./pages/Browse'));
 const PAGE_ROUTES = ['#login', '#signup', '#new-password', '#studio', '#admin', '#shortlist', '#about', '#terms', '#privacy', '#pricing'];
 
 /**
@@ -100,7 +101,7 @@ function Shell() {
     else window.scrollTo(0, 0);
   };
 
-  const key = route.name === 'creator' ? `creator-${route.slug}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : ['login', 'signup', 'reset'].includes(route.name) ? 'auth' : route.name;
+  const key = route.name === 'browse' ? `browse-${route.cat}-${route.city}` : route.name === 'creator' ? `creator-${route.slug}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : ['login', 'signup', 'reset'].includes(route.name) ? 'auth' : route.name;
   const page = {
     creator: () => <CreatorProfile slug={route.slug} onHome={goHome} />,
     login: () => <AuthPage mode="login" />,
@@ -115,6 +116,7 @@ function Shell() {
     terms: () => <Legal page="terms" />,
     privacy: () => <Legal page="privacy" />,
     pricing: () => <Pricing />,
+    browse: () => <Browse cat={route.cat} city={route.city} />,
     notFound: () => <NotFound />,
   }[route.name] ?? (() => <Home />);
 

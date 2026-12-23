@@ -4,7 +4,7 @@ import { useI18n } from '../lib/i18n';
 import { useCatalog } from '../data/store';
 import CreatorCard from '../components/CreatorCard';
 import { SectionHead } from '../components/Reveal';
-import { todayIso } from '../components/Calendar';
+import { MONTHS, todayIso } from '../components/Calendar';
 import { cn } from '../lib/util';
 
 const ease = [0.16, 1, 0.3, 1];
@@ -22,17 +22,24 @@ export default function Creators() {
     <section id="creators" className="relative py-24 md:py-36">
       <SectionHead index="03" title={t('creators.title')} sub={t('creators.sub')} />
       {sorted.length > 0 && <div className="container-x -mt-4 mb-8 flex flex-wrap items-center gap-3 md:-mt-8">
-        <label className={cn('group inline-flex h-11 items-center gap-3 rounded-full border bg-surface pl-4 pr-2 text-[14px] shadow-card transition-colors', date ? 'border-ink' : 'border-line hover:border-line-2')}>
+        {/* A plain button that reads "pick a date" (or the chosen date); the browser's own date picker opens on tap. */}
+        <label className={cn('group relative inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-full border bg-surface pl-4 text-[14px] shadow-card transition-colors', date ? 'border-ink pr-1.5' : 'border-line pr-5 hover:border-ink/40')}>
           <svg viewBox="0 0 16 16" className="size-4 text-muted" aria-hidden><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
-          <span className="text-muted">{t('cal.filter')}</span>
-          <input type="date" min={todayIso()} value={date} onChange={e => setDate(e.target.value)} aria-label={t('cal.filter')}
-            className="h-8 rounded-full bg-transparent px-1 font-mono text-[13px] text-ink outline-none [color-scheme:light] dark:[color-scheme:dark]" />
+          <span>{date ? t('cal.freeOn', { date: niceDay(date, lang) }) : t('cal.pick')}</span>
+          <input type="date" min={todayIso()} value={date} onChange={e => setDate(e.target.value)} aria-label={t('cal.pick')}
+            onClick={e => { try { e.currentTarget.showPicker?.(); } catch { /* older browsers open it themselves */ } }}
+            className="absolute inset-0 size-full cursor-pointer opacity-0 [color-scheme:light] dark:[color-scheme:dark]" />
+          {date && (
+            <button type="button" onClick={e => { e.preventDefault(); setDate(''); }} aria-label={t('cal.filterClear')}
+              className="relative z-10 grid size-8 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink">
+              <svg viewBox="0 0 12 12" className="size-3" aria-hidden><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+            </button>
+          )}
         </label>
         <AnimatePresence>
           {date && (
             <motion.p initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-3 text-[13.5px] text-muted">
               <span>{t('cal.filterCount', { n: shown.length })}</span>
-              <button type="button" onClick={() => setDate('')} className="rounded-full px-3 py-1.5 text-ink hover:bg-surface-2">{t('cal.filterClear')}</button>
             </motion.p>
           )}
         </AnimatePresence>
@@ -71,4 +78,12 @@ export default function Creators() {
         ))}
     </section>
   );
+}
+
+/** 2026-06-12 → "12 ივნისი" (the year only when it isn't this year). */
+function niceDay(iso, lang) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const month = (MONTHS[lang] ?? MONTHS.en)[m - 1];
+  const sameYear = y === new Date().getFullYear();
+  return lang === 'en' ? `${month} ${d}${sameYear ? '' : `, ${y}`}` : `${d} ${month}${sameYear ? '' : ` ${y}`}`;
 }

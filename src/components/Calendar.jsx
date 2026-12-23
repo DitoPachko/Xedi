@@ -10,7 +10,7 @@ export const todayIso = () => {
   return isoDay(d.getFullYear(), d.getMonth(), d.getDate());
 };
 
-const MONTHS = {
+export const MONTHS = {
   ka: ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'],
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
 };

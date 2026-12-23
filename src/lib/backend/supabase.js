@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { missing, slugify } from './shape';
+import { missing, ratingSummary as summary, slugify } from './shape';
 import { RESERVED, USERNAME_MAX, cleanUsername, usernameProblem } from '../username';
 import { CLEAN_URLS } from '../router';
 import { limitsOf } from '../plans';
@@ -39,6 +39,7 @@ const dbCode = error => {
   if (/plan_limit/.test(m)) return 'planLimit';
   if (/intro_full/.test(m)) return 'introFull';
   if (/intro_plan/.test(m)) return 'introPlan';
+  if (/downgrade/.test(m)) return 'downgrade';
   if (/request_closed/.test(m)) return 'requestClosed';
   if (/review_closed/.test(m)) return 'reviewClosed';
   if (/payments_off|bank|pay_state/.test(m)) return 'payment';
@@ -60,7 +61,8 @@ export function createSupabaseBackend(url, key) {
   const withUrls = p => ({ ...p, avatar_url: publicUrl(p.avatar_path) });
   const workWithUrls = w => ({ ...w, thumb_url: publicUrl(w.thumb_path), full_url: publicUrl(w.full_path) });
   const bundle = row => {
-    const { works = [], ...profile } = row;
+    const { works = [], reviews, ...profile } = row;
+    if (reviews) profile.rating = summary(reviews.filter(r => r.status === 'approved'));
     return {
       profile: withUrls(profile),
       works: [...works].sort((a, b) => a.position - b.position).map(workWithUrls),
@@ -310,7 +312,7 @@ export function createSupabaseBackend(url, key) {
 
     async listPublished() {
       const { data, error } = await sb.from('profiles')
-        .select('*, works(*)')
+        .select('*, works(*), reviews(rating, status)')
         .eq('status', 'approved')
         .order('reviewed_at', { ascending: false });
       if (error) fail(error);
