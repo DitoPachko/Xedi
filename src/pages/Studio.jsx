@@ -182,6 +182,8 @@ export default function Studio() {
       </header>
 
       <div className="container-x mt-5 grid gap-3 md:mt-6">
+        {/* on the free plan: what it has and lacks, first thing in the dashboard */}
+        {!profile.is_admin && planOf(profile).id === 'free' && !planOf(profile).ended && <FreePlanBox />}
         <ProfileCard
           backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab}
           onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }}
@@ -218,9 +220,6 @@ export default function Studio() {
 
       <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
       <PlanBanner profile={profile} />
-      {!profile.is_admin && planOf(profile).id === 'free' && !planOf(profile).ended && (
-        <div className="container-x mt-8"><FreePlanBox /></div>
-      )}
 
       <nav ref={tabsRef} className="sticky top-[76px] z-30 mt-8 hidden border-b border-line bg-canvas/90 backdrop-blur-md md:block" aria-label={t('nav.studio')}>
         <ScrollTabs
