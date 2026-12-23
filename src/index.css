@@ -34,8 +34,8 @@
   --muted:     #6E6A63;
   --line:      rgba(20, 20, 19, 0.10);
   --line-2:    rgba(20, 20, 19, 0.18);
-  --accent:    #2F5FD0;
-  --on-accent: #FFFFFF;
+  --accent:    #D9860B;          /* deep amber, leaning orange */
+  --on-accent: #1A1206;
   --danger:    #C84B31;          /* errors and deleting */
   --available: #1E9E55;          /* green: free for booking, on paper */
   --on-photo:  #F7F5F1;          /* text set over photographs, both themes */
@@ -56,7 +56,7 @@
 
   /* Ambient hero light */
   --glow-a: rgba(226, 178, 120, 0.38);   /* warm window light */
-  --glow-b: rgba(47, 95, 208, 0.10);
+  --glow-b: rgba(217, 134, 11, 0.10);
 
   --grain-opacity: 0.03;
   --ease-out: cubic-bezier(.16, 1, .3, 1);
@@ -72,8 +72,8 @@
   --muted:     #8A8D93;
   --line:      rgba(255, 255, 255, 0.08);
   --line-2:    rgba(255, 255, 255, 0.14);
-  --accent:    #5B85F5;
-  --on-accent: #FFFFFF;
+  --accent:    #F4A52A;
+  --on-accent: #1A1206;
   --danger:    #E05A3F;
   --available: #2ECC71;          /* emerald, for availability dots only */
 
@@ -137,7 +137,7 @@
     text-rendering: optimizeLegibility;
     overflow-x: clip;
   }
-  ::selection { background: var(--accent); color: #fff; }
+  ::selection { background: var(--accent); color: var(--on-accent); }
   :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
   button { cursor: pointer; }
   img { user-select: none; -webkit-user-drag: none; }
