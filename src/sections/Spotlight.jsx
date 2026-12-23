@@ -14,6 +14,7 @@ export default function Spotlight() {
   const { t, L, lang } = useI18n();
   const open = useLightbox();
   const { spotlight: SPOTLIGHT } = useCatalog();
+  if (!SPOTLIGHT.length) return null;
 
   return (
     <section className="relative pt-24 md:pt-36">

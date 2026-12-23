@@ -1,11 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { CREATORS, SPOTLIGHT, UP_CLOSE, WORKS } from './catalog';
 import { toCreator } from '../lib/backend/shape';
 import { useAuth } from '../lib/auth';
 
 /**
- * The catalogue the public site renders: the curated sample creators plus
- * every creator approved in the database. The signed-in creator's own page
+ * The catalogue the public site renders: every creator approved in the database. The signed-in creator's own page
  * is also reachable by slug (as a preview) before it is approved, but it
  * never shows up in lists until then.
  */
@@ -37,22 +35,19 @@ export function CatalogProvider({ children }) {
 
   const value = useMemo(() => {
     const listed = live.filter(c => c.cover);           // a creator needs at least one visible work
-    const samples = withoutReplaced(CREATORS, WORKS, listed.flatMap(c => c.works));
-    const all = [...samples.creators, ...listed];
     // Max photographers come first in the list, and a few of their photos lead the feed.
     const first = c => (c.plan === 'max' ? 0 : 1);
-    const creators = all.map((c, i) => [c, i]).sort((a, b) => first(a[0]) - first(b[0]) || a[1] - b[1]).map(([c]) => c);
+    const creators = listed.map((c, i) => [c, i]).sort((a, b) => first(a[0]) - first(b[0]) || a[1] - b[1]).map(([c]) => c);
     const lead = roundRobin(creators.filter(c => c.plan === 'max').map(c => c.works.slice(0, BOOSTED)));
     const leadIds = new Set(lead.map(w => w.id));
-    const works = [...lead, ...[...listed.flatMap(c => c.works), ...samples.works].filter(w => !leadIds.has(w.id))];
-    // Sample pages stay reachable by link (the showcase sections point at them), just not listed.
-    const bySlug = new Map([...CREATORS, ...creators].map(c => [c.slug, c]));
+    const works = [...lead, ...listed.flatMap(c => c.works).filter(w => !leadIds.has(w.id))];
+    const bySlug = new Map(creators.map(c => [c.slug, c]));
     if (own && !bySlug.has(own.slug)) { own.preview = true; bySlug.set(own.slug, own); }
-    // Front page: Max photographers and the admin's picks lead; samples fill the rest.
-    const picked = [...listed.filter(c => c.featured), ...creators.filter(c => c.fromDb && c.plan === 'max' && !c.featured)].slice(0, SPOT_MAX);
-    const spotlight = [...picked, ...SPOTLIGHT.filter(c => !picked.some(p => p.slug === c.slug))].slice(0, Math.max(SPOT_MIN, picked.length));
-    const shots = listed.flatMap(c => c.works.filter(w => w.featured)).slice(0, CLOSE_N);
-    const upClose = [...shots, ...UP_CLOSE].slice(0, CLOSE_N);
+    // Front page: the admin's picks and Max photographers lead; other photographers fill in.
+    const picked = [...creators.filter(c => c.featured), ...creators.filter(c => c.plan === 'max' && !c.featured)];
+    const spotlight = [...picked, ...creators.filter(c => !picked.includes(c))].slice(0, Math.max(SPOT_MIN, Math.min(picked.length, SPOT_MAX)));
+    const shots = works.filter(w => w.featured);
+    const upClose = [...shots, ...roundRobin(creators.map(c => c.works)).filter(w => !shots.includes(w))].slice(0, CLOSE_N);
     return {
       creators,
       works,
@@ -66,32 +61,6 @@ export function CatalogProvider({ children }) {
   }, [live, own, load, backend, loaded]);
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
-}
-
-/**
- * Sample content steps aside as real content arrives: every real photo takes the place of one
- * sample photo in its main category (the last ones go first). A sample photographer with no
- * photos left leaves the list too.
- */
-export function withoutReplaced(creators, works, real) {
-  const due = {};
-  real.forEach(w => { const c = w.categories?.[0]; if (c) due[c] = (due[c] ?? 0) + 1; });
-  const gone = new Set();
-  for (let i = works.length - 1; i >= 0; i--) {
-    const c = works[i].categories[0];
-    if (due[c] > 0) { gone.add(works[i].id); due[c] -= 1; }
-  }
-  if (!gone.size) return { creators, works };
-  return {
-    works: works.filter(w => !gone.has(w.id)),
-    creators: creators
-      .map(c => {
-        if (!c.works.some(w => gone.has(w.id))) return c;
-        const left = c.works.filter(w => !gone.has(w.id));
-        return { ...c, works: left, cover: gone.has(c.cover?.id) ? left[0] : c.cover };
-      })
-      .filter(c => c.works.length),
-  };
 }
 
 /** Spotlight: at least 4 cards, up to 6 real ones. Up close: 7 photos. */

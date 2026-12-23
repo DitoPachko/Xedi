@@ -1,7 +1,7 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useScrollTo } from '../lib/smooth';
-import { CITIES, WORKS } from '../data/catalog';
+import { CITIES } from '../data/catalog';
 import { useCatalog } from '../data/store';
 import DriftWall from '../components/motion/DriftWall';
 import SpecularButton from '../components/motion/SpecularButton';
@@ -32,7 +32,7 @@ export default function Hero() {
         className="absolute inset-0 -z-20"
         style={{ background: 'radial-gradient(55% 60% at 72% 38%, var(--glow-a), transparent 70%), radial-gradient(40% 40% at 20% 90%, var(--glow-b), transparent 70%)' }}
       />
-      <DriftWall items={WORKS} className="-z-10 opacity-55 md:opacity-100" />
+      {works.length > 0 && <DriftWall items={works.slice(0, 60)} className="-z-10 opacity-55 md:opacity-100" />}
 
       {/* legibility: paper fades over the wall where the type sits */}
       <div aria-hidden className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,var(--canvas)_0%,color-mix(in_srgb,var(--canvas)_88%,transparent)_34%,transparent_68%)] md:block" />
@@ -40,7 +40,7 @@ export default function Hero() {
       <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-canvas to-transparent" />
 
       <motion.div style={{ opacity: fade, y: lift }} className="container-x">
-        <motion.p
+        {available > 0 && <motion.p
           className="meta mb-7 flex items-center gap-3"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -48,7 +48,7 @@ export default function Hero() {
         >
           <span className="rec-dot animate-pulse" aria-hidden />
           <span>{t('hero.live', { n: available })}</span>
-        </motion.p>
+        </motion.p>}
 
         <SplitHeading
           key={lang}

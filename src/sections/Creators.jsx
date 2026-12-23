@@ -21,7 +21,7 @@ export default function Creators() {
   return (
     <section id="creators" className="relative py-24 md:py-36">
       <SectionHead index="04" title={t('creators.title')} sub={t('creators.sub')} />
-      <div className="container-x -mt-4 mb-8 flex flex-wrap items-center gap-3 md:-mt-8">
+      {sorted.length > 0 && <div className="container-x -mt-4 mb-8 flex flex-wrap items-center gap-3 md:-mt-8">
         <label className={cn('group inline-flex h-11 items-center gap-3 rounded-full border bg-surface pl-4 pr-2 text-[14px] shadow-card transition-colors', date ? 'border-ink' : 'border-line hover:border-line-2')}>
           <svg viewBox="0 0 16 16" className="size-4 text-muted" aria-hidden><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
           <span className="text-muted">{t('cal.filter')}</span>
@@ -36,7 +36,7 @@ export default function Creators() {
             </motion.p>
           )}
         </AnimatePresence>
-      </div>
+      </div>}
       <motion.ul
         className="container-x grid grid-cols-1 gap-4 [perspective:1200px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
         initial="hidden"
@@ -58,7 +58,17 @@ export default function Creators() {
           ))}
         </AnimatePresence>
       </motion.ul>
-      {shown.length === 0 && <p className="container-x py-12 text-center text-muted">{t('cal.filterNone')}</p>}
+      {shown.length === 0 && (date
+        ? <p className="container-x py-12 text-center text-muted">{t('cal.filterNone')}</p>
+        : (
+          <div className="container-x">
+            <div className="grid justify-items-center gap-4 rounded-[22px] border border-dashed border-line-2 px-6 py-16 text-center">
+              <p className="max-w-[28ch] text-[clamp(1.3rem,1.1rem+0.8vw,1.8rem)] font-medium leading-snug tracking-[-0.02em]">{t('creators.emptyTitle')}</p>
+              <p className="max-w-[46ch] text-[14.5px] text-muted">{t('creators.emptySub')}</p>
+              <a href="#signup" className="mt-2 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-[14px] text-canvas">{t('nav.join')} <span aria-hidden>→</span></a>
+            </div>
+          </div>
+        ))}
     </section>
   );
 }

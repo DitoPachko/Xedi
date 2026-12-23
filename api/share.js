@@ -5,7 +5,6 @@
 //
 // Chat apps and Facebook don't run JavaScript, so the tags (photo, name,
 // description) have to be in the HTML the server sends. See vercel.json.
-import { CREATORS } from '../src/data/catalog.js';
 
 const BRAND = { ka: 'photohub.ge', en: 'photohub.ge' };
 const ROLE = {
@@ -58,15 +57,7 @@ async function profileMeta(slug, origin) {
       },
     };
   }
-  const c = CREATORS.find(x => x.slug === slug);
-  if (!c) return null;
-  return {
-    title: `${c.name.ka} — ${ROLE[c.role] ?? ''}`,
-    description: clip(`${c.bio.ka} ${CITY[c.city] ?? ''}`, 200),
-    image: `${origin}${(c.cover ?? c.works[0]).src.replace(/\.webp$/, '.jpg')}`,
-    to: `/${c.slug}`,
-    sample: true,                                   // a placeholder: keep it out of search results
-  };
+  return null;
 }
 
 /** The built index.html, fetched once per instance. */
@@ -117,7 +108,7 @@ export default async function handler(req, res) {
   const meta = found || {
     title: `${BRAND.ka} — ფოტოგრაფები საქართველოში`,
     description: 'შერჩეული ფოტოგრაფები საქართველოში: ნამუშევრები, ფასები და პირდაპირი კონტაქტი.',
-    image: `${origin}/media/w01.jpg`,
+    image: `${origin}/og.jpg`,
     to: '/',
   };
   // /<username>: serve the app's own page with this profile's tags in its <head>.
@@ -127,7 +118,7 @@ export default async function handler(req, res) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
       // Unknown username: the app shows its "not found" page; search engines get a real 404.
-      const tags = { ...meta, noindex: !found || found.sample };
+      const tags = { ...meta, noindex: !found };
       return res.status(found ? 200 : 404).send(withMeta(html, tags, `${origin}/${slug}`));
     }
     // No shell (shouldn't happen): fall back to the hash address the app understands.

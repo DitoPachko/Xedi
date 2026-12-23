@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
-import { img } from '../data/catalog';
+import { useCatalog } from '../data/store';
 import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../lib/role';
 import UsernameField from '../components/studio/UsernameField';
 import { cleanUsername, usernameProblem } from '../lib/username';
@@ -365,24 +365,28 @@ function DemoNote({ admin }) {
 /** The photograph and three promises beside the form. */
 function Showcase({ mode }) {
   const { t } = useI18n();
-  const shot = mode === 'signup' ? { id: 'w25', tone: '#ceccd1' } : { id: 'w01', tone: '#505346' };
+  // A real photograph from the site when there is one: a landscape cover reads best here.
+  const { creators } = useCatalog();
+  const covers = creators.map(c => c.cover).filter(Boolean);
+  const shot = covers[mode === 'signup' ? Math.min(1, covers.length - 1) : 0] ?? null;
   const perks = ['auth.perk1', 'auth.perk2', 'auth.perk3'];
   return (
     <div className="relative hidden h-[min(760px,calc(100svh-8rem))] min-h-[480px] overflow-hidden rounded-[22px] border border-line shadow-lift lg:sticky lg:top-[88px] lg:block">
+      {!shot && <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_60%_at_70%_25%,rgba(214,80,58,.35),transparent_70%),#141414]" />}
       <AnimatePresence initial={false}>
-        <motion.img
+        {shot && <motion.img
           key={shot.id}
-          src={img(shot.id)}
+          src={shot.src}
           alt=""
           initial={{ opacity: 0, scale: 1.06 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 1.1, ease }}
           className="absolute inset-0 h-full w-full object-cover"
-        />
+        />}
       </AnimatePresence>
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-      <div aria-hidden className="absolute -bottom-1/3 left-0 h-2/3 w-full" style={{ background: `radial-gradient(60% 60% at 30% 70%, ${glow(shot.tone, 0.35)}, transparent)` }} />
+      <div aria-hidden className="absolute -bottom-1/3 left-0 h-2/3 w-full" style={{ background: `radial-gradient(60% 60% at 30% 70%, ${glow(shot?.tone ?? '#d6503a', 0.35)}, transparent)` }} />
       <ul className="absolute inset-x-0 bottom-0 grid gap-3 p-8 text-on-photo">
         {perks.map((k, i) => (
           <motion.li

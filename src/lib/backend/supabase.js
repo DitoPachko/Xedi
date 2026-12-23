@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { missing, slugify } from './shape';
 import { RESERVED, USERNAME_MAX, cleanUsername, usernameProblem } from '../username';
-import { CREATORS } from '../../data/catalog';
 import { CLEAN_URLS } from '../router';
 import { limitsOf } from '../plans';
 
@@ -18,7 +17,6 @@ import { processAvatar, processFile } from './media';
 
 const BUCKET = 'media';
 /** Sample photographers' slugs (src/data/catalog.js) aren't in the database but are taken. */
-const SAMPLE = new Set(CREATORS.map(c => c.slug));
 
 class BackendError extends Error {
   constructor(code, cause) { super(code); this.code = code; this.cause = cause; }
@@ -97,7 +95,7 @@ export function createSupabaseBackend(url, key) {
     if (!error) Object.assign(p, patch);
     // The username picked on the sign-up form, if it's still free.
     const u = cleanUsername(pending.username);
-    if (!usernameProblem(u) && !SAMPLE.has(u)) {
+    if (!usernameProblem(u)) {
       const { data } = await sb.from('profiles').update({ slug: u }).eq('id', p.id).select().single();
       if (data) Object.assign(p, data);
     }
@@ -109,7 +107,6 @@ export function createSupabaseBackend(url, key) {
     if (RESERVED.has(root) || root.length < 3) root = `${root}-photo`;
     for (let i = 1; i < 30; i++) {
       const slug = i === 1 ? root : `${root}-${i}`;
-      if (SAMPLE.has(slug)) continue;
       const { data, error } = await sb.from('profiles').update({ slug }).eq('id', id).select().single();
       if (!error) return data;
       if (error.code !== '23505') fail(error);
@@ -135,7 +132,7 @@ export function createSupabaseBackend(url, key) {
 
     async usernameAvailable(u) {
       u = cleanUsername(u);
-      if (usernameProblem(u) || SAMPLE.has(u)) return false;
+      if (usernameProblem(u)) return false;
       const { data, error } = await sb.rpc('username_available', { u });
       if (error) fail(error);
       return data === true;
@@ -204,7 +201,6 @@ export function createSupabaseBackend(url, key) {
       if (slug != null) {
         const s = cleanUsername(slug);
         if (usernameProblem(s)) fail(null, 'username');
-        if (SAMPLE.has(s)) fail(null, 'usernameTaken');
         const { error: e2 } = await sb.from('profiles').update({ slug: s }).eq('id', u.id);
         if (e2) fail(e2, e2.code === '23505' ? 'usernameTaken' : undefined);
       }

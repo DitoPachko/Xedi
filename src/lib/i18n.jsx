@@ -618,6 +618,9 @@ export const DICT = {
     'pay.st.completed': "გადახდილი",
     'pay.st.rejected': "არ შესრულდა",
     'pay.st.refunded': "დაბრუნებული",
+    'creators.emptyTitle': "პირველი ფოტოგრაფები უკვე უერთდებიან.",
+    'creators.emptySub': "შექმენი პროფილი უფასოდ — შემოწმების შემდეგ აქ გამოჩნდები.",
+    'feed.none': "ნამუშევრები მალე გამოჩნდება — ფოტოგრაფები ახლა ავსებენ პროფილებს.",
 
   },
 
@@ -1234,6 +1237,9 @@ export const DICT = {
     'pay.st.completed': "Paid",
     'pay.st.rejected': "Failed",
     'pay.st.refunded': "Refunded",
+    'creators.emptyTitle': "The first photographers are joining now.",
+    'creators.emptySub': "Create your profile for free — you’ll appear here once it’s checked.",
+    'feed.none': "Work is coming soon — photographers are filling in their profiles now.",
 
   },
 };

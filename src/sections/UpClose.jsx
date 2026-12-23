@@ -12,6 +12,7 @@ export default function UpClose() {
   const open = useLightbox();
   const [active, setActive] = useState(0);
   const { upClose: UP_CLOSE } = useCatalog();
+  if (UP_CLOSE.length < 3) return null;              // the strips need a few photos to read
 
   return (
     <section className="relative isolate overflow-hidden py-24 md:py-36">

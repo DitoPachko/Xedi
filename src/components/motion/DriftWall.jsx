@@ -30,6 +30,7 @@ export default function DriftWall({ items, columns = 6, baseSpeed = 22, tilt = {
   const cols = useMemo(() => {
     const out = Array.from({ length: columns }, () => []);
     const n = items.length;
+    if (!n) return [];
     for (let c = 0; c < columns; c++) {
       for (let k = 0; k < Math.ceil(n / columns) + 3; k++) out[c].push(items[(c * 5 + k * columns + c) % n]);
     }

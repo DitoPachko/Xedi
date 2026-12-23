@@ -2,7 +2,6 @@ import { newProfile, missing } from './shape';
 import { cleanUsername, usernameProblem } from '../username';
 import { INTRO, PLANS, limitsOf, today } from '../plans';
 import { processAvatar, processFile } from './media';
-import { CREATORS } from '../../data/catalog';
 
 /**
  * Demo backend. Same API as the Supabase backend, but everything lives in
@@ -169,7 +168,6 @@ function count(profileId, kind) {
 }
 
 const takenSlugs = selfId => new Set([
-  ...CREATORS.map(c => c.slug),
   ...Object.values(db.profiles).filter(p => p.id !== selfId).map(p => p.slug),
 ]);
 

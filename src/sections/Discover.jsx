@@ -166,7 +166,7 @@ export default function Discover() {
 
         {!visible.length && (
           <div className="grid justify-items-start gap-4 border-t border-line py-16 text-muted">
-            <p>{t('feed.empty')}</p>
+            <p>{t(WORKS.length ? 'feed.empty' : 'feed.none')}</p>
           </div>
         )}
       </div>
