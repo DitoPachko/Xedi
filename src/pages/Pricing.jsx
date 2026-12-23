@@ -134,12 +134,12 @@ export default function Pricing() {
 
   return (
     <div className="container-x pb-28 pt-32 md:pt-40">
-      {/* on the free plan: what you have now, at the very top */}
+      {/* on the free plan: one quiet line at the top, what you have now */}
       {mine?.id === 'free' && (
         <motion.p initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
-          className="mb-8 flex w-fit max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[16px] border border-line bg-surface px-4 py-2.5 text-[13.5px] leading-snug text-muted shadow-card">
-          <span className="rounded-full bg-ink px-2.5 py-0.5 text-[12px] text-canvas">{t('plan.free')}</span>
-          {t('pricing.onFree', { works: PLANS.free.works, albums: PLANS.free.albums, packages: PLANS.free.packages })}
+          className="mb-7 inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-3.5 text-[12.5px] text-muted shadow-card backdrop-blur">
+          <span className="shrink-0 rounded-full bg-ink px-2.5 py-1 text-[11.5px] font-medium leading-none text-canvas">{t('plan.free')}</span>
+          <span className="truncate">{t('pricing.onFreeShort', { works: PLANS.free.works, albums: PLANS.free.albums, packages: PLANS.free.packages })}</span>
         </motion.p>
       )}
       <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">

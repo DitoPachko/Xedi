@@ -786,6 +786,8 @@ export const DICT = {
     'pricing.sale': "ფასდაკლება −{n}%",
     'pricing.more': "კიდევ {n} შესაძლებლობა",
     'pricing.less': "ნაკლების ჩვენება",
+    'pricing.yourPlan': "შენი გეგმა",
+    'pricing.onFreeShort': "{works} ფოტო · {albums} ალბომი · {packages} პაკეტი",
 
   },
 
@@ -1570,6 +1572,8 @@ export const DICT = {
     'pricing.sale': "Sale −{n}%",
     'pricing.more': "{n} more features",
     'pricing.less': "Show less",
+    'pricing.yourPlan': "Your plan",
+    'pricing.onFreeShort': "{works} photos · {albums} album · {packages} package",
 
   },
 };
