@@ -17,13 +17,13 @@ const spring = { type: 'spring', stiffness: 420, damping: 36 };
  * Look of the three plan cards. To go back to the earlier look, set both to false.
  * compact: smaller cards (padding, price, list, button).
  * standardFirst: on phones the cards go Standard, Pro, Max (instead of Pro on top).
- * navyPro: the highlighted card is a yellow-orange gradient in both themes (false: black on light, white on dark).
+ * navyPro: the highlighted card is deep blue in both themes (false: black on light, white on dark).
  */
 const LOOK = { compact: true, standardFirst: true, navyPro: true };
 const C = LOOK.compact;
-// The highlighted card: a warm yellow-to-orange gradient with dark text, the same in light and dark.
-// Inside it "ink" is the card, "canvas" the text and "accent" the dark details.
-const NAVY = { '--ink': '#F2A93B', '--canvas': '#1F1405', '--accent': '#1F1405', '--on-accent': '#FBE7C4', background: 'linear-gradient(160deg, #F7C04A 0%, #EE9A2E 55%, #E07B1F 100%)', borderColor: 'rgba(160,90,10,0.35)' };
+// The highlighted card: deep blue in both themes, with light-yellow details and a blue button.
+// Inside it "ink" is the card, "canvas" the text.
+const NAVY = { '--ink': '#14224F', '--canvas': '#F3F5FB', '--accent': '#FFD54A', '--accent-text': '#FFD54A', '--on-accent': '#1A1206', background: 'linear-gradient(165deg, #1D3170 0%, #121C40 70%)', borderColor: 'rgba(120,150,255,0.35)' };
 
 /**
  * /pricing: Standard, Pro and Max, plus Studio for teams. Free is not sold here:
@@ -345,7 +345,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
               <Cross delay={0.35 + i * 0.06} />
             )}
             {unlimited ? (
-              <span className={cn('bg-gradient-to-r from-accent to-[#E8891C] bg-clip-text font-semibold text-transparent', C ? 'text-[14.5px]' : 'text-[15.5px]')}>{t(key, vars ?? undefined)}</span>
+              <span className={cn('font-semibold text-accent', C ? 'text-[14.5px]' : 'text-[15.5px]')}>{t(key, vars ?? undefined)}</span>
             ) : (
               <span className="flex flex-wrap items-baseline gap-x-2">{t(key, vars ?? undefined)}</span>
             )}
@@ -357,7 +357,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         {(() => {
           const cls = cn(
             C ? 'h-11' : 'h-12', 'group flex w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98] disabled:opacity-60',
-            popular ? 'bg-accent text-on-accent shadow-[0_12px_30px_-10px_var(--accent)]'
+            popular ? 'bg-[#5B85F5] text-white shadow-[0_12px_30px_-10px_#5B85F5]'
               : featured ? 'bg-canvas text-ink'
               : id === 'max' ? 'bg-ink text-canvas'
               : 'border border-line bg-surface-2/60 text-ink hover:border-ink',
@@ -380,7 +380,7 @@ function Popular() {
     <span className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2">
       <motion.span
         initial={{ opacity: 0, y: 6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.7, delay: 0.45, ease }}
-        className="relative inline-flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-r from-[#B86A05] via-[#E8891C] to-[#B86A05] px-4 py-1.5 text-[12px] font-medium tracking-[0.01em] text-white shadow-[0_10px_30px_-10px_rgba(184,106,5,0.8)]"
+        className="relative inline-flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-r from-[#2A55C0] via-[#6E93FF] to-[#2A55C0] px-4 py-1.5 text-[12px] font-medium tracking-[0.01em] text-white shadow-[0_10px_30px_-10px_rgba(42,85,192,0.8)]"
       >
         <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden><path d="M5 0l1.3 3.7L10 5 6.3 6.3 5 10 3.7 6.3 0 5l3.7-1.3z" fill="currentColor" /></svg>
         {t('pricing.popular')}
@@ -401,7 +401,7 @@ function Cross({ delay = 0 }) {
     transition: { duration: 0.35, delay: delay + i * 0.12, ease },
   });
   return (
-    <span className="mt-[3px] grid size-4 shrink-0 place-items-center rounded-full bg-accent/15 text-accent" role="img" aria-label="✕">
+    <span className="mt-[3px] grid size-4 shrink-0 place-items-center rounded-full bg-muted/15 text-muted" role="img" aria-label="✕">
       <svg viewBox="0 0 10 10" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
         <motion.path d="M2 2L8 8" {...stroke(0)} />
         <motion.path d="M8 2L2 8" {...stroke(1)} />
