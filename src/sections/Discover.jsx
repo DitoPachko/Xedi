@@ -83,7 +83,7 @@ export default function Discover() {
 
   return (
     <section id="work" className="relative py-24 md:py-36">
-      <SectionHead index="03" title={t('feed.title')} sub={t('feed.sub')}>
+      <SectionHead index="02" title={t('feed.title')} sub={t('feed.sub')}>
         <label className="relative block w-full max-w-sm">
           <span className="sr-only">{t('nav.search')}</span>
           <svg viewBox="0 0 16 16" className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden>

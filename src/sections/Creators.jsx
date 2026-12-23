@@ -20,7 +20,7 @@ export default function Creators() {
 
   return (
     <section id="creators" className="relative py-24 md:py-36">
-      <SectionHead index="04" title={t('creators.title')} sub={t('creators.sub')} />
+      <SectionHead index="03" title={t('creators.title')} sub={t('creators.sub')} />
       {sorted.length > 0 && <div className="container-x -mt-4 mb-8 flex flex-wrap items-center gap-3 md:-mt-8">
         <label className={cn('group inline-flex h-11 items-center gap-3 rounded-full border bg-surface pl-4 pr-2 text-[14px] shadow-card transition-colors', date ? 'border-ink' : 'border-line hover:border-line-2')}>
           <svg viewBox="0 0 16 16" className="size-4 text-muted" aria-hidden><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>

@@ -18,7 +18,7 @@ export default function Spotlight() {
 
   return (
     <section className="relative pt-24 md:pt-36">
-      <SectionHead index="05" title={t('spot.title')} sub={t('spot.sub')} />
+      <SectionHead index="04" title={t('spot.title')} sub={t('spot.sub')} />
       <div className="container-x">
         <ScrollStack
           items={SPOTLIGHT}

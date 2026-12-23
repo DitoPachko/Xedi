@@ -52,14 +52,11 @@ export function CatalogProvider({ children }) {
     // Front page: the admin's picks and Max photographers lead; other photographers fill in.
     const picked = [...creators.filter(c => c.featured), ...creators.filter(c => c.plan === 'max' && !c.featured)];
     const spotlight = [...picked, ...creators.filter(c => !picked.includes(c))].slice(0, Math.max(SPOT_MIN, Math.min(picked.length, SPOT_MAX)));
-    const shots = works.filter(w => w.featured);
-    const upClose = [...shots, ...roundRobin(creators.map(c => c.works)).filter(w => !shots.includes(w))].slice(0, CLOSE_N);
     return {
       creators,
       works,
       total,
       spotlight,
-      upClose,
       creatorBySlug: slug => bySlug.get(slug),
       loaded,
       reload: load,
@@ -100,10 +97,9 @@ function feedPicks(c) {
   return [...new Map([...first, ...rest].map(w => [w.id, w])).values()].slice(0, n);
 }
 
-/** Spotlight: at least 4 cards, up to 6 real ones. Up close: 7 photos. */
+/** Spotlight: at least 4 cards, up to 6 real ones. */
 const SPOT_MIN = 4;
 const SPOT_MAX = 6;
-const CLOSE_N = 7;
 
 /** How many photos of each Max photographer lead the feed. */
 const BOOSTED = 4;
