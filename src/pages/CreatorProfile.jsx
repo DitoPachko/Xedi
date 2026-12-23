@@ -103,19 +103,24 @@ export default function CreatorProfile({ slug, onHome }) {
       )}
       <ProfileHero creator={creator} onBack={() => onHome('#creators')} />
 
-      <div className="container-x mt-10 grid gap-10 pb-24 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
-        <div className="lg:col-start-2 lg:row-start-1">
-          <div className="lg:sticky lg:top-24">
-            <ContactCard creator={creator} onBook={choosePackages} onRequest={canRequest ? () => openRequest() : null} highlight={highlight} />
-          </div>
-        </div>
-
+      {/* Phones: photos first, then the full contact card, then calendar and reviews.
+          Computers: the contact card stays beside everything, sticky. */}
+      <div className="container-x mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 pb-24 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-x-14 lg:gap-y-0">
         <div id="portfolio" className="min-w-0 lg:col-start-1 lg:row-start-1">
           <TabBar tab={tab} onChange={setTab} counts={counts} />
           <AnimatePresence mode="wait" initial={false}>
             {tab === 'photos' && <TabPanel id="photos"><PhotosPanel creator={creator} /></TabPanel>}
             {tab === 'packages' && <TabPanel id="packages"><PackagesPanel creator={creator} onBook={book} /></TabPanel>}
           </AnimatePresence>
+        </div>
+
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="lg:sticky lg:top-24">
+            <ContactCard creator={creator} onBook={choosePackages} onRequest={canRequest ? () => openRequest() : null} highlight={highlight} />
+          </div>
+        </div>
+
+        <div className="-mt-10 min-w-0 empty:hidden lg:col-start-1 lg:row-start-2 lg:mt-0">
           {!creator.preview && hasCalendar(creator) && <BusyCalendar creator={creator} onPick={canRequest ? day => openRequest(null, day) : null} />}
           {creator.fromDb && !creator.preview && <Reviews creator={creator} />}
         </div>

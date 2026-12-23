@@ -77,11 +77,23 @@ async function browseMeta(cat, city, origin) {
 const fileUrl = p => (p ? `${SB_URL}/storage/v1/object/public/media/${p.split('/').map(encodeURIComponent).join('/')}` : null);
 const firstWork = ws => (ws ?? []).filter(w => !w.hidden).sort((a, b) => a.position - b.position)[0];
 
-async function profileMeta(slug, origin) {
-  const row = await sb(`profiles?slug=eq.${encodeURIComponent(slug)}&status=eq.approved&select=slug,name_ka,name_en,role,role_custom,city,bio_ka,bio_en,avatar_path,instagram,cover_work_id,works(id,full_path,position,hidden)`);
+async function profileMeta(slug, origin, albumId) {
+  const row = await sb(`profiles?slug=eq.${encodeURIComponent(slug)}&status=eq.approved&select=slug,name_ka,name_en,role,role_custom,city,bio_ka,bio_en,avatar_path,instagram,cover_work_id,albums,works(id,full_path,position,hidden,album_id)`);
   if (row) {
     const w = row.works?.find(x => x.id === row.cover_work_id && !x.hidden) ?? firstWork(row.works);
     const name = pick(row.name_ka, row.name_en);
+    // /<username>?album=<id>: the preview shows that album (its name and first photo).
+    const album = albumId && (Array.isArray(row.albums) ? row.albums : []).find(a => a && a.id === albumId);
+    const albumWork = album && firstWork((row.works ?? []).filter(x => x.album_id === album.id));
+    if (album && albumWork) {
+      return {
+        title: `${clip(String(album.title ?? ''), 80)} · ${name}`,
+        description: `${roleOf(row)}${CITY[row.city] ? `, ${CITY[row.city]}` : ''}. ალბომი photohub.ge-ზე`,
+        image: fileUrl(albumWork.full_path),
+        to: `/${row.slug}?album=${encodeURIComponent(album.id)}`,
+        canonical: `${origin}/${row.slug}?album=${encodeURIComponent(album.id)}`,
+      };
+    }
     return {
       title: `${name} · ${roleOf(row)}${CITY[row.city] ? `, ${CITY[row.city]}` : ''}`,
       description: clip(pick(row.bio_ka, row.bio_en) || `${roleOf(row)} · ${CITY[row.city] ?? ''}`, 200),
@@ -158,7 +170,7 @@ export default async function handler(req, res) {
     return res.status(302).end();
   }
 
-  const found = slug ? await profileMeta(slug, origin) : null;
+  const found = slug ? await profileMeta(slug, origin, (q.get('album') || '').slice(0, 40) || null) : null;
   const meta = found || {
     title: `${BRAND.ka} · იპოვე ფოტოგრაფი საქართველოში`,
     description: 'იპოვე ფოტოგრაფი საქართველოში: ნამუშევრები, ფასები, თავისუფალი დღეები და პირდაპირი კონტაქტი. ფოტოგრაფებისთვის: საკუთარი გვერდი პორტფოლიოსთვის და ფასებისთვის.',
@@ -173,7 +185,7 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
       // Unknown username: the app shows its "not found" page; search engines get a real 404.
       const tags = { ...meta, noindex: !found };
-      return res.status(found ? 200 : 404).send(withMeta(html, tags, `${origin}/${slug}`));
+      return res.status(found ? 200 : 404).send(withMeta(html, tags, found?.canonical ?? `${origin}/${slug}`));
     }
     // No shell (shouldn't happen): fall back to the hash address the app understands.
     res.setHeader('Location', `/#creator-${encodeURIComponent(slug)}`);

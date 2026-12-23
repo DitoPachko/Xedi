@@ -759,6 +759,12 @@ export const DICT = {
     'creators.typeClear': "ტიპის გასუფთავება",
     'creators.typeCount': "{n} ფოტოგრაფი",
     'creators.typeNone': "ამ ტიპის ფოტოგრაფი ჯერ არ გვყავს",
+    'album.allAlbums': "ყველა ალბომი",
+    'album.share': "ალბომის გაზიარება",
+    'album.copyLink': "ალბომის ბმული",
+    'album.otherAlbums': "სხვა ალბომები ({n})",
+    'contact.call': "დარეკვა",
+    'album.shareShort': "გაზიარება",
 
   },
 
@@ -1516,6 +1522,12 @@ export const DICT = {
     'creators.typeClear': "Clear type",
     'creators.typeCount': "{n} photographers",
     'creators.typeNone': "No photographers of this type yet",
+    'album.allAlbums': "All albums",
+    'album.share': "Share album",
+    'album.copyLink': "Album link",
+    'album.otherAlbums': "Other albums ({n})",
+    'contact.call': "Call",
+    'album.shareShort': "Share",
 
   },
 };

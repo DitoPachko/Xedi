@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import LinkCopy from '../components/LinkCopy';
+import { displayUrl, shareUrl } from '../lib/shareCard';
 import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
@@ -126,6 +128,8 @@ export default function Studio() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {/* computers: the page's own address, one click to copy */}
+          {profile.slug && <span className="hidden md:block"><LinkCopy url={shareUrl(profile)} text={displayUrl(shareUrl(profile))} /></span>}
           <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="h-9 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">
             {t('studio.logout')}
           </button>

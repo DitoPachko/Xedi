@@ -27,7 +27,7 @@ export default function Spotlight() {
             const cover = (c.fromDb && c.cover) || c.works[0];
             const rest = c.works.filter(w => w !== cover);
             return (
-              <article className="grid min-h-[min(76svh,680px)] overflow-hidden rounded-[18px] border border-line bg-surface shadow-lift md:grid-cols-[1.15fr_1fr]">
+              <article className="grid min-h-[min(76svh,680px)] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[18px] border border-line bg-surface shadow-lift md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
                 <button type="button" onClick={() => open(c.works, Math.max(0, c.works.indexOf(cover)))} className="group relative h-[38svh] cursor-zoom-in overflow-hidden md:h-auto">
                   <img src={cover.src} alt={L(cover.title)} loading="lazy" decoding="async" draggable="false" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]" />
                   <span className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1.5 font-mono text-[11px] text-on-photo">
@@ -55,7 +55,7 @@ export default function Spotlight() {
                       <Status available={c.available} />
                       {c.rate > 0 && <span className="font-mono text-[13px]">{t('spot.rate', { n: money(c.rate, lang) })}</span>}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                       <SpecularButton as="a" href={profileHref(c.slug)} variant="ghost" size="sm">{t('spot.contact')}</SpecularButton>
                       <SpecularButton as="a" href={profileHref(c.slug)} size="sm">{t('spot.profile')} →</SpecularButton>
                     </div>

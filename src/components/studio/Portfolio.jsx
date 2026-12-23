@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import LinkCopy from '../LinkCopy';
+import { albumUrl } from '../../lib/shareCard';
 import { AnimatePresence, Reorder, motion, useDragControls } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { CATEGORIES } from '../../data/catalog';
@@ -109,7 +111,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 pb-24">
-      <AlbumBar albums={albums} max={limitsOf(profile).albums} works={works} loose={loose.length} active={album} onPick={setAlbum} onSave={saveAlbums} onCreate={createAlbum} fresh={fresh}
+      <AlbumBar slug={profile.slug} albums={albums} max={limitsOf(profile).albums} works={works} loose={loose.length} active={album} onPick={setAlbum} onSave={saveAlbums} onCreate={createAlbum} fresh={fresh}
         onDelete={async id => {
           // An album takes its photos with it: a photo can't live outside an album.
           const gone = works.filter(w => w.album_id === id);
@@ -352,7 +354,7 @@ function IconBtn({ label, onClick, active, danger, className, children }) {
 }
 
 /** All · each album · + new album. With an album picked: rename or delete it. */
-function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate, onDelete, fresh }) {
+function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate, onDelete, fresh, slug }) {
   const { t } = useI18n();
   const [creating, setCreating] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -404,6 +406,7 @@ function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate,
               <span className="text-[12.5px] text-muted">{t('album.rename')}:</span>
               <input key={current.id} ref={nameRef} value={title} maxLength={ALBUM_TITLE_MAX} onChange={e => setTitle(e.target.value)} onBlur={rename} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
                 className="h-8 min-w-0 flex-1 rounded-lg border border-transparent bg-surface-2/70 px-2.5 text-base outline-none hover:border-line focus:border-ink focus:bg-surface md:text-[13.5px] sm:max-w-xs" />
+              {slug && count(current.id) > 0 && <LinkCopy url={albumUrl({ slug }, current.id)} text={t('album.copyLink')} />}
               <span className="ml-auto">
                 {confirm ? (
                   <span className="inline-flex items-center gap-1 text-[12px]">

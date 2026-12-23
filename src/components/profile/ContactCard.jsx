@@ -14,20 +14,17 @@ async function copy(text) {
 }
 
 /**
- * Direct contact. The phone number stays masked until asked for (keeps
- * scrapers off creators' numbers); every value is visible as text because
- * tel: and mailto: links don't open everywhere.
+ * Direct contact. Photographers know their number is public when they add it, so it shows
+ * in full; every value is visible as text because tel: and mailto: links don't open everywhere.
  */
 export default function ContactCard({ creator: c, onBook, onRequest, highlight }) {
   const { t } = useI18n();
   const { track } = useCatalog();
-  const [showPhone, setShowPhone] = useState(false);
   const [copied, setCopied] = useState(null);
   const [sharing, setSharing] = useState(false);
   const card = useShareCard(c);
   const { phone = '', instagram = '', email = '' } = c.contacts;
   const digits = phone.replace(/\D/g, '');
-  const masked = phone.replace(/\d{2} \d{2}(?= \d{2}$)/, '•• ••');
 
   const doCopy = async (key, text) => {
     if (await copy(text)) { setCopied(key); setTimeout(() => setCopied(null), 1600); }
@@ -38,16 +35,14 @@ export default function ContactCard({ creator: c, onBook, onRequest, highlight }
       key: 'phone',
       icon: PhoneIcon,
       label: t('contact.phone'),
-      value: showPhone ? phone : masked,
-      action: showPhone
-        ? { href: `tel:+${digits}`, text: t('contact.open') }
-        : { onClick: () => { setShowPhone(true); track(c, 'phone'); }, text: t('contact.show') },
+      value: phone,
+      action: { href: `tel:+${digits}`, text: t('contact.call'), onClick: () => track(c, 'phone') },
     },
     {
       key: 'whatsapp',
       icon: WhatsAppIcon,
       label: 'WhatsApp',
-      value: showPhone ? phone : masked,
+      value: phone,
       action: { href: `https://wa.me/${digits}`, text: t('contact.open'), external: true, onClick: () => track(c, 'whatsapp') },
     },
     {

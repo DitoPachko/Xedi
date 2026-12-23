@@ -16,6 +16,14 @@ export function shareUrl({ slug }) {
   return `${location.origin}${location.pathname}${profileHref(slug)}`;
 }
 
+/** One album's link: the profile link with ?album=<id> (before the hash on hash addresses). */
+export function albumUrl(creator, id) {
+  const u = shareUrl(creator);
+  const q = `?album=${encodeURIComponent(id)}`;
+  const i = u.indexOf('#');
+  return i < 0 ? u + q : u.slice(0, i) + q + u.slice(i);
+}
+
 export const displayUrl = url => url.replace(/^https?:\/\//, '').replace(/\/index\.html/, '');
 
 const W = 1080;

@@ -1,11 +1,15 @@
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
-import { glow, initials, money } from '../../lib/util';
+import { cn, glow, initials, money } from '../../lib/util';
 import { ArrowLeftIcon } from '../Icons';
 import { SplitHeading } from '../Reveal';
 import { roleLabel } from '../../lib/role';
 import ShortlistButton from '../ShortlistButton';
-import CopyLink from './CopyLink';
+import { useCatalog } from '../../data/store';
+import { copyText } from '../LinkCopy';
+import { shareUrl } from '../../lib/shareCard';
+import { InstagramIcon, PhoneIcon } from '../Icons';
+import { useState } from 'react';
 import PlanBadge, { VerifiedMark } from '../PlanBadge';
 
 const ease = [0.16, 1, 0.3, 1];
@@ -18,8 +22,10 @@ const YEAR = 2026;
  */
 export default function ProfileHero({ creator: c, onBack }) {
   const { t, L, lang } = useI18n();
-  const { scrollY } = useScroll();
-  const coverY = useTransform(scrollY, [0, 700], [0, 160]);
+  const { works: feed, track } = useCatalog();
+  // Background: a still, deeply blurred wall of photos (this photographer's first, then the site's).
+  const wall = [...c.works.filter(w => w.kind === 'photo'), ...feed.filter(w => w.creator?.slug !== c.slug)].slice(0, 18);
+  const { phone = '', instagram = '' } = c.contacts ?? {};
 
   const facts = [
     [t('profile.works'), c.works.length],
@@ -31,19 +37,16 @@ export default function ProfileHero({ creator: c, onBack }) {
 
   return (
     <header className="relative isolate">
-      {/* cover: only the colours of the cover photo, deeply blurred (the photos themselves live in the portfolio).
-          A small copy is enough for a blur; it moves with scroll but never rescales, so it stays cheap. */}
-      <div className="relative h-[30svh] min-h-[220px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent_98%)] md:h-[56svh]">
-        {c.cover ? <motion.img
-          src={c.cover.thumb ?? c.cover.src}
-          alt=""
-          aria-hidden
-          style={{ y: coverY }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.9 }}
-          transition={{ duration: 1.2, ease }}
-          className="absolute inset-0 h-full w-full scale-[1.35] object-cover blur-[42px] saturate-[1.2]"
-        /> : <div className="absolute inset-0 bg-surface-2" />}
+      {/* cover: a still, tilted wall of photos, deeply blurred and faded to paper. Drawn once, never moves. */}
+      <div aria-hidden className="relative h-[30svh] min-h-[220px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent_98%)] md:h-[56svh]">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2, ease }} className="absolute inset-0 [perspective:1200px]">
+          <div className="absolute left-[-20%] top-[-60%] grid h-[220%] w-[140%] grid-cols-6 gap-3 blur-[22px] [transform:rotateX(22deg)_rotateZ(-12deg)]">
+            {wall.map((w, i) => (
+              <span key={`${w.id}-${i}`} className="rounded-[8px]" style={{ backgroundColor: w.tone, backgroundImage: `url("${w.thumb}")`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+            ))}
+          </div>
+        </motion.div>
+        <div className="absolute inset-0 bg-canvas/70" />
         <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-canvas/70 to-transparent" />
       </div>
 
@@ -68,16 +71,25 @@ export default function ProfileHero({ creator: c, onBack }) {
         </motion.button>
 
         <div className="flex flex-wrap items-end gap-x-6 gap-y-5">
-          <motion.span
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.25 }}
-            className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface text-[28px] font-medium tracking-[-0.03em] shadow-lift ring-4 ring-canvas md:size-28"
-            data-flight-target={c.avatar ? '' : undefined}
-            aria-hidden
-          >
-            {c.avatar ? <img src={c.avatar} alt="" className="size-full object-cover" /> : initials(L(c.name))}
-          </motion.span>
+          <div className="flex w-full items-center justify-between md:w-auto">
+            <motion.span
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.25 }}
+              className={cn('grid shrink-0 place-items-center rounded-full shadow-lift', RING[c.plan] ? `p-[2px] ${RING[c.plan]}` : 'p-px bg-line')}
+              title={RING[c.plan] ? t(c.plan === 'max' ? 'badge.max' : 'badge.pro') : undefined}
+            >
+              {/* a thin gap of paper between the coloured ring and the photo */}
+              <span
+                className="grid size-24 place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[28px] font-medium tracking-[-0.03em] md:size-28"
+                data-flight-target={c.avatar ? '' : undefined}
+                aria-hidden
+              >
+                {c.avatar ? <img src={c.avatar} alt="" className="size-full object-cover" /> : initials(L(c.name))}
+              </span>
+            </motion.span>
+            {!c.preview && <CopyIcon url={shareUrl(c)} className="md:hidden" />}
+          </div>
           <div className="min-w-0">
             <motion.p className="meta mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
               {c.verified && <span className="inline-flex items-center gap-1.5 text-ink"><VerifiedMark on className="size-4" />{t('badge.verified')}</span>}
@@ -89,21 +101,36 @@ export default function ProfileHero({ creator: c, onBack }) {
               as="h1"
               text={L(c.name)}
               delay={0.3}
-              className="text-[clamp(2.6rem,1.2rem+5vw,6rem)] font-medium leading-[0.98] tracking-[-0.045em]"
+              className="text-[clamp(2.4rem,1.2rem+5vw,6rem)] font-medium leading-[0.98] tracking-[-0.045em]"
             />
+            {/* the quickest ways to reach them, right by the name; the full contact card follows the photos */}
+            {(phone || instagram) && (
+              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px]">
+                {phone && (
+                  <a href={`tel:+${phone.replace(/\D/g, '')}`} onClick={() => track(c, 'phone')} className="inline-flex items-center gap-2 font-mono tracking-[-0.01em] transition-colors hover:text-accent">
+                    <PhoneIcon className="size-4 text-muted" />{phone}
+                  </a>
+                )}
+                {instagram && (
+                  <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" onClick={() => track(c, 'instagram')} className="inline-flex items-center gap-2 transition-colors hover:text-accent">
+                    <InstagramIcon className="size-4 text-muted" />@{instagram}
+                  </a>
+                )}
+              </motion.p>
+            )}
           </div>
+          {!c.preview && <span className="ml-auto hidden self-start md:block"><CopyIcon url={shareUrl(c)} /></span>}
         </div>
 
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.55, ease }}
-          className="mt-8 max-w-3xl"
+          className="mt-6 max-w-3xl md:mt-8"
         >
           <div className="flex flex-wrap items-center gap-3">
             <Availability available={c.available} />
             {!c.preview && <ShortlistButton creator={c} solid className="h-10" />}
-            <CopyLink creator={c} />
           </div>
           <p className="mt-6 text-[clamp(1.05rem,0.95rem+0.4vw,1.3rem)] leading-relaxed tracking-[-0.01em]">{L(c.bio)}</p>
         </motion.div>
@@ -112,12 +139,12 @@ export default function ProfileHero({ creator: c, onBack }) {
           initial="hidden"
           animate="show"
           transition={{ staggerChildren: 0.06, delayChildren: 0.7 }}
-          className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-6 sm:grid-cols-3 lg:grid-cols-5"
+          className="mt-7 grid grid-cols-3 gap-x-4 gap-y-3.5 border-y border-line py-4 md:mt-10 md:grid-cols-5 md:gap-x-6 md:py-5"
         >
           {facts.map(([label, value]) => (
-            <motion.div key={label} variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}>
-              <dt className="meta">{label}</dt>
-              <dd className="mt-1.5 text-[15px] font-medium">{value}</dd>
+            <motion.div key={label} className="min-w-0" variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}>
+              <dt className="meta truncate !text-[10px] md:!text-[11px]">{label}</dt>
+              <dd className="mt-1 text-[13.5px] font-medium leading-snug md:text-[15px]">{value}</dd>
             </motion.div>
           ))}
         </motion.dl>
@@ -136,5 +163,36 @@ export function Availability({ available, compact = false }) {
       </span>
       {t(available ? 'profile.availableLong' : 'profile.busyLong')}
     </span>
+  );
+}
+
+/** Pro and Max photographers get a thin coloured ring around their photo: orange for Pro, red for Max. */
+const RING = {
+  pro: 'bg-[conic-gradient(from_210deg,#ffb15c,#f2711c,#ff9a3c,#ffb15c)]',
+  max: 'bg-[conic-gradient(from_210deg,#ff6b5c,#d1281e,#8f0f16,#e5372b,#ff6b5c)]',
+};
+
+/** Copy-link as just an icon: a link mark that turns into a check. */
+function CopyIcon({ url, className }) {
+  const { t } = useI18n();
+  const [done, setDone] = useState(false);
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.9 }}
+      onClick={async () => { if (await copyText(url)) { setDone(true); setTimeout(() => setDone(false), 1600); } }}
+      aria-label={done ? t('profile.copied') : t('share.copy')}
+      title={done ? t('profile.copied') : t('share.copy')}
+      className={cn('grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface/80 text-ink shadow-card backdrop-blur transition-colors hover:border-ink/40', done && 'border-ink bg-ink text-canvas', className)}
+    >
+      {done ? (
+        <svg viewBox="0 0 20 20" className="size-[18px]" aria-hidden><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      ) : (
+        <svg viewBox="0 0 20 20" className="size-[18px]" aria-hidden>
+          <path d="M8.5 11.5a3.2 3.2 0 0 0 4.6.1l2.4-2.4a3.3 3.3 0 0 0-4.7-4.7l-1 1" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M11.5 8.5a3.2 3.2 0 0 0-4.6-.1l-2.4 2.4a3.3 3.3 0 0 0 4.7 4.7l1-1" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      )}
+    </motion.button>
   );
 }
