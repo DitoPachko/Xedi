@@ -629,6 +629,7 @@ export const DICT = {
     'album.pickTitle': "აირჩიე, რომელ ალბომში ატვირთო",
     'album.looseHint': "ეს ფოტოები ჯერ ალბომში არ არის — თითოეულთან აირჩიე ალბომი.",
     'err.album': "ფოტო ალბომში უნდა აიტვირთოს — ჯერ აირჩიე ალბომი.",
+    'copyLink.failed': "ვერ დაკოპირდა",
 
   },
 
@@ -1256,6 +1257,7 @@ export const DICT = {
     'album.pickTitle': "Choose an album to upload into",
     'album.looseHint': "These photos aren’t in an album yet — choose one for each.",
     'err.album': "Photos go into an album — choose one first.",
+    'copyLink.failed': "Couldn’t copy",
 
   },
 };

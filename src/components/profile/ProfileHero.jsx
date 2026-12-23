@@ -5,6 +5,7 @@ import { ArrowLeftIcon } from '../Icons';
 import { SplitHeading } from '../Reveal';
 import { roleLabel } from '../../lib/role';
 import ShortlistButton from '../ShortlistButton';
+import CopyLink from './CopyLink';
 import PlanBadge, { VerifiedMark } from '../PlanBadge';
 
 const ease = [0.16, 1, 0.3, 1];
@@ -100,6 +101,7 @@ export default function ProfileHero({ creator: c, onBack }) {
           <div className="flex flex-wrap items-center gap-3">
             <Availability available={c.available} />
             {!c.preview && <ShortlistButton creator={c} solid className="h-10" />}
+            <CopyLink creator={c} />
           </div>
           <p className="mt-6 text-[clamp(1.05rem,0.95rem+0.4vw,1.3rem)] leading-relaxed tracking-[-0.01em]">{L(c.bio)}</p>
         </motion.div>
