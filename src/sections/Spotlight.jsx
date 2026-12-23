@@ -45,8 +45,7 @@ export default function Spotlight() {
                   <div className="hidden grid-cols-3 gap-2 sm:grid">
                     {rest.slice(0, 3).map(w => (
                       <button key={w.id} type="button" onClick={() => open(c.works, c.works.indexOf(w))} className="group relative aspect-[4/5] overflow-hidden rounded-[6px] bg-surface-2">
-                        <img src={w.thumb} alt={L(w.title)} loading="lazy" className="absolute inset-0 h-full w-full object-cover grayscale" />
-                        <img src={w.thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100" />
+                        <img src={w.thumb} alt={L(w.title)} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.05]" />
                       </button>
                     ))}
                   </div>
