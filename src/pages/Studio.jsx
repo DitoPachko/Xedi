@@ -37,6 +37,7 @@ export default function Studio() {
   const [setup, setSetup] = useState(null);
   const tabsRef = useRef(null);
   const bodyRef = useRef(null);
+  const dockRef = useRef(null);
   // Switching tabs further down the page brings the new tab's top into view
   // (phones have no tab row up there: the tabs sit in a bar at the bottom of the screen).
   const pickTab = k => {
@@ -44,7 +45,8 @@ export default function Studio() {
     const nav = tabsRef.current;
     const anchor = nav?.offsetParent ? nav : bodyRef.current;
     if (!anchor) return;
-    const top = anchor.getBoundingClientRect().top + window.scrollY - (nav?.offsetParent ? 72 : 96);
+    // phones: leave room for the sticky section bar above the content
+    const top = anchor.getBoundingClientRect().top + window.scrollY - (nav?.offsetParent ? 72 : 78 + (dockRef.current?.offsetHeight ?? 60) + 16);
     if (window.scrollY > top + 4) window.scrollTo({ top, behavior: 'smooth' });
   };           // null = not decided yet; true = the first-steps guide is open
 
@@ -115,7 +117,7 @@ export default function Studio() {
   const plan = planOf(profile).id;
 
   return (
-    <div className="pb-28 pt-28 md:pb-16 md:pt-32">
+    <div className="pb-16 pt-28 md:pt-32">
       <header className="container-x flex items-start justify-between gap-4 md:items-end">
         <div className="flex min-w-0 flex-col gap-4 md:flex-row md:items-center md:gap-5">
           {/* the same ring as on the public page: orange for Pro, red for Max */}
@@ -150,14 +152,18 @@ export default function Studio() {
         </div>
       </header>
 
-      {/* phones: the guest view link right under the greeting (the tab row it lives in on computers is hidden) */}
-      {profile.slug && (
-        <div className="container-x mt-5 md:hidden">
-          <a href={profileHref(profile.slug)} className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[13.5px] shadow-card">
+      <div className="container-x mt-5 grid gap-3 md:mt-6">
+        <ProfileCard backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab} onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }} />
+        {/* phones: the guest view link (on computers it sits in the tab row) */}
+        {profile.slug && (
+          <a href={profileHref(profile.slug)} className="inline-flex h-10 w-fit items-center gap-2 rounded-full border border-line bg-surface px-4 text-[13.5px] shadow-card md:hidden">
             <EyeIcon />{t('studio.asGuest')}
           </a>
-        </div>
-      )}
+        )}
+      </div>
+
+      {/* phones: the sections, right here under the header, staying in reach while scrolling */}
+      <TabDock tab={tab} onChange={pickTab} unread={unread} dockRef={dockRef} />
 
       <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
       <PlanBanner profile={profile} />
@@ -182,7 +188,7 @@ export default function Studio() {
       <div ref={bodyRef} className="container-x mt-6 md:mt-8">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease }}>
-            {tab === 'overview' && <Overview backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab} onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }} />}
+            {tab === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
             {tab === 'profile' && <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />}
             {tab === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
             {tab === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
@@ -198,7 +204,6 @@ export default function Studio() {
         </button>
       </div>
 
-      <TabDock tab={tab} onChange={pickTab} unread={unread} works={works.length} />
     </div>
   );
 }
@@ -216,11 +221,11 @@ const TAB_ICONS = {
   requests: <><path d="M3 13.5 5.5 5h13l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19v-5.5Z" /><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5" /></>,
 };
 
-/** Phones: the studio's sections as a bar at the bottom of the screen, always one tap away. */
-function TabDock({ tab, onChange, unread }) {
+/** Phones: the studio's sections as one bar under the header that stays in reach while scrolling. */
+function TabDock({ tab, onChange, unread, dockRef }) {
   const { t } = useI18n();
   return (
-    <nav aria-label={t('nav.studio')} className="fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-30 md:hidden">
+    <nav ref={dockRef} aria-label={t('nav.studio')} className="sticky top-[78px] z-30 mx-3 mt-5 md:hidden">
       <div role="tablist" className="flex gap-1 rounded-full border border-line bg-surface/92 p-1.5 shadow-lift backdrop-blur-md">
         {TABS.map(k => {
           const on = k === tab;
@@ -251,10 +256,9 @@ function StatusDot({ status }) {
   return <span className={cn('inline-block size-2 rounded-full', color)} aria-hidden />;
 }
 
-function Overview({ backend, profile, works, todo, onSaved, go, onSetup }) {
+function Overview({ backend, profile, works, go }) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
-      <ProfileCard backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={go} onSetup={onSetup} />
       <Stats backend={backend} profile={profile} works={works.filter(w => !w.hidden).length} />
       <PaymentsCard backend={backend} profile={profile} works={works} go={go} />
     </div>
@@ -262,7 +266,7 @@ function Overview({ backend, profile, works, todo, onSaved, go, onSetup }) {
 }
 
 /** Profile: one number, one bar, what's left, and the send button. */
-function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup }) {
+function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, className }) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
@@ -286,17 +290,21 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup }) {
   };
 
   return (
-    <Card className="!py-4 md:!py-5 lg:col-span-2">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <p className="flex items-baseline gap-3">
-          <span className="meta">{t('studio.tab.profile')}</span>
-          <span className="font-mono text-[26px] font-medium leading-none tracking-[-0.04em]">{shown}<span className="text-[13px] text-muted">%</span></span>
-        </p>
-        <div className="h-1.5 min-w-[120px] flex-1 overflow-hidden rounded-full bg-surface-2 lg:max-w-[220px]" aria-hidden>
-          <motion.div className={cn('h-full rounded-full', percent >= 100 ? 'bg-available' : 'bg-ink')} initial={{ width: 0 }} animate={{ width: `${percent}%` }} transition={{ duration: 1.2, ease }} />
-        </div>
+    <div className={className}>
+      {/* a small ring with the percentage, then what's left as links */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]">
+        <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 shadow-card">
+          <svg viewBox="0 0 36 36" className="size-7 -rotate-90" aria-hidden>
+            <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
+            <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"
+              className={percent >= 100 ? 'stroke-available' : 'stroke-ink'}
+              initial={{ strokeDashoffset: 100 }} animate={{ strokeDashoffset: 100 - percent }} transition={{ duration: 1.2, ease }} />
+          </svg>
+          <span className="text-muted">{t('studio.tab.profile')}</span>
+          <span className="font-mono font-medium tabular-nums">{shown}%</span>
+        </span>
         {list.length > 0 && (
-          <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-[13px] text-muted">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-muted">
             <span>{t(required.length ? 'studio.pct.next' : 'studio.pct.extra')}:</span>
             {list.map((i, k) => (
               <span key={i.key}>
@@ -309,7 +317,7 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup }) {
           </p>
         )}
         {(s === 'draft' || s === 'rejected') && (
-          <SpecularButton className="lg:ml-auto" size="sm" dot disabled={!canSubmit || busy} onClick={submit} aria-disabled={!canSubmit}>
+          <SpecularButton size="sm" dot disabled={!canSubmit || busy} onClick={submit} aria-disabled={!canSubmit}>
             {busy ? <Spinner /> : t(s === 'rejected' ? 'studio.resubmit' : 'studio.submit')}
           </SpecularButton>
         )}
@@ -324,7 +332,7 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup }) {
         <Notice className="mt-3"><span className="meta mb-1 block">{t('studio.note')}</span>{profile.review_note}</Notice>
       )}
       {error && <Notice tone="error" className="mt-3">{error}</Notice>}
-    </Card>
+    </div>
   );
 }
 
