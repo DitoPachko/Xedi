@@ -17,11 +17,12 @@ const spring = { type: 'spring', stiffness: 420, damping: 36 };
  * Look of the three plan cards. To go back to the earlier look, set both to false.
  * compact: smaller cards (padding, price, list, button).
  * standardFirst: on phones the cards go Standard, Pro, Max (instead of Pro on top).
- * phoneRows: on phones a card shows its limits and what is new in it (or this many rows),
- *   the rest behind "N more". 0 = always show every row.
+ * navyPro: the highlighted card is deep blue in both themes (false: black on light, white on dark).
  */
-const LOOK = { compact: true, standardFirst: true, phoneRows: 5 };
+const LOOK = { compact: true, standardFirst: true, navyPro: true };
 const C = LOOK.compact;
+// The deep-blue card: its own ink, paper and accent, the same in light and dark.
+const NAVY = { '--ink': '#14224F', '--canvas': '#F3F5FB', '--accent': '#5B85F5', background: 'linear-gradient(165deg, #1D3170 0%, #121C40 70%)', borderColor: 'rgba(120,150,255,0.35)' };
 
 /**
  * /pricing: Standard, Pro and Max, plus Studio for teams. Free is not sold here:
@@ -261,14 +262,9 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
   const price = plan.price[period];
   const was = plan.was?.[period];
   const external = cta.href?.startsWith('mailto:');
-  const [all, setAll] = useState(false);
-  // On phones: keep the limits (first three rows) and what this plan adds; fold the rest.
-  const hasNew = rows.some(row => row.fresh);
-  const keep = rows.map((row, i) => !LOOK.phoneRows || i < 3 || row.fresh || row.unlimited || (!hasNew && i < LOOK.phoneRows));
-  const folded = keep.filter(k => !k).length;
-  const fold = folded >= 2;
   return (
     <motion.article
+      style={featured && LOOK.navyPro ? NAVY : undefined}
       initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1 + index * 0.08, ease }}
       className={cn(
         'relative flex flex-col border', C ? 'rounded-[20px] p-4 md:p-5' : 'rounded-[24px] p-5 md:p-6',
@@ -334,7 +330,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
 
       <ul className={cn('grid', C ? 'mt-4 gap-2 text-[13.5px]' : 'mt-6 gap-3 text-[14px]')}>
         {rows.map(({ label: [key, vars], on, fresh, unlimited }, i) => (
-          <li key={i} className={cn('flex items-start gap-3', fold && !all && !keep[i] && 'max-lg:hidden', !on && (featured ? 'text-canvas/45' : 'text-muted'), fresh && 'font-medium')}>
+          <li key={i} className={cn('flex items-start gap-3', !on && (featured ? 'text-canvas/45' : 'text-muted'), fresh && 'font-medium')}>
             {unlimited ? (
               <span className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[14px] font-semibold leading-none text-white" aria-hidden>∞</span>
             ) : on ? (
@@ -353,13 +349,6 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
           </li>
         ))}
       </ul>
-      {fold && (
-        <button type="button" onClick={() => setAll(a => !a)} aria-expanded={all}
-          className={cn('mt-3 inline-flex w-fit items-center gap-1.5 text-[13px] font-medium underline-offset-4 hover:underline lg:hidden', featured ? 'text-canvas/80' : 'text-ink/70')}>
-          {all ? t('pricing.less') : t('pricing.more', { n: folded })}
-          <span aria-hidden className={cn('transition-transform', all && 'rotate-180')}>↓</span>
-        </button>
-      )}
 
       <div className={cn('mt-auto', C ? 'pt-5' : 'pt-7')}>
         {(() => {
