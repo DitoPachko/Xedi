@@ -6,6 +6,10 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/:page(studio|pricing|login|signup|reset|new-password|admin|shortlist|about|terms|privacy)",
+      "destination": "/index.html"
+    },
+    {
       "source": "/p/:slug",
       "destination": "/api/share?p=:slug"
     },

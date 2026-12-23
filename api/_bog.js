@@ -63,7 +63,7 @@ const PERIODS = { month: '1 თვე', year: '1 წელი' };
 export async function createOrder(pay) {
   const amount = Number(pay.amount);
   const description = `photohub.ge ${NAMES[pay.plan] ?? pay.plan}, ${PERIODS[pay.period] ?? pay.period}${pay.intro ? ' (პირველი თვე)' : ''}`;
-  const back = fail => `${SITE}/?pay=${pay.id}${fail ? '&fail=1' : ''}#studio`;
+  const back = fail => `${SITE}/studio?pay=${pay.id}${fail ? '&fail=1' : ''}`;
   const r = await fetch(`${BOG_API}/ecommerce/orders`, {
     method: 'POST',
     headers: {

@@ -149,7 +149,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       <AnimatePresence initial={false}>
         {trimmed && !full && (
           <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden text-[13px] text-muted">
-            {t(free ? 'studio.plan.worksFull' : 'studio.plan.worksMax', { max: limit })} <a href="#pricing" className="text-ink underline decoration-line underline-offset-4">{t('studio.plan.see')}</a>
+            {t(free ? 'studio.plan.worksFull' : 'studio.plan.worksMax', { max: limit })} <a href="/pricing" className="text-ink underline decoration-line underline-offset-4">{t('studio.plan.see')}</a>
           </motion.p>
         )}
       </AnimatePresence>
@@ -185,7 +185,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         </div>
         {overLimit > 0 && (
           <p className="mx-2 mb-3 rounded-xl bg-accent/8 px-3 py-2.5 text-[13px] leading-relaxed text-ink/85">
-            {t('studio.plan.worksHidden', { n: overLimit })} <a href="#pricing" className="underline decoration-line underline-offset-4">{t('studio.plan.renew')}</a>
+            {t('studio.plan.worksHidden', { n: overLimit })} <a href="/pricing" className="underline decoration-line underline-offset-4">{t('studio.plan.renew')}</a>
           </p>
         )}
         <Reorder.Group axis="y" values={shown} onReorder={reorderShown} className="grid gap-2">
@@ -388,7 +388,7 @@ function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate,
           </Chip>
         ))}
         {albums.length >= Math.min(max, ALBUMS_MAX) ? (
-          <a href="#pricing" className="text-[12.5px] text-muted underline decoration-line underline-offset-4 hover:text-ink">{t('album.limit', { n: max })}</a>
+          <a href="/pricing" className="text-[12.5px] text-muted underline decoration-line underline-offset-4 hover:text-ink">{t('album.limit', { n: max })}</a>
         ) : (
           <motion.button type="button" onClick={create} disabled={creating} whileTap={{ scale: 0.92 }} aria-label={t('album.new')} title={t('album.new')}
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-dashed border-line-2 px-3.5 text-[13px] text-muted transition-colors hover:border-ink hover:text-ink">
@@ -503,7 +503,7 @@ function LimitCard({ limit, free }) {
       <Usage n={limit} max={limit} className="w-48" />
       <p className="max-w-md text-[15px] leading-relaxed">{t(free ? 'studio.plan.worksFull' : 'studio.plan.worksMax', { max: limit })}</p>
       {free && (
-        <a href="#pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn transition-transform active:scale-[0.97]">
+        <a href="/pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn transition-transform active:scale-[0.97]">
           {t('studio.plan.see')} <span aria-hidden>→</span>
         </a>
       )}

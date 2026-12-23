@@ -64,7 +64,7 @@ export default function Studio() {
   }, [tab]);
   const unread = requests.filter(r => r.status === 'new').length;
 
-  useEffect(() => { if (profile?.is_admin) navigate('#admin'); }, [profile, navigate]);
+  useEffect(() => { if (profile?.is_admin) navigate('/admin'); }, [profile, navigate]);
 
   // Signed in but no profile row (e.g. the database was set up after this account was made).
   if (user && profileReady && !profile) {
@@ -87,7 +87,7 @@ export default function Studio() {
     return (
       <div className="container-x grid min-h-[80svh] content-center justify-items-start gap-6 pt-32">
         <p className="text-[clamp(1.6rem,1.2rem+1.6vw,2.6rem)] font-medium tracking-[-0.03em]">{t('studio.needLogin')}</p>
-        <SpecularButton onClick={() => navigate('#login')}>{t('nav.login')}</SpecularButton>
+        <SpecularButton onClick={() => navigate('/login')}>{t('nav.login')}</SpecularButton>
       </div>
     );
   }
@@ -126,11 +126,6 @@ export default function Studio() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {profile.slug && (
-            <SpecularButton as="a" href={profileHref(profile.slug)} variant="ghost" size="sm">
-              {t(profile.status === 'approved' ? 'studio.viewPage' : 'studio.preview')} →
-            </SpecularButton>
-          )}
           <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="h-9 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">
             {t('studio.logout')}
           </button>
@@ -148,6 +143,12 @@ export default function Studio() {
           value={tab}
           onChange={pickTab}
           items={TABS.map(k => ({ id: k, label: t(`studio.tab.${k}`), count: k === 'portfolio' ? works.length : undefined, badge: k === 'requests' ? unread : 0 }))}
+          after={profile.slug && (
+            <a href={profileHref(profile.slug)} className="ml-1 flex h-10 shrink-0 items-center gap-2 rounded-full border border-line px-4 text-[14px] text-ink transition-colors hover:bg-surface-2 sm:ml-auto">
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+              <span className="whitespace-nowrap"><span className="hidden sm:inline">{t('studio.asGuest')}</span><span className="sm:hidden">{t('studio.asGuestShort')}</span></span>
+            </a>
+          )}
         />
       </nav>
 
@@ -284,7 +285,7 @@ function PlanBanner({ profile }) {
           <span className={cn('mt-[7px] size-2 shrink-0 rounded-full', p.ended ? 'bg-muted' : 'bg-accent')} aria-hidden />
           {text}
         </p>
-        <a href="#pricing" className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn transition-transform active:scale-[0.97]">
+        <a href="/pricing" className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn transition-transform active:scale-[0.97]">
           {t('studio.plan.renew')} <span aria-hidden>→</span>
         </a>
       </div>
@@ -327,7 +328,7 @@ function PlanCard({ profile, works, go }) {
       {!p.active && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <p className="text-[13px] text-muted">{t('studio.plan.freeBody', { works: limits.works, packages: limits.packages })}</p>
-          <a href="#pricing" className="text-[13px] underline decoration-line underline-offset-4 transition-colors hover:text-accent">{t('studio.plan.see')} →</a>
+          <a href="/pricing" className="text-[13px] underline decoration-line underline-offset-4 transition-colors hover:text-accent">{t('studio.plan.see')} →</a>
         </div>
       )}
     </Card>

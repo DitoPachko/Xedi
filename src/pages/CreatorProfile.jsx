@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
+import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
 import { useScrollTo } from '../lib/smooth';
 import { useCatalog } from '../data/store';
@@ -30,6 +31,9 @@ export default function CreatorProfile({ slug, onHome }) {
   const scrollTo = useScrollTo();
   const { creators: CREATORS, creatorBySlug, track, loaded } = useCatalog();
   const creator = creatorBySlug(slug);
+  const { user } = useAuth();
+  // The photographer looking at their own page sees it as a visitor would, with a way back.
+  const mine = !!user && creator?.fromDb && creator.id === user.id;
   const [tab, setTab] = useState('photos');
   const [highlight, setHighlight] = useState(false);
   const [showBar, setShowBar] = useState(false);
@@ -51,7 +55,7 @@ export default function CreatorProfile({ slug, onHome }) {
   }, [creator, CREATORS]);
 
   // count one view per visit to a live database profile
-  const viewed = creator?.fromDb && !creator.preview ? creator.id : null;
+  const viewed = creator?.fromDb && !creator.preview && !mine ? creator.id : null;
   useEffect(() => { if (viewed) track({ fromDb: true, id: viewed }, 'view'); }, [viewed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!creator) {
@@ -87,12 +91,12 @@ export default function CreatorProfile({ slug, onHome }) {
 
   return (
     <>
-      {creator.preview && (
+      {(creator.preview || mine) && (
         <div className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-3">
           <p className="flex items-center gap-3 rounded-full border border-line bg-surface/95 py-2 pl-4 pr-2 text-[13px] shadow-lift backdrop-blur-md">
             <span className="rec-dot" aria-hidden />
-            {t('studio.previewBanner')}
-            <SpecularButton size="sm" variant="ghost" onClick={() => navigate('#studio')}>{t('studio.backToStudio')}</SpecularButton>
+            {t(creator.preview ? 'studio.previewBanner' : 'profile.ownerBar')}
+            <SpecularButton size="sm" variant="ghost" onClick={() => navigate('/studio')}>{t('studio.backToStudio')}</SpecularButton>
           </p>
         </div>
       )}

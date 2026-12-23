@@ -27,7 +27,8 @@ export default function Shortlist({ shared = null }) {
   const isShared = !!shared;
 
   const share = async () => {
-    const link = `${location.origin}${location.pathname}${listHref(people.map(c => c.slug))}`;
+    const href = listHref(people.map(c => c.slug));
+    const link = href.startsWith('/') ? location.origin + href : `${location.origin}${location.pathname}${href}`;
     try {
       await navigator.clipboard.writeText(link);
       setNote({ text: t('sl.copied') });

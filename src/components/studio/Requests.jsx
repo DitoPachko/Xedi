@@ -53,7 +53,7 @@ export default function Requests({ backend, profile, items, setItems, onSaved })
           <p className="meta">{t('studio.tab.requests')}</p>
           <p className="mt-2 max-w-[60ch] text-[14px] text-muted">{t('reqs.locked')}</p>
         </div>
-        <a href="#pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn">{t('studio.plan.see')} <span aria-hidden>→</span></a>
+        <a href="/pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn">{t('studio.plan.see')} <span aria-hidden>→</span></a>
       </Card>
     );
   }

@@ -30,7 +30,7 @@ export default function AuthPage({ mode: initial }) {
 
   // Already signed in → straight to the Studio (or moderation).
   useEffect(() => {
-    if (user && profile && mode !== 'newPassword') navigate(profile.is_admin ? '#admin' : '#studio');
+    if (user && profile && mode !== 'newPassword') navigate(profile.is_admin ? '/admin' : '/studio');
   }, [user, profile, navigate, mode]);
 
   const switchMode = m => {
@@ -53,7 +53,7 @@ export default function AuthPage({ mode: initial }) {
                 <SpecularButton className="mt-8" variant="ghost" onClick={() => { setConfirmFor(null); switchMode('login'); }}>{t('auth.tabLogin')}</SpecularButton>
               </Panel>
             ) : mode === 'newPassword' ? (
-              <Panel key="new"><NewPasswordForm backend={backend} user={user} onDone={() => navigate(profile?.is_admin ? '#admin' : '#studio')} onRestart={() => navigate('#reset')} /></Panel>
+              <Panel key="new"><NewPasswordForm backend={backend} user={user} onDone={() => navigate(profile?.is_admin ? '/admin' : '/studio')} onRestart={() => navigate('/reset')} /></Panel>
             ) : mode === 'reset' ? (
               <Panel key="reset"><ResetForm backend={backend} onBack={() => switchMode('login')} /></Panel>
             ) : (
@@ -88,7 +88,7 @@ export default function AuthPage({ mode: initial }) {
                   mode={mode}
                   backend={backend}
                   onForgot={() => switchMode('reset')}
-                  onSignedUp={res => (res.needsConfirm ? setConfirmFor(res.email) : navigate('#studio'))}
+                  onSignedUp={res => (res.needsConfirm ? setConfirmFor(res.email) : navigate('/studio'))}
                   onSignedIn={() => {}}
                 />
                 <p className="mt-6 text-[13.5px] text-muted">

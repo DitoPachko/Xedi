@@ -28,7 +28,7 @@ const Shortlist = lazy(() => import('./pages/Shortlist'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Pricing = lazy(() => import('./pages/Pricing'));
 const Browse = lazy(() => import('./pages/Browse'));
-const PAGE_ROUTES = ['#login', '#signup', '#new-password', '#studio', '#admin', '#shortlist', '#about', '#terms', '#privacy', '#pricing'];
+const PAGE_ROUTES = ['/login', '/signup', '/new-password', '/studio', '/admin', '/shortlist', '/about', '/terms', '/privacy', '/pricing'];
 
 /**
  * photohub.ge

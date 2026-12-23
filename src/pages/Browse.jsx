@@ -65,7 +65,7 @@ export default function Browse({ cat, city }) {
           <p className="max-w-[48ch] text-[16px] text-muted">{t('browse.empty')}</p>
           <div className="flex flex-wrap gap-3">
             {city && inCat.length > 0 && <SpecularButton as="a" href={browseHref(cat)} variant="ghost">{t('browse.allIn', { cat: t(`cat.${cat}`) })}</SpecularButton>}
-            <SpecularButton as="a" href="#signup" dot>{t('nav.join')}</SpecularButton>
+            <SpecularButton as="a" href="/signup" dot>{t('nav.join')}</SpecularButton>
           </div>
         </div>
       )}

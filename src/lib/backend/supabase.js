@@ -46,6 +46,8 @@ const dbCode = error => {
   if (/\brate\b/.test(m)) return 'rate';
   return undefined;
 };
+/** Where Supabase sends people back to: the site root on the real site (the router tidies #studio into /studio). */
+const home = () => location.origin + (CLEAN_URLS ? '/' : location.pathname);
 const fail = (error, code) => { throw new BackendError(code ?? dbCode(error) ?? 'network', error); };
 
 export function createSupabaseBackend(url, key) {
@@ -125,7 +127,7 @@ export function createSupabaseBackend(url, key) {
     onAuthChange(fn) {
       const { data } = sb.auth.onAuthStateChange((event, session) => {
         // A reset link can land anywhere if the site address changed; always finish on #new-password.
-        if (event === 'PASSWORD_RECOVERY' && location.hash !== '#new-password') location.hash = '#new-password';
+        if (event === 'PASSWORD_RECOVERY' && location.hash !== '#new-password' && location.pathname !== '/new-password') location.hash = '#new-password';
         fn(session?.user ? { id: session.user.id, email: session.user.email } : null);
       });
       return () => data.subscription.unsubscribe();
@@ -147,7 +149,7 @@ export function createSupabaseBackend(url, key) {
       const { data, error } = await sb.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { name: name.trim(), username, role, role_custom: role === 'other' ? roleCustom.trim().slice(0, 40) : '' }, emailRedirectTo: location.origin + location.pathname + '#studio' },
+        options: { data: { name: name.trim(), username, role, role_custom: role === 'other' ? roleCustom.trim().slice(0, 40) : '' }, emailRedirectTo: home() + '/studio' },
       });
       if (error) fail(error, authCode(error));
       // With email confirmation on, there is no session until the link is clicked.
@@ -167,7 +169,7 @@ export function createSupabaseBackend(url, key) {
         if (role) localStorage.setItem(PENDING_ROLE, JSON.stringify({ role, role_custom: role === 'other' ? roleCustom : '', username: username || '', at: Date.now() }));
         else localStorage.removeItem(PENDING_ROLE);
       } catch { /* private mode */ }
-      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + '#studio' } });
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: home() + '/studio' } });
       if (error) fail(error, authCode(error));
     },
 
@@ -181,7 +183,7 @@ export function createSupabaseBackend(url, key) {
 
     async resetPassword(email) {
       // The link opens a reset session on #new-password, where the new password is set.
-      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + (CLEAN_URLS ? '/' : location.pathname) + '#new-password' });
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: home() + '/new-password' });
       if (error) fail(error, authCode(error));
     },
 

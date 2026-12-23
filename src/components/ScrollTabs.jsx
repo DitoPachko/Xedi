@@ -8,7 +8,7 @@ import { cn } from '../lib/util';
  * and a small arrow at an edge say there are more tabs that way.
  * items: [{ id, label, badge?, count? }]
  */
-export default function ScrollTabs({ items, value, onChange, label, layoutId = 'scrolltab', idPrefix, className }) {
+export default function ScrollTabs({ items, value, onChange, label, layoutId = 'scrolltab', idPrefix, className, after }) {
   const row = useRef(null);
   const refs = useRef({});
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -75,6 +75,7 @@ export default function ScrollTabs({ items, value, onChange, label, layoutId = '
             </button>
           );
         })}
+        {after}
       </div>
       {/* edge fades + arrows: only where there is more to see */}
       {[['left', -1], ['right', 1]].map(([side, dir]) => (

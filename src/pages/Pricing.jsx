@@ -57,7 +57,7 @@ export default function Pricing() {
   const introNote = introOpen ? t('pricing.introNote', { n: INTRO.price }) : null;
   const renew = plan => mine?.paid === plan && mine.active;
   const buyCta = plan => (!user
-    ? { href: '#signup', label: t(`pricing.cta.${plan}`) }
+    ? { href: '/signup', label: t(`pricing.cta.${plan}`) }
     : {
       onClick: () => buy(plan),
       busy: paying === plan,
@@ -89,7 +89,7 @@ export default function Pricing() {
       id: 'free',
       rows: col(0),
       muted: !!have,
-      cta: user ? { href: '#studio', label: t('pricing.cta.studio') } : { href: '#signup', label: t('pricing.cta.free') },
+      cta: user ? { href: '/studio', label: t('pricing.cta.studio') } : { href: '/signup', label: t('pricing.cta.free') },
     },
     {
       id: 'pro', featured: !upgrade, rows: col(1), note: introNote, muted: have === 'max',
@@ -180,7 +180,7 @@ export default function Pricing() {
       </section>
 
       <p className="mt-16 text-[14px] text-muted">
-        <a href="#terms" className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent">{t('footer.terms')}</a>
+        <a href="/terms" className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent">{t('footer.terms')}</a>
         {' · '}
         <a href={`mailto:${BRAND.email}`} className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent">{BRAND.email}</a>
       </p>

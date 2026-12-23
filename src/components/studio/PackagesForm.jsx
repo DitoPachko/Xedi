@@ -52,7 +52,7 @@ export default function PackagesForm({ backend, profile, onSaved }) {
 
       {draft.packages.length > max && (
         <p className="rounded-xl bg-accent/8 px-4 py-3 text-[13.5px] leading-relaxed text-ink/85">
-          {t('studio.plan.pkgHidden', { n: max })} <a href="#pricing" className="underline decoration-line underline-offset-4">{t('studio.plan.renew')}</a>
+          {t('studio.plan.pkgHidden', { n: max })} <a href="/pricing" className="underline decoration-line underline-offset-4">{t('studio.plan.renew')}</a>
         </p>
       )}
 
@@ -124,7 +124,7 @@ export default function PackagesForm({ backend, profile, onSaved }) {
               <motion.a
                 key="upgrade"
                 layout
-                href="#pricing"
+                href="/pricing"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

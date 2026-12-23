@@ -16,14 +16,14 @@ export default function Footer() {
   const y = useTransform(scrollYProgress, [0, 1], ['35%', '0%']);
 
   return (
-    <footer id="join" ref={ref} className="relative overflow-hidden border-t border-line pt-24 md:pt-36">
+    <footer id="join" ref={ref} className="relative overflow-hidden border-t border-line pt-20 md:pt-24">
       <div className="container-x grid gap-10 md:grid-cols-[1.3fr_1fr] md:items-end">
         <SplitHeading key={lang} text={t('footer.ask')} className="max-w-[12em] text-[clamp(2.25rem,1.2rem+4vw,5rem)] font-medium leading-[1] tracking-[-0.04em]" />
         <div>
           <p className="max-w-[40ch] text-[16px] leading-relaxed text-muted">{t('footer.askSub')}</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <SpecularButton as="a" href="#signup" size="lg" dot>{t('nav.join')}</SpecularButton>
-            <SpecularButton as="a" href="#login" size="lg" variant="ghost">{t('nav.login')}</SpecularButton>
+            <SpecularButton as="a" href="/signup" size="lg" dot>{t('nav.join')}</SpecularButton>
+            <SpecularButton as="a" href="/login" size="lg" variant="ghost">{t('nav.login')}</SpecularButton>
           </div>
         </div>
       </div>
@@ -39,10 +39,10 @@ export default function Footer() {
 
       <div className="container-x mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line py-6 text-[13px] text-muted">
         <nav className="flex flex-wrap gap-x-6 gap-y-2">
-          <a href="#about" className="transition-colors hover:text-ink">{t('footer.about')}</a>
-          {user && <a href="#pricing" className="transition-colors hover:text-ink">{t('footer.pricing')}</a>}
-          <a href="#terms" className="transition-colors hover:text-ink">{t('footer.terms')}</a>
-          <a href="#privacy" className="transition-colors hover:text-ink">{t('footer.privacy')}</a>
+          <a href="/about" className="transition-colors hover:text-ink">{t('footer.about')}</a>
+          {user && <a href="/pricing" className="transition-colors hover:text-ink">{t('footer.pricing')}</a>}
+          <a href="/terms" className="transition-colors hover:text-ink">{t('footer.terms')}</a>
+          <a href="/privacy" className="transition-colors hover:text-ink">{t('footer.privacy')}</a>
         </nav>
         <a href={`mailto:${BRAND.email}`} className="transition-colors hover:text-ink">{BRAND.email}</a>
         <span className="meta">{t('footer.made')}</span>

@@ -36,7 +36,7 @@ export default function Stats({ backend, profile }) {
           <p className="meta">{t('stats.title')}</p>
           <p className="mt-2 max-w-[60ch] text-[14px] text-muted">{t('stats.locked')}</p>
         </div>
-        <a href="#pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn transition-transform active:scale-[0.97]">
+        <a href="/pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn transition-transform active:scale-[0.97]">
           {t('studio.plan.see')} <span aria-hidden>→</span>
         </a>
       </Card>

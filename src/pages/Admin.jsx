@@ -59,7 +59,7 @@ export default function Admin() {
     return (
       <div className="container-x grid min-h-[80svh] content-center justify-items-start gap-6 pt-32">
         <p className="text-[clamp(1.6rem,1.2rem+1.6vw,2.6rem)] font-medium tracking-[-0.03em]">{t('admin.notAdmin')}</p>
-        <SpecularButton onClick={() => navigate(user ? '#studio' : '#login')}>{t(user ? 'nav.studio' : 'nav.login')}</SpecularButton>
+        <SpecularButton onClick={() => navigate(user ? '/studio' : '/login')}>{t(user ? 'nav.studio' : 'nav.login')}</SpecularButton>
       </div>
     );
   }

@@ -195,7 +195,7 @@ export const DICT = {
     'studio.logout': "გასვლა",
     'studio.preview': "გვერდის წინასწარი ნახვა",
     'studio.viewPage': "ჩემი გვერდი",
-    'studio.previewBanner': "წინასწარი ხედი: სხვები ამ გვერდს ჯერ ვერ ხედავენ.",
+    'studio.previewBanner': "წინასწარი ხედი: სხვები ამ გვერდს ჯერ ვერ ხედავენ",
     'studio.backToStudio': "სტუდიაში",
     'studio.needLogin': "სტუდიის გასახსნელად შედი ანგარიშზე.",
     'studio.st.draft.title': "გვერდი ჯერ არ ჩანს",
@@ -722,6 +722,9 @@ export const DICT = {
     'pricing.included': "შედის შენს გეგმაში",
     'pricing.recommended': "გირჩევთ",
     'pricing.youHave': "უკვე გაქვს",
+    'studio.asGuest': "ჩემი გვერდი სტუმრის თვალით",
+    'studio.asGuestShort': "ჩემი გვერდი",
+    'profile.ownerBar': "ასე ხედავენ შენს გვერდს სტუმრები",
 
   },
 
@@ -915,7 +918,7 @@ export const DICT = {
     'studio.logout': "Log out",
     'studio.preview': "Preview my page",
     'studio.viewPage': "View my page",
-    'studio.previewBanner': "Preview: nobody else can see this page yet.",
+    'studio.previewBanner': "Preview: nobody else can see this page yet",
     'studio.backToStudio': "Back to Studio",
     'studio.needLogin': "Log in to open your Studio.",
     'studio.st.draft.title': "Your page isn’t live yet",
@@ -1442,6 +1445,9 @@ export const DICT = {
     'pricing.included': "Included in your plan",
     'pricing.recommended': "Recommended",
     'pricing.youHave': "You have this",
+    'studio.asGuest': "My page as visitors see it",
+    'studio.asGuestShort': "My page",
+    'profile.ownerBar': "This is how visitors see your page",
 
   },
 };

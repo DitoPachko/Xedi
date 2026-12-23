@@ -19,7 +19,7 @@ export default function Creators() {
   const shown = date ? sorted.filter(c => c.available !== false && !(c.busy ?? []).includes(date)) : sorted;
 
   return (
-    <section id="creators" className="relative py-24 md:py-36">
+    <section id="creators" className="relative py-20 md:py-16">
       <SectionHead index="03" title={t('creators.title')} sub={t('creators.sub')} />
       {sorted.length > 0 && <div className="container-x -mt-4 mb-8 flex flex-wrap items-center gap-3 md:-mt-8">
         {/* A plain button that reads "pick a date" (or the chosen date); the browser's own date picker opens on tap. */}
@@ -72,7 +72,7 @@ export default function Creators() {
             <div className="grid justify-items-center gap-4 rounded-[22px] border border-dashed border-line-2 px-6 py-16 text-center">
               <p className="max-w-[28ch] text-[clamp(1.3rem,1.1rem+0.8vw,1.8rem)] font-medium leading-snug tracking-[-0.02em]">{t('creators.emptyTitle')}</p>
               <p className="max-w-[46ch] text-[14.5px] text-muted">{t('creators.emptySub')}</p>
-              <a href="#signup" className="mt-2 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-[14px] text-canvas">{t('nav.join')} <span aria-hidden>→</span></a>
+              <a href="/signup" className="mt-2 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-[14px] text-canvas">{t('nav.join')} <span aria-hidden>→</span></a>
             </div>
           </div>
         ))}

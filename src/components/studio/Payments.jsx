@@ -60,7 +60,7 @@ export function PaymentReturn({ backend, onDone }) {
               {state.kind === 'failed' && t('pay.failed')}
               {state.kind === 'pending' && t('pay.pending')}
             </span>
-            {state.kind === 'failed' && <a href="#pricing" className="rounded-full bg-ink px-4 py-2 text-[13px] text-canvas">{t('pay.retry')}</a>}
+            {state.kind === 'failed' && <a href="/pricing" className="rounded-full bg-ink px-4 py-2 text-[13px] text-canvas">{t('pay.retry')}</a>}
             {state.kind !== 'checking' && (
               <button type="button" onClick={() => setState(null)} aria-label={t('share.close')} className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink">
                 <svg viewBox="0 0 14 14" className="size-3" aria-hidden><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" strokeWidth="1.5" /></svg>

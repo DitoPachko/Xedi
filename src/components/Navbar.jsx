@@ -15,7 +15,7 @@ const LINKS = [
   ['#creators', 'nav.creators'],
 ];
 // Plans are for photographers, so only signed-in people see the pricing link.
-const linksFor = user => (user ? [...LINKS, ['#pricing', 'nav.pricing']] : LINKS);
+const linksFor = user => (user ? [...LINKS, ['/pricing', 'nav.pricing']] : LINKS);
 
 const morph = { type: 'spring', stiffness: 240, damping: 30, mass: 0.9 };
 
@@ -124,7 +124,7 @@ function ShortlistLink() {
   const { slugs } = useShortlist();
   const { navigate } = useRouter();
   return (
-    <button type="button" onClick={() => navigate('#shortlist')} aria-label={`${t('nav.shortlist')} (${slugs.length})`} className="relative grid size-9 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2">
+    <button type="button" onClick={() => navigate('/shortlist')} aria-label={`${t('nav.shortlist')} (${slugs.length})`} className="relative grid size-9 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2">
       <Heart filled={slugs.length > 0} className={slugs.length ? 'size-[18px] text-accent' : 'size-[18px]'} />
       <AnimatePresence>
         {slugs.length > 0 && (
@@ -150,10 +150,10 @@ function AccountButton() {
   const { user, profile, alerts } = useAuth();
   const { navigate } = useRouter();
   if (user === undefined) return <span className="block h-9 w-20" />;
-  if (!user) return <SpecularButton size="sm" onClick={() => navigate('#login')}>{t('nav.login')}</SpecularButton>;
+  if (!user) return <SpecularButton size="sm" onClick={() => navigate('/login')}>{t('nav.login')}</SpecularButton>;
   const admin = profile?.is_admin;
   return (
-    <SpecularButton size="sm" variant="ghost" className="!pl-1.5" onClick={() => navigate(admin ? '#admin' : '#studio')}>
+    <SpecularButton size="sm" variant="ghost" className="!pl-1.5" onClick={() => navigate(admin ? '/admin' : '/studio')}>
       <span className="grid size-6 place-items-center overflow-hidden rounded-full bg-surface-2 text-[10px]">
         {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="size-full object-cover" /> : (profile?.name_en || profile?.name_ka || user.email || '?')[0].toUpperCase()}
       </span>
@@ -254,11 +254,11 @@ function BubbleMenu({ open, onNavigate, onClose }) {
   const { user, profile, alerts } = useAuth();
   const items = [
     ...linksFor(user),
-    ['#shortlist', 'nav.shortlist', slugs.length || null],
-    user ? [profile?.is_admin ? '#admin' : '#studio', profile?.is_admin ? 'nav.admin' : 'nav.profile', alerts || null] : ['#signup', 'nav.join'],
+    ['/shortlist', 'nav.shortlist', slugs.length || null],
+    user ? [profile?.is_admin ? '/admin' : '/studio', profile?.is_admin ? 'nav.admin' : 'nav.profile', alerts || null] : ['/signup', 'nav.join'],
   ];
-  const accent = href => href === '#signup' || href === '#studio' || href === '#admin';
-  const small = [['#about', 'footer.about'], ['#terms', 'footer.terms'], ['#privacy', 'footer.privacy']];
+  const accent = href => href === '/signup' || href === '/studio' || href === '/admin';
+  const small = [['/about', 'footer.about'], ['/terms', 'footer.terms'], ['/privacy', 'footer.privacy']];
   const line = i => ({
     hidden: { y: '110%' },
     show: { y: 0, transition: { duration: 0.7, delay: 0.08 + i * 0.06, ease: [0.16, 1, 0.3, 1] } },
@@ -316,7 +316,7 @@ function BubbleMenu({ open, onNavigate, onClose }) {
             className="flex items-center justify-between gap-3 border-t border-line pt-5"
           >
             <LangToggle className="menu" />
-            {!user && <SpecularButton variant="ghost" onClick={e => onNavigate('#login', e)}>{t('nav.login')}</SpecularButton>}
+            {!user && <SpecularButton variant="ghost" onClick={e => onNavigate('/login', e)}>{t('nav.login')}</SpecularButton>}
           </motion.div>
         </motion.div>
       )}
