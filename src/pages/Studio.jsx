@@ -134,10 +134,10 @@ export default function Studio() {
             <p className="meta mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
               <PlanBadge plan={plan} />
-              <StatusDot status={profile.status} />{t(`st.${profile.status}`)}
+              <span className="inline-flex items-center gap-2 whitespace-nowrap"><StatusDot status={profile.status} />{t(`st.${profile.status}`)}</span>
             </p>
-            <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="break-words pb-[0.14em] text-[clamp(1.7rem,1.2rem+2.4vw,3.4rem)] font-medium leading-[1.05] tracking-[-0.04em]">
-              {t('studio.hello', { name: name.split(' ')[0] })}
+            <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="truncate whitespace-nowrap pb-[0.1em] text-[clamp(1.45rem,1.1rem+1.4vw,2.4rem)] font-medium leading-[1.1] tracking-[-0.035em]">
+              {t('studio.title')}
             </motion.h1>
           </div>
         </div>

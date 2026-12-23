@@ -776,6 +776,7 @@ export const DICT = {
     'studio.dock.requests': "მოთხოვნები",
     'stats.last': "ბოლო 30 დღე",
     'auth.orEmail': "ან ელფოსტით",
+    'studio.title': "შენი სტუდია",
 
   },
 
@@ -1550,6 +1551,7 @@ export const DICT = {
     'studio.dock.requests': "Requests",
     'stats.last': "Last 30 days",
     'auth.orEmail': "or with email",
+    'studio.title': "Your studio",
 
   },
 };
