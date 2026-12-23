@@ -138,17 +138,21 @@ export default function Pricing() {
       {/* on the free plan: what it has (little) and what it lacks, readable in a second */}
       {mine?.id === 'free' && (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
-          className="mb-7 w-fit max-w-full rounded-[18px] border border-line bg-surface/70 p-3 pr-4 text-[12.5px] shadow-card backdrop-blur">
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="rounded-full bg-ink px-2.5 py-1 text-[11.5px] font-medium leading-none text-canvas">{t('pricing.freePack')}:</span>
-            {[t('pricing.f.works', { n: PLANS.free.works }), t('pricing.f.albums', { n: PLANS.free.albums }), t('pricing.f.packages', { n: PLANS.free.packages }), t('pricing.freeLast')].map(x => (
+          className="mb-7 w-fit max-w-full rounded-[16px] border border-line bg-surface/70 px-3 py-2.5 text-[12.5px] leading-tight shadow-card backdrop-blur">
+          <span className="inline-block rounded-full bg-ink px-2.5 py-1 text-[11.5px] font-medium leading-none text-canvas">{t('pricing.freePack')}</span>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            {[t('pricing.f.works', { n: PLANS.free.works }), t('pricing.f.albums', { n: PLANS.free.albums }), t('pricing.f.packages', { n: PLANS.free.packages })].map(x => (
               <span key={x} className="inline-flex items-center gap-1.5 text-ink"><CheckIcon className="size-2.5 text-muted" />{x}</span>
             ))}
           </p>
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line pt-2 text-muted">
-            {['pricing.f.calendar', 'pricing.f.counts', 'pricing.f.requests', 'pricing.f.stats'].map(k => (
+          <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-line pt-2 text-muted">
+            {['pricing.f.calendar', 'pricing.f.counts', 'pricing.f.requests'].map(k => (
               <span key={k} className="inline-flex items-center gap-1.5"><svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg><span className="line-through decoration-muted/50">{t(k)}</span></span>
             ))}
+            <span className="inline-flex items-center gap-1.5 text-ink/80">
+              <svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M5 1.5v7M2 5.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              {t('pricing.freeLast')}
+            </span>
           </p>
         </motion.div>
       )}
