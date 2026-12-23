@@ -15,13 +15,14 @@ import { ShortlistProvider } from './lib/shortlist';
 
 // Account pages load on demand: visitors who only browse never download them.
 const loadProfile = () => import('./pages/CreatorProfile');
+const loadAuth = () => import('./pages/AuthPage');
 const CreatorProfile = lazy(loadProfile);
 // Fetch the profile page in the background once the first screen has settled.
 if (typeof window !== 'undefined') {
-  const warm = () => (window.requestIdleCallback ?? (fn => setTimeout(fn, 1500)))(() => loadProfile());
+  const warm = () => (window.requestIdleCallback ?? (fn => setTimeout(fn, 1500)))(() => { loadProfile(); loadAuth(); });
   if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true });
 }
-const AuthPage = lazy(() => import('./pages/AuthPage'));
+const AuthPage = lazy(loadAuth);
 const Studio = lazy(() => import('./pages/Studio'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Shortlist = lazy(() => import('./pages/Shortlist'));

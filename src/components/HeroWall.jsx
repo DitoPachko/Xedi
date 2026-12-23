@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useIsPresent } from 'framer-motion';
 import { useCatalog } from '../data/store';
 
 /**
@@ -56,6 +57,9 @@ export default function HeroWall({ className }) {
   const shape = SHAPES[shapeKey];
   // Start once the page has painted and settled: the first screen never waits for the wall.
   const [ready, setReady] = useState(false);
+  // Leaving the page: drop the wall at once, so the page's fade-out never has to paint it
+  // (fading a large tilted, moving layer is what turns the screen black on iPhones).
+  const present = useIsPresent();
   useEffect(() => {
     const idle = window.requestIdleCallback ?? (fn => setTimeout(fn, 300));
     const cancel = window.cancelIdleCallback ?? clearTimeout;
@@ -86,7 +90,7 @@ export default function HeroWall({ className }) {
 
   return (
     <div ref={wrap} aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden [contain:strict] ${className ?? ''}`}>
-      {ready && enough && (
+      {ready && enough && present && (
         <div className="absolute inset-0 animate-[wall-in_1.4s_ease-out] [perspective:1200px]">
           <div className="absolute left-[-22%] top-[-40%] flex h-[180%] w-[144%] gap-2.5 [transform:rotateX(22deg)_rotateZ(-12deg)]">
             {columns.map((col, c) => (
