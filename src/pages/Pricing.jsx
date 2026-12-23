@@ -101,7 +101,11 @@ export default function Pricing() {
     [null, ['pricing.f.badgePro'], ['pricing.f.badgeMax']],
     [null, null, ['pricing.f.spotlight']],
   ];
-  const col = i => rows.map(r => (r[i] ? { label: r[i], on: true } : { label: r.slice(i + 1, 3).find(Boolean), on: false }));
+  // fresh: what this plan adds over the one before it (shown stronger); unlimited: "∞" rows.
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const col = i => rows.map(r => (r[i]
+    ? { label: r[i], on: true, fresh: i > 0 && !same(r[i], r[i - 1]), unlimited: /All$/.test(r[i][0]) }
+    : { label: r.slice(i + 1, 3).find(Boolean), on: false }));
   const maxNote = seats != null && have !== 'max'
     ? (seats > 0 ? t('pricing.seatsLeft', { n: seats }) : t('pricing.maxFullNote'))
     : t('pricing.seats', { n: MAX_SEATS });
@@ -169,7 +173,7 @@ export default function Pricing() {
       </AnimatePresence>
 
       <LayoutGroup>
-        <div className="mt-12 grid gap-4 lg:grid-cols-3 lg:items-start">
+        <div className="mt-12 grid gap-7 lg:grid-cols-3 lg:items-start lg:gap-4">
           {cards.map((c, i) => (
             <PlanCard key={c.id} {...c} period={period} index={i} current={mine?.id === c.id} paid={!!have} lang={lang} />
           ))}
@@ -274,15 +278,28 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
       initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1 + index * 0.08, ease }}
       className={cn(
         'relative flex flex-col rounded-[26px] border p-6 md:p-7',
-        featured ? 'border-ink bg-ink text-canvas shadow-lift' : 'border-line bg-surface shadow-card',
+        featured ? 'border-ink bg-ink text-canvas shadow-lift'
+          // Max: its own warm tint and edge, so it reads as the premium plan at a glance.
+          : id === 'max' ? 'border-accent/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_9%,var(--surface)),var(--surface)_55%)] shadow-card'
+          : 'border-line bg-surface shadow-card',
         current && !featured && 'ring-2 ring-ink',
         muted && 'opacity-60',
-        popular && 'lg:-mt-4 lg:pb-9 lg:pt-10',
+        // Pro, the one most people take: a little larger, lit from below, above its neighbours.
+        popular && 'order-first lg:order-none',
+        popular && 'z-10 ring-1 ring-accent/50 shadow-[0_40px_90px_-30px_color-mix(in_oklab,var(--accent)_70%,transparent)] lg:-my-5 lg:scale-[1.035] lg:py-11',
       )}
     >
       {popular && <Popular />}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[22px] font-medium">{t(`plan.${id}`)}</h2>
+        <h2 className="flex items-center gap-3 text-[22px] font-medium">
+          {t(`plan.${id}`)}
+          {/* tier marks: one, two, three */}
+          <span className="flex gap-1" aria-hidden>
+            {[1, 2, 3].map(k => (
+              <span key={k} className={cn('size-1.5 rounded-full', k <= PLANS[id].rank ? (featured || id === 'max' ? 'bg-accent' : 'bg-ink') : featured ? 'bg-canvas/20' : 'bg-line')} />
+            ))}
+          </span>
+        </h2>
         {current ? (
           <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px]', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>{paid && <CheckIcon className="size-2.5" />}{t(paid ? 'pricing.youHave' : 'pricing.current')}</span>
         ) : badge ? (
@@ -312,18 +329,23 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
       {note && <p className={cn('mt-3 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[12.5px]', featured ? 'bg-canvas/12 text-canvas' : 'bg-accent/10 text-accent')}><span className="size-1.5 rounded-full bg-accent" />{note}</p>}
 
       <ul className="mt-8 grid gap-3.5 text-[14.5px]">
-        {rows.map(({ label: [key, vars], on }, i) => (
-          <li key={i} className={cn('flex items-start gap-3', !on && (featured ? 'text-canvas/45' : 'text-muted'))}>
-            {on ? (
-              <span className={cn('mt-[3px] grid size-4 shrink-0 place-items-center rounded-full', featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>
+        {rows.map(({ label: [key, vars], on, fresh, unlimited }, i) => (
+          <li key={i} className={cn('flex items-start gap-3', !on && (featured ? 'text-canvas/45' : 'text-muted'), fresh && 'font-medium')}>
+            {unlimited ? (
+              <span className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[14px] font-semibold leading-none text-white" aria-hidden>∞</span>
+            ) : on ? (
+              <span className={cn('mt-[3px] grid size-4 shrink-0 place-items-center rounded-full',
+                fresh ? 'bg-accent text-white' : featured ? 'bg-canvas text-ink' : 'bg-ink text-canvas')}>
                 <CheckIcon className="size-2.5" />
               </span>
             ) : (
               <Cross delay={0.35 + i * 0.06} />
             )}
-            <span className="flex flex-wrap items-baseline gap-x-2">
-              {t(key, vars ?? undefined)}
-            </span>
+            {unlimited ? (
+              <span className="bg-gradient-to-r from-accent to-[#e0794a] bg-clip-text text-[15.5px] font-semibold text-transparent">{t(key, vars ?? undefined)}</span>
+            ) : (
+              <span className="flex flex-wrap items-baseline gap-x-2">{t(key, vars ?? undefined)}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -332,7 +354,10 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         {(() => {
           const cls = cn(
             'group flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-transform active:scale-[0.98] disabled:opacity-60',
-            featured ? 'bg-canvas text-ink' : 'border border-line bg-surface-2/60 text-ink hover:border-ink',
+            popular ? 'bg-accent text-white shadow-[0_12px_30px_-10px_var(--accent)]'
+              : featured ? 'bg-canvas text-ink'
+              : id === 'max' ? 'bg-ink text-canvas'
+              : 'border border-line bg-surface-2/60 text-ink hover:border-ink',
           );
           const inner = cta.busy ? <Spinner /> : <>{cta.label}<span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span></>;
           return cta.onClick
