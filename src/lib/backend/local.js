@@ -304,6 +304,7 @@ export const local = {
   async addWork(file, meta = {}, onStage = () => {}) {
     const u = requireUser();
     if (worksOf(u.id).length >= limitsOf(db.profiles[u.id]).works) throw new AuthError('planLimit');
+    if (!(db.profiles[u.id].albums ?? []).some(a => a.id === meta.album_id)) throw new AuthError('album');
     onStage('processing');
     const m = await processFile(file);
     onStage('uploading');

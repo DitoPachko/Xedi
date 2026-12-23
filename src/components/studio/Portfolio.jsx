@@ -35,11 +35,23 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const shownIds = new Set(works.filter(w => !w.hidden).slice(0, limit).map(w => w.id));
   const overLimit = works.filter(w => !w.hidden && !shownIds.has(w.id)).length;
 
-  // Albums: picking one filters the list below, and new uploads go into it.
+  // Every photo lives in an album: uploads go into the album that is picked, and
+  // "All photos" is only an overview. Photos from before this rule show up under
+  // "Without album" until they're moved.
   const albums = cleanAlbums(profile.albums);
-  const [albumPick, setAlbum] = useState('all');
-  const album = albums.some(a => a.id === albumPick) ? albumPick : 'all';
-  const shown = album === 'all' ? works : works.filter(w => w.album_id === album);
+  const albumIds = new Set(albums.map(a => a.id));
+  const loose = works.filter(w => !albumIds.has(w.album_id));
+  const [albumPick, setAlbum] = useState(() => albums[0]?.id ?? 'all');
+  const album = albumIds.has(albumPick) || (albumPick === 'none' && loose.length) ? albumPick : 'all';
+  const inAlbum = albumIds.has(album);
+  const shown = album === 'all' ? works : album === 'none' ? loose : works.filter(w => w.album_id === album);
+  const createAlbum = async raw => {
+    const title = raw.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
+    if (!title) return;
+    const a = { id: newAlbumId(), title };
+    await saveAlbums([...albums, a]);
+    setAlbum(a.id);
+  };
   const saveAlbums = async list => { await backend.updateProfile({ albums: list }); onChanged(); };
   const reorderShown = sub => setWorks(ws => {
     if (album === 'all') return sub;
@@ -69,6 +81,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   };
 
   const add = files => {
+    if (!inAlbum) return;
     const all = [...files];
     setTrimmed(all.length > room);
     const items = all.slice(0, room).map(file => ({
@@ -80,7 +93,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
     }));
     if (!items.length) return;
     setQueue(q => [...q, ...items.map(({ file, ...rest }) => rest)]);
-    pending.current.push(...items.map(({ key, file }) => ({ key, file, albumId: album === 'all' ? null : album })));
+    pending.current.push(...items.map(({ key, file }) => ({ key, file, albumId: album })));
     pump();
   };
 
@@ -89,15 +102,22 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const commitOrder = () => backend.reorderWorks(works.map(w => w.id)).catch(() => {});
 
   return (
-    <div className="grid gap-5 pb-24">
-      <AlbumBar albums={albums} max={limitsOf(profile).albums} works={works} active={album} onPick={setAlbum} onSave={saveAlbums}
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 pb-24">
+      <AlbumBar albums={albums} max={limitsOf(profile).albums} works={works} loose={loose.length} active={album} onPick={setAlbum} onSave={saveAlbums} onCreate={createAlbum}
         onDelete={async id => {
-          await Promise.all(works.filter(w => w.album_id === id).map(w => backend.updateWork(w.id, { album_id: null })));
-          setWorks(ws => ws.map(w => (w.album_id === id ? { ...w, album_id: null } : w)));
-          setAlbum('all');
-          await saveAlbums(albums.filter(a => a.id !== id));
+          // An album takes its photos with it: a photo can't live outside an album.
+          const gone = works.filter(w => w.album_id === id);
+          for (const w of gone) await backend.deleteWork(w.id);
+          setWorks(ws => ws.filter(w => w.album_id !== id));
+          const rest = albums.filter(a => a.id !== id);
+          setAlbum(rest[0]?.id ?? 'all');
+          await saveAlbums(rest);
         }} />
-      {full ? (
+      {!albums.length ? (
+        <FirstAlbum onCreate={createAlbum} />
+      ) : !inAlbum ? (
+        <PickAlbum albums={albums} works={works} onPick={setAlbum} loose={album === 'none'} />
+      ) : full ? (
         <LimitCard limit={limit} free={free} />
       ) : (
       <motion.label
@@ -114,7 +134,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" onChange={e => { add(e.target.files); e.target.value = ''; }} />
         <UploadGlyph active={over} />
         <p className="mt-5 text-[clamp(1.15rem,1rem+0.6vw,1.5rem)] font-medium tracking-[-0.02em]">{t('studio.drop.title')}</p>
-        <p className="mt-2 text-[13px] text-muted">{album === 'all' ? t('studio.drop.sub') : t('album.uploadInto', { name: albums.find(a => a.id === album)?.title })}</p>
+        <p className="mt-2 text-[13px] text-muted">{t('album.uploadInto', { name: albums.find(a => a.id === album)?.title })}</p>
         <span className="mt-6 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn">{t('studio.drop.choose')}</span>
         <Usage n={works.length} max={limit} className="mt-6 w-48" />
       </motion.label>
@@ -155,7 +175,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       <Card className="p-3 md:p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-2 pb-3 pt-2">
           <p className="meta">{t('creators.works', { n: shown.length })}</p>
-          <p className="text-[12.5px] text-muted">{album !== 'all' && !shown.length ? t('album.empty') : works.length ? t('studio.works.hint') : t('studio.works.empty', { n: MIN_WORKS })}</p>
+          <p className="text-[12.5px] text-muted">{album === 'none' ? t('album.looseHint') : inAlbum && !shown.length ? t('album.empty') : works.length ? t('studio.works.hint') : t('studio.works.empty', { n: MIN_WORKS })}</p>
         </div>
         {overLimit > 0 && (
           <p className="mx-2 mb-3 rounded-xl bg-accent/8 px-3 py-2.5 text-[13px] leading-relaxed text-ink/85">
@@ -241,9 +261,9 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
         {albums.length > 0 && (
           <label className="flex items-center gap-2 text-[12.5px] text-muted">
             {t('album.label')}:
-            <select value={albums.some(a => a.id === w.album_id) ? w.album_id : ''} onChange={e => save({ album_id: e.target.value || null })}
-              className="h-8 max-w-[220px] rounded-lg border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-ink">
-              <option value="">{t('album.none')}</option>
+            <select value={albums.some(a => a.id === w.album_id) ? w.album_id : ''} onChange={e => e.target.value && save({ album_id: e.target.value })}
+              className={cn('h-8 max-w-[220px] rounded-lg border bg-surface px-2 text-[13px] text-ink outline-none focus:border-ink', albums.some(a => a.id === w.album_id) ? 'border-line' : 'border-accent')}>
+              {!albums.some(a => a.id === w.album_id) && <option value="">{t('album.choose')}</option>}
               {albums.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
             </select>
           </label>
@@ -280,7 +300,7 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
 }
 
 /** All · each album · + new album. With an album picked: rename or delete it. */
-function AlbumBar({ albums, max, works, active, onPick, onSave, onDelete }) {
+function AlbumBar({ albums, max, works, loose, active, onPick, onSave, onCreate, onDelete }) {
   const { t } = useI18n();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -291,26 +311,23 @@ function AlbumBar({ albums, max, works, active, onPick, onSave, onDelete }) {
 
   const create = async e => {
     e.preventDefault();
-    const title = name.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
-    if (!title) return;
-    const a = { id: newAlbumId(), title };
+    if (!name.trim()) return;
     setAdding(false);
     setName('');
-    await onSave([...albums, a]);
-    onPick(a.id);
+    await onCreate(name);
   };
   const rename = () => {
     const v = title.replace(/\s+/g, ' ').trim().slice(0, ALBUM_TITLE_MAX);
     if (!current || !v || v === current.title) { setTitle(current?.title ?? ''); return; }
     onSave(albums.map(a => (a.id === current.id ? { ...a, title: v } : a)));
   };
-  const count = id => works.filter(w => (id === 'all' ? true : w.album_id === id)).length;
+  const count = id => (id === 'none' ? loose : works.filter(w => (id === 'all' ? true : w.album_id === id)).length);
 
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="meta mr-1">{t('album.title')}</span>
-        {[{ id: 'all', title: t('album.all') }, ...albums].map(a => (
+        {[...(albums.length ? [{ id: 'all', title: t('album.all') }] : []), ...albums, ...(loose ? [{ id: 'none', title: t('album.none') }] : [])].map(a => (
           <Chip key={a.id} active={active === a.id} onClick={() => onPick(a.id)}>
             {a.title} <span className="ml-1 font-mono text-[10.5px] opacity-60">{count(a.id)}</span>
           </Chip>
@@ -341,7 +358,7 @@ function AlbumBar({ albums, max, works, active, onPick, onSave, onDelete }) {
               <span className="ml-auto">
                 {confirm ? (
                   <span className="inline-flex items-center gap-1 text-[12px]">
-                    <span className="px-1 text-muted">{t('album.deleteConfirm')}</span>
+                    <span className="px-1 text-muted">{count(current.id) ? t('album.deleteConfirmN', { n: count(current.id) }) : t('album.deleteConfirm')}</span>
                     <button type="button" onClick={() => onDelete(current.id)} className="rounded-full bg-accent px-3 py-1.5 text-white">{t('studio.w.yes')}</button>
                     <button type="button" onClick={() => setConfirm(false)} className="rounded-full px-3 py-1.5 hover:bg-surface-2">{t('studio.w.no')}</button>
                   </span>
@@ -353,6 +370,49 @@ function AlbumBar({ albums, max, works, active, onPick, onSave, onDelete }) {
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/** No albums yet: the first one is made right here, and uploading opens up. */
+function FirstAlbum({ onCreate }) {
+  const { t } = useI18n();
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      onSubmit={async e => { e.preventDefault(); if (!name.trim()) return; setBusy(true); try { await onCreate(name); } finally { setBusy(false); } }}
+      className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4 rounded-[18px] border border-dashed border-line-2 bg-surface px-5 py-14 text-center sm:px-6"
+    >
+      <UploadGlyph active={false} />
+      <p className="text-[clamp(1.15rem,1rem+0.6vw,1.5rem)] font-medium tracking-[-0.02em]">{t('album.firstTitle')}</p>
+      <p className="w-full max-w-[44ch] text-[13px] text-muted [overflow-wrap:anywhere]">{t('album.firstSub')}</p>
+      <div className="flex w-full max-w-sm gap-2">
+        <input value={name} maxLength={ALBUM_TITLE_MAX} placeholder={t('album.firstPh')} onChange={e => setName(e.target.value)}
+          className="h-10 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-base outline-none focus:border-ink md:text-[14px]" />
+        <button type="submit" disabled={busy || !name.trim()} className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn disabled:opacity-40">
+          {busy && <Spinner className="size-3.5" />}{t('album.create')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** "All photos" (or the loose ones) is picked: uploading needs an album first. */
+function PickAlbum({ albums, works, onPick, loose }) {
+  const { t } = useI18n();
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4 rounded-[18px] border border-dashed border-line-2 bg-surface px-5 py-12 text-center sm:px-6">
+      <UploadGlyph active={false} />
+      <p className="text-[clamp(1.1rem,1rem+0.5vw,1.35rem)] font-medium tracking-[-0.02em]">{t('album.pickTitle')}</p>
+      {loose && <p className="max-w-[46ch] text-[13px] text-muted">{t('album.looseHint')}</p>}
+      <div className="flex flex-wrap justify-center gap-2">
+        {albums.map(a => (
+          <Chip key={a.id} onClick={() => onPick(a.id)}>
+            {a.title} <span className="ml-1 font-mono text-[10.5px] opacity-60">{works.filter(w => w.album_id === a.id).length}</span>
+          </Chip>
+        ))}
+      </div>
     </div>
   );
 }

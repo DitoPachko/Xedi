@@ -242,10 +242,11 @@ export function createSupabaseBackend(url, key) {
       const u = await requireUser();
       // Check the plan before processing and uploading; the database checks again on insert.
       const [{ data: me }, { count: have }] = await Promise.all([
-        sb.from('profiles').select('plan, plan_until').eq('id', u.id).single(),
+        sb.from('profiles').select('plan, plan_until, albums').eq('id', u.id).single(),
         sb.from('works').select('id', { count: 'exact', head: true }).eq('creator_id', u.id),
       ]);
       if (me && (have ?? 0) >= limitsOf(me).works) fail(null, 'planLimit');
+      if (me && !(me.albums ?? []).some(a => a?.id === meta.album_id)) fail(null, 'album');
       onStage('processing');
       const m = await processFile(file);
       onStage('uploading');
