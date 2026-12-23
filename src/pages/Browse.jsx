@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
+import { useAuth } from '../lib/auth';
 import { useCatalog } from '../data/store';
 import { browseHref } from '../lib/router';
 import { CATEGORIES, CITIES } from '../data/catalog';
@@ -21,6 +22,7 @@ export const inGenre = (c, cat) => c.role === cat || c.works.some(w => w.categor
  */
 export default function Browse({ cat, city }) {
   const { t } = useI18n();
+  const { user, profile } = useAuth();
   const open = useLightbox();
   const { creators, loaded } = useCatalog();
   const valid = CATEGORIES.includes(cat) && (!city || CITIES.includes(city));
@@ -65,7 +67,7 @@ export default function Browse({ cat, city }) {
           <p className="max-w-[48ch] text-[16px] text-muted">{t('browse.empty')}</p>
           <div className="flex flex-wrap gap-3">
             {city && inCat.length > 0 && <SpecularButton as="a" href={browseHref(cat)} variant="ghost">{t('browse.allIn', { cat: t(`cat.${cat}`) })}</SpecularButton>}
-            <SpecularButton as="a" href="/signup" dot>{t('nav.join')}</SpecularButton>
+            {!user && <SpecularButton as="a" href="/signup" dot>{t('nav.join')}</SpecularButton>}
           </div>
         </div>
       )}

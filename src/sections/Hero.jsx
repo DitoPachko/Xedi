@@ -1,5 +1,6 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
+import { useAuth } from '../lib/auth';
 import { useScrollTo } from '../lib/smooth';
 import { CITIES } from '../data/catalog';
 import { useCatalog } from '../data/store';
@@ -11,6 +12,7 @@ const ease = [0.16, 1, 0.3, 1];
 
 export default function Hero() {
   const { t, lang } = useI18n();
+  const { user, profile } = useAuth();
   const scrollTo = useScrollTo();
   const { scrollY } = useScroll();
   const fade = useTransform(scrollY, [0, 520], [1, 0]);
@@ -69,7 +71,10 @@ export default function Hero() {
             {/* side by side on phones too, so both stay on the first screen */}
             <div className="mt-5 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap sm:gap-3 md:mt-7">
               <SpecularButton size="lg" className="!px-3 !text-[13.5px] sm:!px-7 sm:!text-[15px]" onClick={() => scrollTo('#work')}>{t('hero.explore')}</SpecularButton>
-              <SpecularButton size="lg" variant="ghost" dot className="!px-3 !text-[13.5px] sm:!px-7 sm:!text-[15px]" onClick={() => scrollTo('#join')}>{t('nav.join')}</SpecularButton>
+              {/* signed in: straight to the dashboard instead of "create a page" */}
+              {user
+                ? <SpecularButton as="a" href={profile?.is_admin ? '/admin' : '/studio'} size="lg" variant="ghost" dot className="!px-3 !text-[13.5px] sm:!px-7 sm:!text-[15px]">{t(profile?.is_admin ? 'nav.admin' : 'nav.studio')}</SpecularButton>
+                : <SpecularButton size="lg" variant="ghost" dot className="!px-3 !text-[13.5px] sm:!px-7 sm:!text-[15px]" onClick={() => scrollTo('#join')}>{t('nav.join')}</SpecularButton>}
             </div>
           </motion.div>
 

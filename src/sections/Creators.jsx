@@ -2,6 +2,7 @@ import { hasCalendar, rankOf } from '../lib/plans';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
+import { useAuth } from '../lib/auth';
 import { useCatalog } from '../data/store';
 import CreatorCard from '../components/CreatorCard';
 import { SectionHead } from '../components/Reveal';
@@ -16,6 +17,7 @@ const ease = [0.16, 1, 0.3, 1];
 
 export default function Creators() {
   const { t, L, lang } = useI18n();
+  const { user, profile } = useAuth();
   const { creators: CREATORS } = useCatalog();
   const [date, setDate] = useState('');
   const [type, setType] = useState('');
@@ -98,7 +100,7 @@ export default function Creators() {
             <div className="grid justify-items-center gap-4 rounded-[22px] border border-dashed border-line-2 px-6 py-16 text-center">
               <p className="max-w-[28ch] text-[clamp(1.3rem,1.1rem+0.8vw,1.8rem)] font-medium leading-snug tracking-[-0.02em]">{t('creators.emptyTitle')}</p>
               <p className="max-w-[46ch] text-[14.5px] text-muted">{t('creators.emptySub')}</p>
-              <a href="/signup" className="mt-2 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-[14px] text-canvas">{t('nav.join')} <span aria-hidden>→</span></a>
+              {!user && <a href="/signup" className="mt-2 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-[14px] text-canvas">{t('nav.join')} <span aria-hidden>→</span></a>}
             </div>
           </div>
         ))}
