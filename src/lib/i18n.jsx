@@ -793,6 +793,7 @@ export const DICT = {
     'pricing.freeLast': "სიაში ბოლოში",
     'pricing.freeHas': "რა შედის",
     'pricing.freeLacks': "რა არ შედის",
+    'pricing.freeStats': "სტატისტიკა",
 
   },
 
@@ -1584,6 +1585,7 @@ export const DICT = {
     'pricing.freeLast': "Listed last",
     'pricing.freeHas': "Included",
     'pricing.freeLacks': "Not included",
+    'pricing.freeStats': "Stats",
 
   },
 };

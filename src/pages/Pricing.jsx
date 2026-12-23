@@ -146,7 +146,7 @@ export default function Pricing() {
             ))}
           </p>
           <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-line pt-2 text-muted">
-            {['pricing.f.calendar', 'pricing.f.counts', 'pricing.f.requests'].map(k => (
+            {['pricing.f.calendar', 'pricing.f.counts', 'pricing.freeStats'].map(k => (
               <span key={k} className="inline-flex items-center gap-1.5"><svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 text-danger/70"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg><span className="line-through decoration-muted/50">{t(k)}</span></span>
             ))}
             <span className="inline-flex items-center gap-1.5 text-ink/80">
