@@ -12,6 +12,7 @@ import { MIN_WORKS, completeness, missing } from '../lib/backend/shape';
 import { cn, fmtDay, initials } from '../lib/util';
 import { PLANS, planOf } from '../lib/plans';
 import { Usage } from '../components/studio/Portfolio';
+import FreePlanBox from '../components/studio/FreePlanBox';
 import SpecularButton from '../components/motion/SpecularButton';
 import { Card, Notice, Spinner, useErrorText } from '../components/studio/ui';
 import ProfileForm from '../components/studio/ProfileForm';
@@ -217,6 +218,9 @@ export default function Studio() {
 
       <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
       <PlanBanner profile={profile} />
+      {!profile.is_admin && planOf(profile).id === 'free' && !planOf(profile).ended && (
+        <div className="container-x mt-8"><FreePlanBox /></div>
+      )}
 
       <nav ref={tabsRef} className="sticky top-[76px] z-30 mt-8 hidden border-b border-line bg-canvas/90 backdrop-blur-md md:block" aria-label={t('nav.studio')}>
         <ScrollTabs

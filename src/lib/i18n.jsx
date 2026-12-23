@@ -794,6 +794,7 @@ export const DICT = {
     'pricing.freeHas': "რა შედის",
     'pricing.freeLacks': "რა არ შედის",
     'pricing.freeStats': "სტატისტიკა",
+    'studio.plan.compare': "გეგმების ნახვა",
 
   },
 
@@ -1586,6 +1587,7 @@ export const DICT = {
     'pricing.freeHas': "Included",
     'pricing.freeLacks': "Not included",
     'pricing.freeStats': "Stats",
+    'studio.plan.compare': "See plans",
 
   },
 };
