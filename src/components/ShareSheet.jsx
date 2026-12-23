@@ -82,7 +82,7 @@ export default function ShareSheet({ open, onClose, card }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
           onClick={onClose}
-          data-lenis-prevent
+         
         >
           <motion.div
             role="dialog"

@@ -69,7 +69,7 @@ export default function FilterBar({ groups, total, chips, onClear }) {
           {/* Genres: one line that scrolls sideways, fading at the edges */}
           <div
             className="no-scrollbar min-w-0 flex-1 overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)]"
-            data-lenis-prevent-wheel
+           
             ref={strip}
           >
             <div className="flex w-max gap-1 px-1">
@@ -127,7 +127,7 @@ export default function FilterBar({ groups, total, chips, onClear }) {
               exit={{ opacity: 0, y: -6, scale: 0.98, clipPath: 'inset(0 0 100% 0 round 24px)' }}
               transition={soft}
               className="absolute right-0 top-full mt-2 w-full origin-top-right rounded-[24px] border border-line bg-surface/95 p-5 shadow-lift backdrop-blur-md md:w-[560px] md:p-6"
-              data-lenis-prevent
+             
             >
               <div className="grid gap-6">
                 {rest.map((g, gi) => (

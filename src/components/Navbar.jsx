@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useTheme } from '../lib/theme';
-import { useLenis, useScrollTo } from '../lib/smooth';
+import { useScrollTo } from '../lib/smooth';
 import { cn } from '../lib/util';
 import SpecularButton from './motion/SpecularButton';
 import { useAuth } from '../lib/auth';
@@ -28,7 +28,6 @@ export default function Navbar({ onSearch, onSection }) {
   const { t, brand } = useI18n();
   const { user } = useAuth();
   const scrollTo = useScrollTo();
-  const lenis = useLenis();
   const { scrollY } = useScroll();
   const [compact, setCompact] = useState(false);
   const [hovered, setHovered] = useState(null);
@@ -36,18 +35,10 @@ export default function Navbar({ onSearch, onSection }) {
 
   useMotionValueEvent(scrollY, 'change', v => setCompact(v > 90));
 
-  useEffect(() => {
-    if (!lenis) return;
-    menuOpen ? lenis.stop() : lenis.start();
-  }, [menuOpen, lenis]);
-
   const go = (href, e) => {
     e?.preventDefault();
     if (!menuOpen) return onSection(href);
-    // Smooth scroll is paused while the menu is open; resume it first, or the
-    // scroll to the section is ignored.
     setMenuOpen(false);
-    lenis?.start();
     requestAnimationFrame(() => onSection(href));
   };
 
@@ -273,7 +264,7 @@ function BubbleMenu({ open, onNavigate, onClose }) {
           initial={{ clipPath: 'inset(0 0 100% 0)' }}
           animate={{ clipPath: 'inset(0 0 0% 0)', transition: { duration: 0.55, ease: [0.76, 0, 0.24, 1] } }}
           exit={{ clipPath: 'inset(0 0 100% 0)', transition: { duration: 0.45, delay: 0.12, ease: [0.76, 0, 0.24, 1] } }}
-          data-lenis-prevent
+         
         >
           <nav aria-label={t('nav.menu')} className="flex-1 overflow-y-auto">
             <ul className="border-t border-line">

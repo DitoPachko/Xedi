@@ -147,7 +147,7 @@ function ReviewForm({ open, onClose, creator }) {
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 backdrop-blur-sm md:items-center md:p-6"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={onClose} data-lenis-prevent>
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={onClose}>
           <motion.div role="dialog" aria-modal="true" aria-label={t('rev.write')}
             initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 30, opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.45, ease }} onClick={e => e.stopPropagation()}

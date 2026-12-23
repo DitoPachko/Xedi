@@ -3,7 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { I18nProvider } from './lib/i18n';
 import { ThemeProvider } from './lib/theme';
 import { RouterProvider, useRouter } from './lib/router';
-import { SmoothScroll, useLenis, useScrollTo } from './lib/smooth';
+import { SmoothScroll, useScrollTo } from './lib/smooth';
 import { LightboxProvider } from './components/Lightbox';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
@@ -63,7 +63,6 @@ export default function App() {
 
 function Shell() {
   const { route, navigate } = useRouter();
-  const lenis = useLenis();
   const scrollTo = useScrollTo();
   const pendingAnchor = useRef(null);
 
@@ -88,7 +87,8 @@ function Shell() {
     const anchor = pendingAnchor.current ?? (route.anchor ? `#${route.anchor}` : null);
     if (!anchor) return;
     pendingAnchor.current = null;
-    setTimeout(() => scrollToRef.current(anchor), 650);
+    // Arriving from another page: jump straight there once the section exists (no long glide over a page still drawing).
+    scrollToRef.current(anchor, -88, { instant: true });
   }, [route]);
 
   const focusSearch = () => {
@@ -97,8 +97,8 @@ function Shell() {
   };
 
   const resetScroll = () => {
-    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
-    else window.scrollTo(0, 0);
+    // a pending section jump (goHome) places the page itself
+    if (!pendingAnchor.current) window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const key = route.name === 'browse' ? `browse-${route.cat}-${route.city}` : route.name === 'creator' ? `creator-${route.slug}` : route.name === 'sharedList' ? `list-${route.slugs.join('-')}` : ['login', 'signup', 'reset'].includes(route.name) ? 'auth' : route.name;
