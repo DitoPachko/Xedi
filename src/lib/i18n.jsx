@@ -775,6 +775,7 @@ export const DICT = {
     'studio.dock.calendar': "კალენდარი",
     'studio.dock.requests': "მოთხოვნები",
     'stats.last': "ბოლო 30 დღე",
+    'auth.orEmail': "ან ელფოსტით",
 
   },
 
@@ -1548,6 +1549,7 @@ export const DICT = {
     'studio.dock.calendar': "Calendar",
     'studio.dock.requests': "Requests",
     'stats.last': "Last 30 days",
+    'auth.orEmail': "or with email",
 
   },
 };

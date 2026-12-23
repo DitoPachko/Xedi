@@ -143,7 +143,8 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
   // Google: on the sign-up tab the chosen genre goes along and is saved once the account exists.
   const google = async () => {
     if (signup && form.role === 'other' && !cleanRoleCustom(form.roleCustom)) { setErrors(x => ({ ...x, roleCustom: t('err.roleCustom') })); return; }
-    if (signup && usernameError()) { setErrors(x => ({ ...x, username: usernameError() })); return; }
+    // an empty username is fine here: the page gets one made from the Google name, and it can be changed later
+    if (signup && form.username.trim() && usernameError()) { setErrors(x => ({ ...x, username: usernameError() })); return; }
     setBusy(true);
     setError(null);
     try {
@@ -183,6 +184,22 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
 
   return (
     <form onSubmit={submit} noValidate className="mt-6 grid gap-4">
+      {/* Google first: the quickest way in, ringed in Google's four colours */}
+      <span className="block rounded-full bg-[linear-gradient(90deg,#4285F4_0%,#4285F4_22%,#EA4335_40%,#FBBC05_60%,#34A853_78%,#34A853_100%)] p-[2px] shadow-card">
+        <button
+          type="button"
+          onClick={google}
+          disabled={busy || !backend}
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-full bg-surface text-[15px] font-medium text-ink transition-transform active:scale-[0.98] disabled:opacity-50"
+        >
+          <GoogleMark />
+          {t('auth.google')}
+        </button>
+      </span>
+      <div className="flex items-center gap-4 text-[12px] text-muted" aria-hidden>
+        <span className="h-px flex-1 bg-line" />{t('auth.orEmail')}<span className="h-px flex-1 bg-line" />
+      </div>
+
       <AnimatePresence initial={false}>
         {signup && (
           <motion.div
@@ -237,18 +254,6 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
         {busy ? <Spinner /> : t(signup ? 'auth.submitSignup' : 'auth.submitLogin')}
       </SpecularButton>
 
-      <div className="flex items-center gap-4 text-[12px] text-muted" aria-hidden>
-        <span className="h-px flex-1 bg-line" />{t('auth.or')}<span className="h-px flex-1 bg-line" />
-      </div>
-      <button
-        type="button"
-        onClick={google}
-        disabled={busy || !backend}
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-ink bg-surface text-[14.5px] font-medium text-ink shadow-card ring-4 ring-ink/[0.06] transition-[box-shadow,transform] hover:ring-ink/12 active:scale-[0.98] disabled:opacity-50"
-      >
-        <GoogleMark />
-        {t('auth.google')}
-      </button>
       {signup && <p className="text-center text-[12px] text-muted">{t('auth.terms')}</p>}
     </form>
   );
