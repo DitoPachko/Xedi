@@ -235,7 +235,7 @@ begin
   if current_user not in ('anon', 'authenticated') then return new; end if;
   if public.is_admin() then
     if new.status is distinct from old.status then new.reviewed_at := now(); end if;
-    -- The 5 ₾ intro month: Pro only, 50 in total.
+    -- The 9 ₾ intro month: Pro only, 50 in total.
     if new.intro_offer and not old.intro_offer then
       if new.plan <> 'pro' then raise exception 'intro_plan' using errcode = 'P0001'; end if;
       if (select count(*) from profiles where intro_offer) >= 50 then raise exception 'intro_full' using errcode = 'P0001'; end if;
@@ -668,10 +668,10 @@ begin
   if (select count(*) from payments where profile_id = p.id and created_at > now() - interval '1 hour') >= 10 then
     raise exception 'rate' using errcode = 'P0001';
   end if;
-  -- The 5 ₾ first month of Pro: once per photographer, for the first 50.
+  -- The 9 ₾ first month (half price) of Pro: once per photographer, for the first 50.
   if p_plan = 'pro' and p_period = 'month' and not p.intro_offer and public.intro_offers_left() > 0
      and not exists (select 1 from payments where profile_id = p.id and status = 'completed') then
-    v_amount := 5; v_intro := true;
+    v_amount := 9; v_intro := true;
   end if;
   insert into payments (profile_id, plan, period, amount, intro) values (p.id, p_plan, p_period, v_amount, v_intro) returning id into v_id;
   return jsonb_build_object('id', v_id, 'amount', v_amount, 'intro', v_intro, 'plan', p_plan, 'period', p_period);

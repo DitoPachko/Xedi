@@ -281,7 +281,7 @@ function PlanChip({ profile, lang }) {
 }
 
 /**
- * Plan desk for one photographer: plan, last day, the 5 ₾ intro month and,
+ * Plan desk for one photographer: plan, last day, the 9 ₾ intro month and,
  * for Studio, up to two more photographers who share the plan and its end date.
  */
 function PlanControls({ profile, rows, introLeft, backend, onSaved }) {

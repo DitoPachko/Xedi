@@ -22,8 +22,8 @@ export const PLANS = {
 };
 export const PLAN_IDS = Object.keys(PLANS);
 
-/** The first 50 individual photographers can take their first month of Pro for 5 ₾. */
-export const INTRO = { plan: 'pro', price: 5, slots: 50 };
+/** The first 50 individual photographers can take their first month of Pro at half price (9 ₾). */
+export const INTRO = { plan: 'pro', price: 9, slots: 50 };
 
 /** Days before the end date when Studio starts reminding. */
 export const REMIND_DAYS = 7;
