@@ -15,12 +15,12 @@ export default function Hero() {
   const { scrollY } = useScroll();
   const fade = useTransform(scrollY, [0, 520], [1, 0]);
   const lift = useTransform(scrollY, [0, 520], [0, -90]);
-  const { creators: CREATORS, works } = useCatalog();
+  const { creators: CREATORS, works, total } = useCatalog();
   const available = CREATORS.filter(c => c.available).length;
 
   const stats = [
     [CREATORS.length, 'stats.creators'],
-    [works.length, 'stats.works'],
+    [total, 'stats.works'],
     [CITIES.length, 'stats.cities'],
   ];
 
