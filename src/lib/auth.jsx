@@ -53,6 +53,8 @@ export function AuthProvider({ children }) {
   const [alerts, setAlerts] = useState(0);
   const isAdmin = !!profile?.is_admin;
   const hasProfile = !!profile;
+  // A device the admin signs in on stays out of the visitor stats from then on (see main.jsx).
+  useEffect(() => { if (isAdmin) try { localStorage.setItem('photohub:no-stats', '1'); } catch { /* private mode */ } }, [isAdmin]);
   const checkAlerts = useCallback(async () => {
     if (!backend?.alertCount || !user || !hasProfile) { setAlerts(0); return; }
     try { setAlerts(await backend.alertCount(isAdmin)); } catch { /* keep the last count */ }
