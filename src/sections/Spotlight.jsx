@@ -1,7 +1,7 @@
 import { useI18n } from '../lib/i18n';
 import { useCatalog } from '../data/store';
 import { pad, money } from '../lib/util';
-import ScrollStack from '../components/motion/ScrollStack';
+import { motion } from 'framer-motion';
 import SpecularButton from '../components/motion/SpecularButton';
 import Status from '../components/Status';
 import { SectionHead } from '../components/Reveal';
@@ -20,14 +20,19 @@ export default function Spotlight() {
     <section className="relative pt-8 md:pt-8">
       <SectionHead index="04" title={t('spot.title')} sub={t('spot.sub')} />
       <div className="container-x">
-        <ScrollStack
-          items={SPOTLIGHT}
-          top={88}
-          renderItem={(c, i) => {
+        {/* A plain list: each card fades in once as it comes into view, nothing is tied to the scroll. */}
+        <div className="grid gap-6 md:gap-8">
+          {SPOTLIGHT.map((c, i) => {
             const cover = (c.fromDb && c.cover) || c.works[0];
             const rest = c.works.filter(w => w !== cover);
             return (
-              <article className="grid min-h-[min(76svh,680px)] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[18px] border border-line bg-surface shadow-lift md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+              <motion.article
+                key={c.slug}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '0px 0px -10% 0px' }}
+                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                className="grid min-h-[min(64svh,560px)] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[18px] border border-line bg-surface shadow-card md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
                 <button type="button" onClick={() => open(c.works, Math.max(0, c.works.indexOf(cover)))} className="group relative h-[38svh] cursor-zoom-in overflow-hidden md:h-auto">
                   <img src={cover.src} alt={L(cover.title)} loading="lazy" decoding="async" draggable="false" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]" />
                   <span className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1.5 font-mono text-[11px] text-on-photo">
@@ -56,15 +61,15 @@ export default function Spotlight() {
                       {c.rate > 0 && <span className="font-mono text-[13px]">{t('spot.rate', { n: money(c.rate, lang) })}</span>}
                     </div>
                     <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-                      <SpecularButton as="a" href={profileHref(c.slug)} variant="ghost" size="sm">{t('spot.contact')}</SpecularButton>
-                      <SpecularButton as="a" href={profileHref(c.slug)} size="sm">{t('spot.profile')} →</SpecularButton>
+                      <SpecularButton as="a" href={profileHref(c.slug)} variant="ghost" size="sm" className="!px-3 sm:!px-5">{t('spot.contact')}</SpecularButton>
+                      <SpecularButton as="a" href={profileHref(c.slug)} size="sm" className="!px-3 sm:!px-5">{t('spot.profile')}<span className="hidden sm:inline"> →</span></SpecularButton>
                     </div>
                   </div>
                 </div>
-              </article>
+              </motion.article>
             );
-          }}
-        />
+          })}
+        </div>
       </div>
     </section>
   );
