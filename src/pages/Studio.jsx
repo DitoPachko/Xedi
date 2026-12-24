@@ -185,7 +185,7 @@ export default function Studio() {
       <header className="container-x">
         {/* the page's name first, on top; copy link and log out on the right */}
         <div className="flex items-center justify-between gap-4">
-          <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="truncate whitespace-nowrap pb-[0.1em] text-[clamp(1.45rem,1.1rem+1.4vw,2.4rem)] font-medium leading-[1.1] tracking-[-0.035em]">
+          <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="truncate whitespace-nowrap pb-[0.1em] text-[clamp(1.85rem,1.2rem+2.6vw,3.4rem)] font-medium leading-[1.05] tracking-[-0.04em]">
             {t('studio.title')}
           </motion.h1>
           <div className="flex shrink-0 items-center gap-2">
@@ -201,7 +201,8 @@ export default function Studio() {
         {/* then the photo with the same ring as on the public page (orange for Pro, red for Max), the name and the badges */}
         {/* the photo on the left with the name and the plan button centred beside it; the profile buttons under both, as wide as the tabs */}
         <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 md:gap-x-6">
-          <div>
+          {/* phones: the photo as tall as the two buttons beside it, level with them */}
+          <div className="self-end md:self-center">
             <AvatarZoom backend={backend} profile={profile} name={name} plan={plan} onSaved={onSaved} />
           </div>
           <div className="grid min-w-0 gap-1">
@@ -277,7 +278,7 @@ export default function Studio() {
               )}
             </span>
             {profile.slug && (
-              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] md:h-10 md:gap-2 md:px-4 md:text-[14px] border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15">
+              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] max-md:flex-auto max-md:tracking-[-0.01em] md:h-10 md:justify-start md:gap-2 md:px-4 md:text-[14px] md:gap-2 md:px-4 md:text-[14px] border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15">
                 <EyeIcon />{t('studio.asGuestShort2')}
               </a>
             )}
@@ -286,10 +287,10 @@ export default function Studio() {
               type="button"
               aria-haspopup="dialog"
               onClick={() => setEditing(true)}
-              className={cn('inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] shadow-card transition-colors md:h-10 md:gap-2 md:px-4 md:text-[14px]', editing ? 'border-ink bg-ink text-canvas' : 'border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15')}
+              className={cn('inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] shadow-card transition-colors max-md:flex-auto max-md:tracking-[-0.01em] md:h-10 md:justify-start md:gap-2 md:px-4 md:text-[14px]', editing ? 'border-ink bg-ink text-canvas' : 'border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15')}
             >
               <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
-              <span className="md:hidden">{t('studio.editShort')}</span><span className="hidden md:inline">{t('studio.editProfile')}</span>
+              {t('studio.editProfile')}
             </button>
             {/* computers: the profile's address in one bubble, copied with a click, at the end of this row */}
             {profile.slug && <span className="hidden min-w-0 md:flex md:min-w-[11rem] md:flex-1 md:items-center md:justify-end md:gap-2"><LiveDot profile={profile} /><LinkCopy url={shareUrl(profile)} text={prettyUrl(shareUrl(profile))} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 !border-accent/35 !bg-accent/10 !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] shadow-card hover:!border-accent/70" /></span>}
@@ -437,7 +438,7 @@ function AvatarZoom({ backend, profile, name, plan, onSaved }) {
         transition={{ type: 'spring', stiffness: 260, damping: 24 }}
         className={cn(ring, 'cursor-zoom-in')}
       >
-        <span className="grid size-[84px] place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[24px] font-medium md:size-[96px] md:text-[28px]">{face}</span>
+        <span className="grid size-[74px] place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[22px] font-medium md:size-[96px] md:text-[28px]">{face}</span>
       </motion.button>
       {createPortal(
         <AnimatePresence>
@@ -617,7 +618,7 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
   return (
     <div className={className}>
       {/* a small ring with the percentage (opens the filling), then the buttons */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] md:text-[14px]">
+      <div className="flex items-center gap-1.5 text-[12.5px] max-md:flex-nowrap max-[379px]:flex-wrap md:flex-wrap md:text-[14px]">
         <span className="hidden md:contents"><ProfileRing profile={profile} works={works} go={go} onSetup={onSetup} /></span>
         {aside}
         {s === 'rejected' && (
