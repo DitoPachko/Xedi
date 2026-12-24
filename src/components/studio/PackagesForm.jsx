@@ -142,8 +142,9 @@ export default function PackagesForm({ backend, profile, onSaved, aside }) {
       </LayoutGroup>
 
       {/* gear and, beside it, the page's stats: one row on wide screens */}
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-      <Card>
+      {/* clear lines: packages | gear | stats (side by side on wide screens, a line between them) */}
+      <div className="grid gap-5 border-t-2 border-ink/40 pt-5 md:pt-6 lg:grid-cols-2 lg:items-start lg:gap-0">
+      <Card className="lg:mr-5">
         <CardTitle sub={t('studio.g.intro')}>{t('gear.title')}</CardTitle>
         <TextArea
           label={t('studio.g.label')}
@@ -155,7 +156,7 @@ export default function PackagesForm({ backend, profile, onSaved, aside }) {
         />
         <p className="meta mt-2 text-right">{draft.gear.length} / {GEAR_MAX}</p>
       </Card>
-      {aside}
+      {aside && <div className="border-t-2 border-ink/40 pt-5 lg:self-stretch lg:border-l-2 lg:border-t-0 lg:pl-5 lg:pt-0">{aside}</div>}
       </div>
 
       <SaveBar dirty={form.dirty} saving={form.saving} saved={form.saved} error={form.error ? errorText(form.error) : null} onSave={form.save} onReset={form.reset} />
