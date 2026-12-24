@@ -92,6 +92,8 @@ export default function Pricing() {
   const buyCta = plan => {
     if (!user) return { href: '/signup', label: t(`pricing.cta.${plan}`) };
     if (have && rankOf(plan) < rankOf(have)) return { onClick: () => {}, disabled: true, included: true, label: t('pricing.included') };
+    // The plan running now: nothing to buy. Extending it opens only in its last days (it renews by itself anyway).
+    if (have === plan && !mine.endingSoon) return { onClick: () => {}, disabled: true, included: true, label: t('pricing.current') };
     if (plan === 'max' && maxFull) return { onClick: () => {}, disabled: true, included: true, label: t('pricing.maxFull') };
     return {
       onClick: () => buy(plan),
@@ -371,7 +373,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
               : id === 'max' ? (LOOK.maxShine ? 'bg-ink text-canvas hover:opacity-90' : 'bg-ink text-canvas')
               : 'border border-line bg-surface-2/60 text-ink hover:border-ink',
           );
-          const inner = cta.busy ? <Spinner /> : <>{cta.label}<span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span></>;
+          const inner = cta.busy ? <Spinner /> : cta.included ? cta.label : <>{cta.label}<span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span></>;
           return cta.onClick
             ? <button type="button" onClick={cta.onClick} disabled={cta.disabled} className={cls}>{inner}</button>
             : <a href={cta.href} {...(external ? { rel: 'noopener' } : {})} className={cls}>{inner}</a>;
