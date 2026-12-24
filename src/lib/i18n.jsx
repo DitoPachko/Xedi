@@ -812,6 +812,9 @@ export const DICT = {
     'err.customLink': "საკუთარი ბმული Pro და Max გეგმებზეა",
     'pricing.f.customLink': "საკუთარი ბმული",
     'pricing.f.shareCard': "გაზიარების ბარათები",
+    'studio.avatar.open': "პროფილის ფოტო",
+    'studio.avatar.change': "პროფილის ფოტოს შეცვლა",
+    'studio.avatar.add': "პროფილის ფოტოს დამატება",
 
   },
 
@@ -1622,6 +1625,9 @@ export const DICT = {
     'err.customLink': "Your own link comes with Pro and Max",
     'pricing.f.customLink': "Your own link",
     'pricing.f.shareCard': "Share cards",
+    'studio.avatar.open': "Profile photo",
+    'studio.avatar.change': "Change profile photo",
+    'studio.avatar.add': "Add a profile photo",
 
   },
 };

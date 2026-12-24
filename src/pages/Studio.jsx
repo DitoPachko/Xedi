@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useScrollTo } from '../lib/smooth';
 import { shareUrl } from '../lib/shareCard';
 import { CopyIcon, RING } from '../components/profile/ProfileHero';
@@ -159,31 +160,21 @@ export default function Studio() {
         {/* then the photo with the same ring as on the public page (orange for Pro, red for Max), the name and the badges */}
         <div className="mt-5 flex min-w-0 items-center gap-4 md:gap-6">
           <div className="flex min-w-0 flex-1 items-center gap-4 md:gap-5">
-          <motion.span
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            title={RING[plan] ? t(plan === 'max' ? 'badge.max' : 'badge.pro') : undefined}
-            className={cn('grid w-fit shrink-0 place-items-center rounded-full shadow-lift', RING[plan] ? `p-[2px] ${RING[plan]}` : 'bg-line p-px')}
-          >
-            <span className="grid size-16 place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[20px] font-medium md:size-20">
-              {profile.avatar_url ? <img src={profile.avatar_url} alt="" className="size-full object-cover" /> : initials(name)}
-            </span>
-          </motion.span>
+          <AvatarZoom backend={backend} profile={profile} name={name} plan={plan} onSaved={onSaved} />
           <div className="min-w-0">
-            <p className="truncate text-[17px] font-medium leading-tight md:text-[19px]">{name}</p>
+            <p className="truncate text-[18px] font-medium leading-tight md:text-[20px]">{name}</p>
             <p className="meta mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
               <PlanBadge plan={plan} />
               {/* free plan: the tag, and right under it a button of the same size to move up */}
               {!profile.is_admin && !planOf(profile).active && (
-                <span className="inline-grid gap-1.5 text-[12.5px] normal-case tracking-normal">
+                <span className="inline-grid gap-1.5 text-[12px] normal-case tracking-normal">
                   <a href="/pricing" title={`${t('pricing.f.works', { n: PLANS.free.works })} · ${t('pricing.f.albums', { n: PLANS.free.albums })} · ${t('pricing.f.packages', { n: PLANS.free.packages })}`}
-                    className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface h-8 px-4 text-ink/80 shadow-card transition-colors hover:border-ink/40">
+                    className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface h-7 px-3.5 text-ink/80 shadow-card transition-colors hover:border-ink/40">
                     <span className="size-1.5 rounded-full bg-muted/70" aria-hidden />{t(planOf(profile).ended ? 'studio.plan.endedTag' : 'studio.plan.freeTag')}
                   </a>
                   <a href="/pricing"
-                    className="group relative inline-flex items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] h-9 px-4 font-medium text-white shadow-card transition-transform active:scale-[0.97]">
+                    className="group relative inline-flex items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] h-8 px-3.5 font-medium text-white shadow-card transition-transform active:scale-[0.97]">
                     <span aria-hidden className="buy-plan-shine pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-white/25 blur-[6px]" />
                     <svg viewBox="0 0 20 20" className="size-3.5" fill="currentColor" aria-hidden><path d="M10 1.5l1.9 5.1 5.1 1.9-5.1 1.9L10 15.5l-1.9-5.1L3 8.5l5.1-1.9L10 1.5Zm6 11l.8 2.2 2.2.8-2.2.8L16 19.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" /></svg>
                     {t(planOf(profile).ended ? 'studio.plan.renewBtn' : 'studio.plan.upgrade')}
@@ -275,6 +266,90 @@ export default function Studio() {
       </div>
 
     </div>
+  );
+}
+
+/**
+ * The profile photo next to the name. A tap opens it large, with the way to change it.
+ * Same ring as on the public page (orange for Pro, red for Max).
+ */
+function AvatarZoom({ backend, profile, name, plan, onSaved }) {
+  const { t } = useI18n();
+  const errorText = useErrorText();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const input = useRef(null);
+  const ring = cn('grid w-fit shrink-0 place-items-center rounded-full shadow-lift', RING[plan] ? `p-[2px] ${RING[plan]}` : 'bg-line p-px');
+  const face = profile.avatar_url ? <img src={profile.avatar_url} alt="" className="size-full object-cover" /> : initials(name);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = e => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.documentElement.style.overflow = prev; };
+  }, [open]);
+
+  const onFile = async e => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusy(true); setError(null);
+    try { await onSaved(await backend.uploadAvatar(file)); } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <motion.button
+        type="button"
+        layoutId="studio-avatar"
+        onClick={() => { setError(null); setOpen(true); }}
+        aria-label={t('studio.avatar.open')}
+        title={RING[plan] ? t(plan === 'max' ? 'badge.max' : 'badge.pro') : undefined}
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        whileTap={{ scale: 0.95 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+        className={cn(ring, 'cursor-zoom-in')}
+      >
+        <span className="grid size-[84px] place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[24px] font-medium md:size-[96px] md:text-[28px]">{face}</span>
+      </motion.button>
+      {createPortal(
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              className="fixed inset-0 z-[90] grid place-items-center bg-black/70 p-6 backdrop-blur-md"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}
+              onClick={() => setOpen(false)}
+              role="dialog" aria-modal="true" aria-label={t('studio.avatar.open')}
+              data-lenis-prevent
+            >
+              <div className="grid justify-items-center gap-6" onClick={e => e.stopPropagation()}>
+                <motion.div layoutId="studio-avatar" transition={{ type: 'spring', stiffness: 260, damping: 28 }} className={ring}>
+                  <span className="relative grid size-[min(72vw,320px)] place-items-center overflow-hidden rounded-full border-[4px] border-canvas bg-surface text-[clamp(3rem,16vw,6rem)] font-medium">
+                    {face}
+                    {busy && <span className="absolute inset-0 grid place-items-center bg-black/40 text-white"><Spinner className="size-6" /></span>}
+                  </span>
+                </motion.div>
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ delay: 0.15, duration: 0.3 }} className="grid justify-items-center gap-3">
+                  <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onFile} />
+                  <button type="button" onClick={() => input.current?.click()} disabled={busy}
+                    className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[14.5px] font-medium text-[#141413] shadow-lift transition-transform active:scale-[0.97] disabled:opacity-60">
+                    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h2l1.2-2h4.6l1.2 2h2A1.5 1.5 0 0 1 17 7.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-7Z" /><circle cx="10" cy="10.5" r="3" /></svg>
+                    {t(profile.avatar_url ? 'studio.avatar.change' : 'studio.avatar.add')}
+                  </button>
+                  {error && <p className="max-w-[300px] text-center text-[13px] text-white/90" role="alert">{error}</p>}
+                  <button type="button" onClick={() => setOpen(false)} className="h-10 rounded-full px-4 text-[13.5px] text-white/70 transition-colors hover:text-white">{t('share.close')}</button>
+                </motion.div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
+    </>
   );
 }
 
