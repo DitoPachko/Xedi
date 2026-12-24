@@ -210,7 +210,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
           slug={profile.slug} onRename={(id, title) => saveAlbums(albums.map(a => (a.id === id ? { ...a, title } : a)))} />
       ) : (
         <AlbumBar slug={profile.slug} albums={albums} works={works} loose={loose.length} active={album} onBack={() => openAlbum(null)} onSave={saveAlbums} fresh={fresh}
-          canHide={!!limitsOf(profile).custom}
+          canHide={planOf(profile).id === 'max'}
           onCatText={(id, text) => saveAlbums(albums.map(a => (a.id === id ? { ...a, catText: text || undefined, ...(text ? { cat: undefined } : {}) } : a)))}
           onCat={async (id, cat) => {
             // the album's genre goes onto its photos too, so they show under that genre on the site
@@ -233,7 +233,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         transition={{ type: 'spring', stiffness: 400, damping: 30 }}
         className={cn(
           'relative grid cursor-pointer place-content-center justify-items-center overflow-hidden rounded-[18px] border border-dashed px-5 py-5 text-center md:py-7 transition-colors duration-300',
-          over ? 'border-accent bg-accent/5' : 'border-line-2 bg-surface hover:border-ink/40',
+          over ? 'border-accent bg-accent/15' : 'border-accent/45 bg-accent/[0.07] hover:border-accent hover:bg-accent/10',
         )}
       >
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" onChange={e => { add([...e.target.files]); e.target.value = ''; }} />
@@ -249,7 +249,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
             <UploadGlyph active={over} />
             <p className="mt-3 text-[16px] font-medium tracking-[-0.01em] md:text-[18px]">{t('studio.drop.title')}</p>
             <p className="mt-1 text-[12.5px] text-muted">{t('album.uploadInto', { name: albums.find(a => a.id === album)?.title })}</p>
-            <span className="mt-4 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn">{t('studio.drop.choose')}</span>
+            <span className="mt-4 inline-flex h-10 items-center rounded-full bg-accent px-5 text-[13.5px] font-medium text-on-accent shadow-btn">{t('studio.drop.choose')}</span>
             <Usage n={works.length} max={limit} className="mt-4 w-40" />
           </>
         )}
@@ -288,8 +288,8 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         )}
       </AnimatePresence>
 
-      {/* the open album's photos */}
-      {album && (
+      {/* the open album's photos (an empty album: nothing here, the upload area above says it all) */}
+      {album && (shown.length > 0 || album === 'none') && (
       <Card className="!p-2 sm:!p-3 md:!p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-3 pt-2">
           <p className="meta">{t('album.count', { n: shown.length })}</p>
@@ -364,7 +364,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       )}
       {/* last: the album's optional details */}
       {albumInfo && (
-        <AlbumDetails key={albumInfo.id} album={albumInfo} albums={albums} canHide={!!limitsOf(profile).custom} slug={profile.slug} hasPhotos={shown.length > 0}
+        <AlbumDetails key={albumInfo.id} album={albumInfo} albums={albums} canHide={planOf(profile).id === 'max'} slug={profile.slug} hasPhotos={shown.length > 0}
           onSave={patch => saveAlbums(albums.map(a => (a.id === albumInfo.id ? { ...a, ...patch } : a)))} />
       )}
     </div>
@@ -764,17 +764,13 @@ function AlbumDetails({ album, albums, canHide, slug, hasPhotos, onSave }) {
         <input value={note} maxLength={ALBUM_NOTE_MAX} placeholder={t('album.notePh')} aria-label={t('album.note')}
           onChange={e => setNote(e.target.value)} onBlur={() => commit('note', note, ALBUM_NOTE_MAX)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} className={field} />
       </div>
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        {canHide ? (
+      {/* "link only": a Max feature (an album already set so can still be switched back) */}
+      {(canHide || album.hidden) && (
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           <Toggle checked={!!album.hidden} onChange={v => onSave({ hidden: v || undefined })} label={<span className="grid text-[13px]"><span>{t('album.hidden')}</span><span className="text-[12px] leading-snug text-muted">{t('album.hiddenSub')}</span></span>} />
-        ) : (
-          <a href="/pricing" className="flex items-center gap-2.5 text-[13px] text-muted">
-            <span className="grid h-6 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[11px]">Pro</span>
-            <span className="text-ink/80">{t('album.hidden')}</span>
-          </a>
-        )}
-        {album.hidden && canHide && slug && hasPhotos && <LinkCopy url={albumUrl({ slug }, album.id, albums)} text={t('album.copyLink')} />}
-      </div>
+          {album.hidden && slug && hasPhotos && <LinkCopy url={albumUrl({ slug }, album.id, albums)} text={t('album.copyLink')} />}
+        </div>
+      )}
     </div>
   );
 }
@@ -978,7 +974,7 @@ function StageIcon({ stage }) {
 
 function UploadGlyph({ active }) {
   return (
-    <motion.span animate={{ y: active ? -4 : 0 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }} className="grid size-11 place-items-center rounded-full border border-line bg-surface-2 shadow-card">
+    <motion.span animate={{ y: active ? -4 : 0 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }} className="grid size-11 place-items-center rounded-full border border-accent/40 bg-accent/15 text-accent shadow-card">
       <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
         <path d="M12 16V4m0 0l-4.5 4.5M12 4l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
