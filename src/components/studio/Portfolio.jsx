@@ -429,8 +429,11 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onDelet
 function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate }) {
   const { t } = useI18n();
   const [creating, setCreating] = useState(false);
-  const cards = [...albums.map(a => ({ ...a, list: works.filter(w => w.album_id === a.id) })), ...(loose.length ? [{ id: 'none', title: t('album.none'), list: loose }] : [])];
-  const atLimit = albums.length >= Math.min(max, ALBUMS_MAX);
+  // No photos anywhere yet: one empty album card next to "New album" says nothing. Show only
+  // "New album", and let it open the empty album that is already there instead of making another.
+  const blank = total === 0 && !loose.length && albums.length > 0 && albums.every(a => !works.some(w => w.album_id === a.id));
+  const cards = blank ? [] : [...albums.map(a => ({ ...a, list: works.filter(w => w.album_id === a.id) })), ...(loose.length ? [{ id: 'none', title: t('album.none'), list: loose }] : [])];
+  const atLimit = !blank && albums.length >= Math.min(max, ALBUMS_MAX);
   return (
     <div className="grid gap-3">
       <p className="meta">{t('album.title')} · {t('album.count', { n: total })}</p>
@@ -461,7 +464,7 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate }) {
           <a href="/pricing" className="grid aspect-[4/5] place-items-center rounded-[14px] border border-dashed border-line-2 p-4 text-center text-[12.5px] text-muted underline decoration-line underline-offset-4 hover:text-ink">{t('album.limit', { n: max })}</a>
         ) : (
           <motion.button type="button" disabled={creating} whileTap={{ scale: 0.97 }}
-            onClick={async () => { setCreating(true); try { await onCreate(); } finally { setCreating(false); } }}
+            onClick={async () => { if (blank) return onOpen(albums[0].id); setCreating(true); try { await onCreate(); } finally { setCreating(false); } }}
             className="grid aspect-[4/5] place-items-center content-center gap-3 rounded-[14px] border border-dashed border-line-2 text-[13.5px] text-muted transition-colors hover:border-ink hover:text-ink">
             <span className="grid size-11 place-items-center rounded-full bg-ink text-[22px] font-light leading-none text-canvas">{creating ? <Spinner className="size-4" /> : '+'}</span>
             {t('album.new')}
