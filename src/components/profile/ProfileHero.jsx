@@ -38,7 +38,7 @@ export default function ProfileHero({ creator: c, onBack, backLabel }) {
   return (
     <header className="relative isolate">
       {/* cover: a still, tilted wall of photos, deeply blurred and faded to paper. Drawn once, never moves. */}
-      <div aria-hidden className="relative h-[30svh] min-h-[220px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent_98%)] md:h-[56svh]">
+      <div aria-hidden className="relative h-[30svh] min-h-[244px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent_98%)] md:h-[56svh]">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2, ease }} className="absolute inset-0 [perspective:1200px]">
           <div className="absolute left-[-20%] top-[-60%] grid h-[220%] w-[140%] grid-cols-6 gap-3 blur-[22px] [transform:rotateX(22deg)_rotateZ(-12deg)]">
             {wall.map((w, i) => (
@@ -57,7 +57,7 @@ export default function ProfileHero({ creator: c, onBack, backLabel }) {
         style={{ background: `radial-gradient(50% 40% at 30% 55%, ${glow(c.cover?.tone ?? '#8a7f74', 0.35)}, transparent 70%)` }}
       />
 
-      <div className="container-x relative -mt-28 md:-mt-52">
+      <div className="container-x relative -mt-36 md:-mt-52">
         <motion.button
           type="button"
           onClick={onBack}
