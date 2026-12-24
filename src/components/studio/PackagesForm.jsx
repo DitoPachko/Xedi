@@ -9,22 +9,23 @@ import { Card, CardTitle, Input, SaveBar, Segmented, TextArea, useDraft, useErro
 const ease = [0.16, 1, 0.3, 1];
 
 /** Price packages (one to start, up to four) and one free-text equipment note. */
-export default function PackagesForm({ backend, profile, onSaved, aside }) {
+export default function PackagesForm({ backend, profile, onSaved, aside, part = 'packages' }) {
   const { t, lang } = useI18n();
   const errorText = useErrorText();
   const [textLang, setTextLang] = useState(lang);
-  const source = {
+  // each section keeps and saves only its own part (packages and gear are two sections of the dashboard)
+  const source = part === 'gear' ? { gear: typeof profile.gear === 'string' ? profile.gear : '' } : {
     packages: profile.packages?.length ? profile.packages.map((p, i) => (p.id ? p : { ...p, id: `pkg-${i}` })) : [blankPackage('pkg-0')],
-    gear: typeof profile.gear === 'string' ? profile.gear : '',
   };
   const form = useDraft(source, async d => {
+    if (part === 'gear') { await onSaved(await backend.updateProfile({ gear: d.gear.trim().slice(0, GEAR_MAX) })); return; }
     const packages = d.packages
       .map(p => ({ ...p, price: Math.max(0, Math.round(Number(p.price) || 0)), items: p.items.filter(i => i.ka || i.en) }))
       .filter(p => p.price > 0 || p.name.ka || p.name.en);
-    await onSaved(await backend.updateProfile({ packages, gear: d.gear.trim().slice(0, GEAR_MAX) }));
+    await onSaved(await backend.updateProfile({ packages }));
   });
   const { draft } = form;
-  const many = draft.packages.length > 1;
+  const many = draft.packages?.length > 1;
   const max = limitsOf(profile).packages;
   const free = planOf(profile).id === 'free';
 
@@ -39,6 +40,32 @@ export default function PackagesForm({ backend, profile, onSaved, aside }) {
   const feature = i => form.setDraft(d => ({ ...d, packages: d.packages.map((p, j) => ({ ...p, featured: j === i && !p.featured })) }));
   const add = () => form.setDraft(d => (d.packages.length >= max ? d : { ...d, packages: [...d.packages, blankPackage()] }));
   const remove = i => form.setDraft(d => ({ ...d, packages: d.packages.filter((_, j) => j !== i) }));
+
+  const saveBar = <SaveBar dirty={form.dirty} saving={form.saving} saved={form.saved} error={form.error ? errorText(form.error) : null} onSave={form.save} onReset={form.reset} />;
+
+  // the gear section: the equipment note and, beside it, the page's stats
+  if (part === 'gear') {
+    return (
+      <div className="grid gap-5 pb-6">
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-0">
+          <Card className="lg:mr-5">
+            <CardTitle sub={t('studio.g.intro')}>{t('gear.title')}</CardTitle>
+            <TextArea
+              label={t('studio.g.label')}
+              rows={5}
+              maxLength={GEAR_MAX}
+              placeholder={t('studio.g.ph')}
+              value={draft.gear}
+              onChange={e => form.setDraft(d => ({ ...d, gear: e.target.value }))}
+            />
+            <p className="meta mt-2 text-right">{draft.gear.length} / {GEAR_MAX}</p>
+          </Card>
+          {aside && <div className="border-t-2 border-ink/40 pt-5 lg:self-stretch lg:border-l-2 lg:border-t-0 lg:pl-5 lg:pt-0">{aside}</div>}
+        </div>
+        {saveBar}
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-5 pb-6">
@@ -140,25 +167,7 @@ export default function PackagesForm({ backend, profile, onSaved, aside }) {
         </motion.div>
       </LayoutGroup>
 
-      {/* gear and, beside it, the page's stats: one row on wide screens */}
-      {/* clear lines: packages | gear | stats (side by side on wide screens, a line between them) */}
-      <div className="grid gap-5 border-t-2 border-ink/40 pt-5 md:pt-6 lg:grid-cols-2 lg:items-start lg:gap-0">
-      <Card className="lg:mr-5">
-        <CardTitle sub={t('studio.g.intro')}>{t('gear.title')}</CardTitle>
-        <TextArea
-          label={t('studio.g.label')}
-          rows={5}
-          maxLength={GEAR_MAX}
-          placeholder={t('studio.g.ph')}
-          value={draft.gear}
-          onChange={e => form.setDraft(d => ({ ...d, gear: e.target.value }))}
-        />
-        <p className="meta mt-2 text-right">{draft.gear.length} / {GEAR_MAX}</p>
-      </Card>
-      {aside && <div className="border-t-2 border-ink/40 pt-5 lg:self-stretch lg:border-l-2 lg:border-t-0 lg:pl-5 lg:pt-0">{aside}</div>}
-      </div>
-
-      <SaveBar dirty={form.dirty} saving={form.saving} saved={form.saved} error={form.error ? errorText(form.error) : null} onSave={form.save} onReset={form.reset} />
+      {saveBar}
     </div>
   );
 }

@@ -190,7 +190,7 @@ export const DICT = {
     'studio.tab.overview': "გეგმა და გადახდები",
     'studio.tab.profile': "პროფილი",
     'studio.tab.portfolio': "პორტფოლიო",
-    'studio.tab.packages': "პაკეტები და ტექნიკა",
+    'studio.tab.packages': "პაკეტები",
     'studio.logout': "გასვლა",
     'studio.preview': "გვერდის წინასწარი ნახვა",
     'studio.viewPage': "ჩემი გვერდი",
@@ -922,6 +922,7 @@ export const DICT = {
     'studio.drop.busySub': "არ დახურო, ფოტოები ქვემოთ გამოჩნდება",
     'studio.plan.toMax': "გადადი Max-ზე",
     'studio.editShort': "რედაქტირება",
+    'studio.tab.gear': "ტექნიკა და სტატისტიკა",
 
   },
 
@@ -1110,7 +1111,7 @@ export const DICT = {
     'studio.tab.overview': "Plan and payments",
     'studio.tab.profile': "Profile",
     'studio.tab.portfolio': "Portfolio",
-    'studio.tab.packages': "Packages & gear",
+    'studio.tab.packages': "Packages",
     'studio.logout': "Log out",
     'studio.preview': "Preview my page",
     'studio.viewPage': "View my page",
@@ -1842,6 +1843,7 @@ export const DICT = {
     'studio.drop.busySub': "Keep this open, the photos appear below",
     'studio.plan.toMax': "Move up to Max",
     'studio.editShort': "Edit",
+    'studio.tab.gear': "Gear & stats",
 
   },
 };
