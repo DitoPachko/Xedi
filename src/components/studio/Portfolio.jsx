@@ -454,7 +454,7 @@ function WorkGrid({ works, albums, backend, shownIds, coverWorkId, albumCoverId,
     const [m] = list.splice(i, 1); list.splice(j, 0, m);
     onReorder(list);
   };
-  const icon = 'grid size-7 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink';
+  const ball = 'pointer-events-auto grid size-8 place-items-center rounded-full bg-black/55 text-white shadow-card backdrop-blur transition-colors hover:bg-black/75';
 
   return (
     <div className="grid gap-3">
@@ -487,24 +487,23 @@ function WorkGrid({ works, albums, backend, shownIds, coverWorkId, albumCoverId,
                     {on && <CheckIcon className="size-3.5" />}
                   </span>
                 )}
-                {!picking && isCover && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-surface/90 text-ink" title={t('studio.w.isCover')}><svg viewBox="0 0 20 20" className="size-3" aria-hidden><path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill="currentColor" /></svg></span>}
-                {albumCoverId === w.id && <span className="absolute inset-x-0 bottom-0 bg-ink/75 py-0.5 text-center text-[10px] text-canvas">{t('studio.w.coverShort')}</span>}
+                {albumCoverId === w.id && <span className="absolute right-1.5 top-1.5 max-w-[calc(100%-3rem)] truncate rounded-full bg-black/65 px-2 py-0.5 text-[10px] text-white backdrop-blur">{t('studio.w.coverShort')}</span>}
                 {w.review && !w.hidden && <span className="absolute inset-x-1.5 top-1/2 flex -translate-y-1/2 items-center justify-center gap-1 rounded-full bg-black/70 px-2 py-1 text-[11px] text-white"><ClockIcon className="size-3" />{t('studio.w.review')}</span>}
                 {w.hidden && <span className="absolute inset-x-1.5 top-1/2 -translate-y-1/2 rounded-full bg-black/70 px-2 py-1 text-center text-[11px] text-white">{t('studio.w.hidden')}</span>}
               </button>
-              <div className="flex items-center gap-0.5 px-1.5 py-1">
-                <span className={cn('min-w-0 flex-1 truncate text-[12px]', !title && 'text-muted')}>{title || t('studio.w.untitled')}</span>
-                {!picking && w.kind === 'photo' && (
-                  <button type="button" onClick={isCover ? undefined : () => onCover(w.id)} aria-label={t(isCover ? 'studio.w.isCover' : 'studio.w.cover')} title={t(isCover ? 'studio.w.isCover' : 'studio.w.cover')} className={cn(icon, isCover && 'text-ink')}>
-                    <svg viewBox="0 0 20 20" className="size-3.5" aria-hidden><path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill={isCover ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
-                  </button>
-                )}
-                {!picking && (
-                  <button type="button" onClick={() => setConfirm(w.id)} aria-label={t('studio.w.delete')} title={t('studio.w.delete')} className={cn(icon, 'hover:bg-danger/10 hover:text-danger')}>
+              {/* on the photo, bottom right: make it the profile's cover, delete */}
+              {!picking && (
+                <div className="pointer-events-none absolute bottom-1.5 right-1.5 flex gap-1">
+                  {w.kind === 'photo' && (
+                    <button type="button" onClick={isCover ? undefined : () => onCover(w.id)} aria-label={t(isCover ? 'studio.w.isCover' : 'studio.w.cover')} title={t(isCover ? 'studio.w.isCover' : 'studio.w.cover')} className={cn(ball, isCover && '!bg-white !text-black')}>
+                      <svg viewBox="0 0 20 20" className="size-3.5" aria-hidden><path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill={isCover ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setConfirm(w.id)} aria-label={t('studio.w.delete')} title={t('studio.w.delete')} className={cn(ball, 'bg-danger/90 hover:bg-danger')}>
                     <svg viewBox="0 0 20 20" className="size-3.5" aria-hidden><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" /></svg>
                   </button>
-                )}
-              </div>
+                </div>
+              )}
               {confirm === w.id && (
                 <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 bg-black/80 p-2 text-center text-white backdrop-blur-sm">
                   <span className="text-[12.5px] leading-snug">{t('studio.w.confirmLong')}</span>
