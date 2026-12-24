@@ -76,7 +76,7 @@ export default function Pricing() {
       setPaying(null);
     }
   };
-  const introOpen = left > 0 && period === 'month' && !profile?.intro_offer && !(mine?.paid);
+  const introOpen = INTRO.slots > 0 && left > 0 && period === 'month' && !profile?.intro_offer && !(mine?.paid);
   const introNote = introOpen ? t('pricing.introNote', { n: INTRO.price }) : null;
   const renew = plan => mine?.paid === plan && mine.active;
 
