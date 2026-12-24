@@ -438,7 +438,7 @@ function AvatarZoom({ backend, profile, name, plan, onSaved }) {
         transition={{ type: 'spring', stiffness: 260, damping: 24 }}
         className={cn(ring, 'cursor-zoom-in')}
       >
-        <span className="grid size-[112px] place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[30px] font-medium md:size-[96px] md:text-[28px]">{face}</span>
+        <span className="grid size-[100px] place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[28px] font-medium md:size-[96px] md:text-[28px]">{face}</span>
       </motion.button>
       {createPortal(
         <AnimatePresence>
@@ -510,8 +510,9 @@ function EyeIcon() {
   return <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>;
 }
 
-/** One colour per dashboard section: its line, its icon and a soft glow at its top. */
-const SECTION_COLOR = { portfolio: '#5B8CFF', packages: '#E5A823', gear: '#E879C6', stats: '#38C6D9', calendar: '#3FB984', overview: '#A07CFF', requests: '#F0796A' };
+/** Section colours: blue for most, green for the calendar, yellow for packages (line, icon and a soft glow at the top). */
+const BLUE = '#5B8CFF';
+const SECTION_COLOR = { portfolio: BLUE, packages: '#E5A823', gear: BLUE, calendar: '#3FB984', stats: BLUE, overview: BLUE, requests: BLUE };
 
 const TAB_ICONS = {
   stats: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
