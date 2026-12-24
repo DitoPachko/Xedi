@@ -204,9 +204,8 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
           <p><span className="font-medium">{t(inReview === works.filter(w => !w.hidden).length ? 'studio.review.all' : 'studio.review.some', { n: inReview })}</span> {t('studio.review.sub')}</p>
         </div>
       )}
-      {!albums.length && !loose.length ? (
-        <FirstAlbum onCreate={createAlbum} />
-      ) : !album ? (
+      {/* no special "first album" screen: the grid with its "new album" card, from the start */}
+      {!album ? (
         <AlbumGrid albums={albums} works={works} loose={loose} max={limitsOf(profile).albums} total={works.length} onOpen={openAlbum} onCreate={createAlbum} onOrder={orderAlbums} onDelete={deleteAlbum}
           slug={profile.slug} onRename={(id, title) => saveAlbums(albums.map(a => (a.id === id ? { ...a, title } : a)))} />
       ) : (
@@ -967,28 +966,6 @@ function AlbumGrid({ albums: saved, works, loose, max, total, onOpen, onCreate, 
         )}
       </div>
     </div>
-  );
-}
-
-/** No albums yet: one tap makes the first, and uploading opens up. */
-function FirstAlbum({ onCreate }) {
-  const { t } = useI18n();
-  const [busy, setBusy] = useState(false);
-  return (
-    <motion.button
-      type="button"
-      onClick={async () => { setBusy(true); try { await onCreate(); } finally { setBusy(false); } }}
-      disabled={busy}
-      whileTap={{ scale: 0.98 }}
-      className="group grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4 rounded-[18px] border border-dashed border-line-2 bg-surface px-5 py-14 text-center transition-colors hover:border-ink/50 sm:px-6"
-    >
-      <motion.span whileHover={{ rotate: 90 }} transition={{ type: 'spring', stiffness: 300, damping: 15 }}
-        className="grid size-16 place-items-center rounded-full bg-ink text-[30px] font-light leading-none text-canvas shadow-btn">
-        {busy ? <Spinner className="size-5" /> : '+'}
-      </motion.span>
-      <span className="text-[clamp(1.15rem,1rem+0.6vw,1.5rem)] font-medium tracking-[-0.02em]">{t('album.firstTitle')}</span>
-      <span className="w-full max-w-[44ch] text-[13px] text-muted">{t('album.firstSub')}</span>
-    </motion.button>
   );
 }
 
