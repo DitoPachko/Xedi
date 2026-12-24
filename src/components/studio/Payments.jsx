@@ -69,7 +69,7 @@ export function PaymentReturn({ backend, onDone }) {
               </button>
             ) : <span />}
             {state.kind === 'failed' && (
-              <a href="/pricing" className="col-span-3 grid h-10 place-items-center rounded-full bg-ink px-5 text-[13.5px] text-canvas md:col-auto md:inline-grid">{t('pay.retry')}</a>
+              <a href="/pricing?nosave=1" className="col-span-3 grid h-10 place-items-center rounded-full bg-ink px-5 text-[13.5px] text-canvas md:col-auto md:inline-grid">{t('pay.retry')}</a>
             )}
           </div>
         </motion.div>

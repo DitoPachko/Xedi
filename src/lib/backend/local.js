@@ -424,7 +424,7 @@ export const local = {
   },
 
   /** Demo: no bank. The plan switches on at once, as the real callback would. */
-  async startPayment(plan, period) {
+  async startPayment(plan, period, { save: keepCard = true } = {}) {
     const u = requireUser();
     await wait();
     const p = db.profiles[u.id];
@@ -442,7 +442,7 @@ export const local = {
     const d = new Date(`${from}T12:00:00Z`);
     if (period === 'year') d.setUTCFullYear(d.getUTCFullYear() + 1); else d.setUTCMonth(d.getUTCMonth() + 1);
     const until = d.toISOString().slice(0, 10);
-    const pay = { id: uid(), profile_id: u.id, plan, period, amount: intro ? INTRO.price : price, intro, card_saved: !intro, auto: false, status: 'completed', plan_until: until, created_at: now(), paid_at: now() };
+    const pay = { id: uid(), profile_id: u.id, plan, period, amount: intro ? INTRO.price : price, intro, card_saved: !intro && keepCard, auto: false, status: 'completed', plan_until: until, created_at: now(), paid_at: now() };
     db.payments.push(pay);
     Object.assign(p, { plan, plan_until: until, intro_offer: p.intro_offer || intro });
     save();

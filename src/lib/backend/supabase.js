@@ -378,11 +378,11 @@ export function createSupabaseBackend(url, key) {
     /* ---------------------------------------------------------- payments */
 
     /** Start paying for a plan: the database sets the price, BOG shows its page. */
-    async startPayment(plan, period) {
+    async startPayment(plan, period, { save = true } = {}) {
       await requireUser();
       const { data, error } = await sb.rpc('pay_create', { p_plan: plan, p_period: period });
       if (error) fail(error);
-      const r = await fetch('/api/pay/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.id }) });
+      const r = await fetch('/api/pay/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.id, save }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.url) {
         console.error('payment', r.status, j);

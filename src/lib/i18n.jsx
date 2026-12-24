@@ -817,6 +817,7 @@ export const DICT = {
     'studio.avatar.add': "პროფილის ფოტოს დამატება",
     'sub.renews': "ავტომატური განახლება: {date}, {amount} ₾",
     'nav.myStudio': "ჩემი კაბინეტი",
+    'pricing.noSave': "ამჯერად ბარათი ავტომატური განახლებისთვის არ შეინახება, რადგან ზოგი ბარათი ამას არ უშვებს. ვადის ბოლოს შეხსენებას მიიღებ და გეგმას ხელით განაახლებ",
 
   },
 
@@ -1632,6 +1633,7 @@ export const DICT = {
     'studio.avatar.add': "Add a profile photo",
     'sub.renews': "Renews automatically: {date}, {amount} ₾",
     'nav.myStudio': "My dashboard",
+    'pricing.noSave': "This time the card is not kept for automatic renewal, since some cards do not allow it. Near the end you get a reminder and renew by hand",
 
   },
 };

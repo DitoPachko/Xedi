@@ -43,6 +43,8 @@ export async function db(fn, args) {
 }
 
 let cached = null;
+/** Fetch the bank's key ahead of time (kept for a few minutes). */
+export const warm = () => token();
 async function token() {
   if (cached && cached.until > Date.now() + 30_000) return cached.value;
   const basic = Buffer.from(`${process.env.BOG_CLIENT_ID}:${process.env.BOG_CLIENT_SECRET}`).toString('base64');
@@ -139,6 +141,11 @@ export async function sync(orderId) {
   const id = rec?.external_order_id;
   if (!id) throw new Error('bog receipt: no external_order_id');
   if (!status) return { status: 'pending', id };
+  // Why the bank said no (its own code and words; never card numbers), to read in the Vercel logs.
+  if (status === 'rejected') {
+    const d = rec.payment_detail ?? {};
+    console.warn('bog rejected', JSON.stringify({ order: String(orderId), code: d.code, reason: d.code_description, method: d.transfer_method?.key, card: d.card_type, saved: rec.actions?.length ?? undefined }));
+  }
   const units = rec.purchase_units ?? {};
   const amount = Number(units.transfer_amount ?? units.request_amount ?? 0);
   if (units.currency_code && units.currency_code !== 'GEL') throw new Error('bog receipt: currency');

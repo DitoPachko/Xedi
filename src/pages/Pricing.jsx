@@ -42,6 +42,10 @@ export default function Pricing() {
   const [payError, setPayError] = useState(null);
   const [seats, setSeats] = useState(null);
   const errorText = useErrorText();
+  // Back from a card the bank refused: this time pay without keeping the card (renewal by hand).
+  const [noSave] = useState(() => new URLSearchParams(window.location.search).get('nosave') === '1');
+  // Wake the payment server while the photographer reads, so "Buy" answers quickly.
+  useEffect(() => { if (user && backend?.startPayment) fetch('/api/pay/create', { method: 'HEAD' }).catch(() => {}); }, [user, backend]);
 
   useEffect(() => {
     let live = true;
@@ -69,7 +73,7 @@ export default function Pricing() {
     setPayError(null);
     setPaying(plan);
     try {
-      const url = await backend.startPayment(plan, period);
+      const url = await backend.startPayment(plan, period, { save: !noSave });
       window.location.assign(url);
     } catch (e) {
       setPayError({ text: errorText(e), detail: e?.detail });
@@ -172,6 +176,7 @@ export default function Pricing() {
         </motion.div>
       )}
 
+      {noSave && user && <Notice className="mt-8">{t('pricing.noSave')}</Notice>}
       <AnimatePresence>
         {payError && (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-8">
