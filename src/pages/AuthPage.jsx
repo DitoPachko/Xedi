@@ -10,9 +10,6 @@ import { cleanUsername, usernameProblem } from '../lib/username';
 import { cn } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
-
-// Facebook sign-in: switch on once the Facebook app is connected in Supabase (Authentication, Providers).
-const FACEBOOK = false;
 import { Input, Notice, Segmented, Select, Spinner, useErrorText } from '../components/studio/ui';
 
 const ease = [0.16, 1, 0.3, 1];
@@ -143,7 +140,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
   };
   const signup = mode === 'signup';
 
-  // Google or Facebook: on the sign-up tab the chosen genre goes along and is saved once the account exists.
+  // Google: on the sign-up tab the chosen genre goes along and is saved once the account exists.
   const oauth = provider => async () => {
     if (signup && form.role === 'other' && !cleanRoleCustom(form.roleCustom)) { setErrors(x => ({ ...x, roleCustom: t('err.roleCustom') })); return; }
     // an empty username is fine here: the page gets one made from the Google name, and it can be changed later
@@ -199,15 +196,6 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
           {t('auth.google')}
         </button>
       </span>
-      {FACEBOOK && <button
-        type="button"
-        onClick={oauth('facebook')}
-        disabled={busy || !backend}
-        className="-mt-1 flex h-12 w-full items-center justify-center gap-3 rounded-full bg-[#1877F2] text-[15px] font-medium text-white shadow-card transition-transform active:scale-[0.98] disabled:opacity-50"
-      >
-        <svg viewBox="0 0 24 24" className="size-5" aria-hidden><path fill="currentColor" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg>
-        {t('auth.facebook')}
-      </button>}
       <div className="flex items-center gap-4 text-[12px] text-muted" aria-hidden>
         <span className="h-px flex-1 bg-line" />{t('auth.orEmail')}<span className="h-px flex-1 bg-line" />
       </div>
