@@ -248,7 +248,7 @@ export const DICT = {
     'studio.stage.done': "მზადაა",
     'studio.stage.error': "შეცდომა",
     'studio.works.empty': "ჯერ არაფერი აგიტვირთავს. დაიწყე საუკეთესო {n} ნამუშევრით.",
-    'studio.works.hint': "გადაათრიე რიგის შესაცვლელად, პირველები ჩანს პირველად.",
+    'studio.works.hint': "რიგის შესაცვლელად ფოტოები ხელით გადაიტანე. რომელიც წინ იქნება, სტუმრები იმას პირველს ნახავენ",
     'studio.w.titleKa': "სათაური ქართულად",
     'studio.w.titleEn': "სათაური ინგლისურად",
     'studio.w.cover': "პროფილის გარეკანად დაყენება",
@@ -896,7 +896,7 @@ export const DICT = {
     'team.joinedSub': "Pro უკვე ჩართულია შენს გვერდზე.",
     'team.linkDead': "ეს მოწვევის ბმული აღარ მუშაობს",
     'team.linkDeadSub': "სთხოვე სტუდიის მფლობელს ახალი ბმული.",
-    'album.drag': "გადაათრიე რიგის შესაცვლელად",
+    'album.drag': "გადაიტანე რიგის შესაცვლელად",
     'pause.title': "გვერდის ხილვადობა",
     'pause.on': "შენი გვერდი საიტზე ჩანს",
     'pause.onSub': "თუ დროებით არ გინდა, რომ საიტზე გიპოვონ, შეგიძლია გვერდი დამალო და მერე ერთი დაჭერით დააბრუნო.",
@@ -913,6 +913,8 @@ export const DICT = {
     'pause.banner': "შენი გვერდი დამალულია და საიტზე არავინ გხედავს",
     'album.save': "შენახვა",
     'album.saved': "შენახულია",
+    'studio.w.makeCover': "გარეკნად",
+    'studio.w.coverOn': "გარეკანი",
 
   },
 
@@ -1159,7 +1161,7 @@ export const DICT = {
     'studio.stage.done': "Done",
     'studio.stage.error': "Error",
     'studio.works.empty': "Nothing here yet. Start with your best {n} works.",
-    'studio.works.hint': "Drag to reorder. The first ones are seen first.",
+    'studio.works.hint': "Drag photos to change the order. Visitors see the first ones first",
     'studio.w.titleKa': "Title in Georgian",
     'studio.w.titleEn': "Title in English",
     'studio.w.cover': "Make profile cover",
@@ -1807,7 +1809,7 @@ export const DICT = {
     'team.joinedSub': "Pro is now on for your page.",
     'team.linkDead': "This invite link no longer works",
     'team.linkDeadSub': "Ask the Studio owner for a new link.",
-    'album.drag': "Drag to reorder",
+    'album.drag': "Drag to change the order",
     'pause.title': "Page visibility",
     'pause.on': "Your page is on the site",
     'pause.onSub': "If you don’t want to be found for a while, you can hide your page and bring it back with one tap.",
@@ -1824,6 +1826,8 @@ export const DICT = {
     'pause.banner': "Your page is hidden; no one sees it on the site",
     'album.save': "Save",
     'album.saved': "Saved",
+    'studio.w.makeCover': "Set as cover",
+    'studio.w.coverOn': "Cover",
 
   },
 };

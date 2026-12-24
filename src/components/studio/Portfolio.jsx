@@ -403,7 +403,7 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
             const al = !!onAlbumCover; const on = al ? isAlbumCover : isCover;
             return (
               <IconBtn className="hidden sm:grid" label={t(al ? (on ? 'studio.w.isAlbumCover' : 'studio.w.albumCover') : (on ? 'studio.w.isCover' : 'studio.w.cover'))} active={on} onClick={on ? undefined : (al ? onAlbumCover : onCover)}>
-                <path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                <rect x="3" y="4" width="14" height="12" rx="2" fill={on ? 'currentColor' : 'none'} fillOpacity={on ? 0.25 : 0} stroke="currentColor" strokeWidth="1.4" /><path d="M3.5 14l4-4 3 3 2-2 4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
               </IconBtn>
             );
           })()}
@@ -499,10 +499,12 @@ function WorkGrid({ works: saved, albums, backend, shownIds, coverWorkId, albumC
               </button>
               {/* on the photo, bottom right: make it the profile's cover, delete */}
               {!picking && (
-                <div className="pointer-events-none absolute bottom-1.5 right-1.5 flex gap-1">
+                <div className="pointer-events-none absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-1">
                   {w.kind === 'photo' && (
-                    <button type="button" onClick={isCover ? undefined : () => (onAlbumCover ? onAlbumCover(w.id) : onCover(w.id))} aria-label={t(coverKey)} title={t(coverKey)} className={cn(ball, isCover && '!bg-white !text-black')}>
-                      <svg viewBox="0 0 20 20" className="size-3.5" aria-hidden><path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill={isCover ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+                    // a worded pill, not an icon: "set as cover", or a white "cover" on the chosen one
+                    <button type="button" onClick={isCover ? undefined : () => (onAlbumCover ? onAlbumCover(w.id) : onCover(w.id))} aria-label={t(coverKey)} title={t(coverKey)}
+                      className={cn('pointer-events-auto inline-flex h-8 min-w-0 items-center truncate rounded-full px-2.5 text-[11.5px] font-medium shadow-card backdrop-blur transition-colors', isCover ? 'bg-white text-black' : 'bg-black/55 text-white hover:bg-black/75')}>
+                      {t(isCover ? 'studio.w.coverOn' : 'studio.w.makeCover')}
                     </button>
                   )}
                   <button type="button" onClick={() => setConfirm(w.id)} aria-label={t('studio.w.delete')} title={t('studio.w.delete')} className={cn(ball, 'bg-danger/90 hover:bg-danger')}>
