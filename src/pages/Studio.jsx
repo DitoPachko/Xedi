@@ -200,7 +200,7 @@ export default function Studio() {
 
         {/* then the photo with the same ring as on the public page (orange for Pro, red for Max), the name and the badges */}
         {/* the photo on the left with the name and the plan button centred beside it; the profile buttons under both, as wide as the tabs */}
-        <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-5 md:gap-x-6">
+        <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 md:gap-x-6">
           <div>
             <AvatarZoom backend={backend} profile={profile} name={name} plan={plan} onSaved={onSaved} />
           </div>
@@ -249,7 +249,8 @@ export default function Studio() {
               </span></span>
           </div>
               {/* under the name: live or not ("filling in" / "sending" say nothing useful, pages go live by themselves) */}
-              {!['draft', 'pending'].includes(profile.status) && (
+              {/* only when the page is hidden: "visible" is the normal state (the calendar section's visibility card shows it) */}
+              {!['draft', 'pending'].includes(profile.status) && !(profile.status === 'approved' && !profile.paused) && (
             <p className="meta inline-flex items-center gap-2 whitespace-nowrap">
               <StatusDot status={profile.paused ? 'draft' : profile.status} />
               {profile.status === 'approved' ? t(profile.paused ? 'studio.hiddenTag' : 'studio.liveTag') : t(`st.${profile.status}`)}
