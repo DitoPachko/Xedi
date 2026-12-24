@@ -205,6 +205,8 @@ export default function Studio() {
           <div className="grid min-w-0 gap-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             <p className="max-w-full truncate text-[19px] font-medium leading-tight md:text-[24px]">{name}</p>
+            {/* phones: the profile ring under the name, above the plan button */}
+            <span className="basis-full text-[12.5px] md:hidden"><ProfileRing profile={profile} works={works} go={pickTab} onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }} /></span>
             <p className="meta flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
               <PlanBadge plan={plan} />
@@ -292,7 +294,7 @@ export default function Studio() {
               className={cn('inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] shadow-card transition-colors md:h-10 md:gap-2 md:px-4 md:text-[14px]', editing ? 'border-ink bg-ink text-canvas' : 'border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15')}
             >
               <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
-              {t('studio.editProfile')}
+              <span className="md:hidden">{t('studio.editShort')}</span><span className="hidden md:inline">{t('studio.editProfile')}</span>
             </button>
             {/* computers: the profile's address in one bubble, copied with a click, at the end of this row */}
             {profile.slug && <span className="hidden min-w-0 md:flex md:min-w-[11rem] md:flex-1 md:justify-end"><LinkCopy url={shareUrl(profile)} text={prettyUrl(shareUrl(profile))} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 !border-accent/35 !bg-accent/10 !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] shadow-card hover:!border-accent/70" /></span>}
@@ -542,6 +544,28 @@ function Overview({ backend, profile, works, go }) {
 }
 
 /** Profile: one number, one bar, what's left, and the send button. */
+/** How complete the profile is: a ring and the percentage; a tap opens the step-by-step filling. */
+function ProfileRing({ profile, works, go, onSetup }) {
+  const { t } = useI18n();
+  const { percent } = completeness(profile, works);
+  const value = useMotionValue(0);
+  const [shown, setShown] = useState(0);
+  useEffect(() => value.on('change', v => setShown(Math.round(v))), [value]);
+  useEffect(() => { const c = animate(value, percent, { duration: 1.2, ease }); return () => c.stop(); }, [percent, value]);
+  return (
+    <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className="inline-flex h-9 items-center gap-1.5 rounded-full border pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4 border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15">
+      <svg viewBox="0 0 36 36" className="size-7 -rotate-90" aria-hidden>
+        <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
+        <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"
+          className={percent >= 100 ? 'stroke-available' : percent >= 40 ? 'stroke-[#E5A823]' : 'stroke-danger'}
+          initial={{ strokeDashoffset: 100 }} animate={{ strokeDashoffset: 100 - percent }} transition={{ duration: 1.2, ease }} />
+      </svg>
+      <span className="text-muted">{t('studio.tab.profile')}</span>
+      <span className={cn('font-mono font-medium tabular-nums', percent >= 100 ? 'text-available' : percent >= 40 ? 'text-[#E5A823]' : 'text-danger')}>{shown}%</span>
+    </button>
+  );
+}
+
 function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, className, aside }) {
   const { t } = useI18n();
   const errorText = useErrorText();
@@ -549,14 +573,9 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
   const [error, setError] = useState(null);
   const s = profile.status;
   const canSubmit = (s === 'draft' || s === 'rejected') && !todo.length;
-  const { percent, items } = completeness(profile, works);
+  const { items } = completeness(profile, works);
   const left = items.filter(i => !i.done);
   const required = left.filter(i => i.required);
-
-  const value = useMotionValue(0);
-  const [shown, setShown] = useState(0);
-  useEffect(() => value.on('change', v => setShown(Math.round(v))), [value]);
-  useEffect(() => { const c = animate(value, percent, { duration: 1.2, ease }); return () => c.stop(); }, [percent, value]);
 
   const submit = async () => {
     setBusy(true);
@@ -573,17 +592,7 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
     <div className={className}>
       {/* a small ring with the percentage (opens the filling), then the buttons */}
       <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] md:text-[14px]">
-        {/* the ring opens the step-by-step filling */}
-        <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className="inline-flex h-9 items-center gap-1.5 rounded-full border pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4 border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15">
-          <svg viewBox="0 0 36 36" className="size-7 -rotate-90" aria-hidden>
-            <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
-            <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"
-              className={percent >= 100 ? 'stroke-available' : percent >= 40 ? 'stroke-[#E5A823]' : 'stroke-danger'}
-              initial={{ strokeDashoffset: 100 }} animate={{ strokeDashoffset: 100 - percent }} transition={{ duration: 1.2, ease }} />
-          </svg>
-          <span className="text-muted">{t('studio.tab.profile')}</span>
-          <span className={cn('font-mono font-medium tabular-nums', percent >= 100 ? 'text-available' : percent >= 40 ? 'text-[#E5A823]' : 'text-danger')}>{shown}%</span>
-        </button>
+        <span className="hidden md:contents"><ProfileRing profile={profile} works={works} go={go} onSetup={onSetup} /></span>
         {aside}
         {s === 'rejected' && (
           <SpecularButton size="sm" dot disabled={!canSubmit || busy} onClick={submit} aria-disabled={!canSubmit}>

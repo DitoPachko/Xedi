@@ -921,6 +921,7 @@ export const DICT = {
     'studio.drop.busy': "იტვირთება… {n} / {total}",
     'studio.drop.busySub': "არ დახურო, ფოტოები ქვემოთ გამოჩნდება",
     'studio.plan.toMax': "გადადი Max-ზე",
+    'studio.editShort': "რედაქტირება",
 
   },
 
@@ -1840,6 +1841,7 @@ export const DICT = {
     'studio.drop.busy': "Uploading… {n} / {total}",
     'studio.drop.busySub': "Keep this open, the photos appear below",
     'studio.plan.toMax': "Move up to Max",
+    'studio.editShort': "Edit",
 
   },
 };
