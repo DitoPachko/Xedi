@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useScrollTo } from '../lib/smooth';
 import { shareUrl } from '../lib/shareCard';
 import LinkCopy from '../components/LinkCopy';
-import { CopyIcon, RING } from '../components/profile/ProfileHero';
+import { RING } from '../components/profile/ProfileHero';
 import PlanBadge, { VerifiedMark } from '../components/PlanBadge';
 import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
@@ -163,7 +163,6 @@ export default function Studio() {
           </motion.h1>
           <div className="flex shrink-0 items-center gap-2">
             {/* computers: the profile's address, copied in one click; the link button beside it everywhere */}
-            {profile.slug && <span className="md:hidden"><CopyIcon url={shareUrl(profile)} /></span>}
             {/* computers only: on phones log out sits at the end of the page and in the menu */}
             <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="hidden h-10 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink md:block">
               {t('studio.logout')}
@@ -231,7 +230,7 @@ export default function Studio() {
               {t('studio.editProfile')}
             </button>
             {/* computers: the profile's address in one bubble, copied with a click, at the end of this row */}
-            {profile.slug && <span className="ml-auto hidden min-w-0 md:flex"><LinkCopy url={shareUrl(profile)} text={shareUrl(profile).replace(/^https?:\/\//, '')} trailing={<LinkGlyph />} className="!h-10 max-w-[26rem] !border-accent/35 !bg-accent/10 !px-4 !text-[14px] shadow-card hover:!border-accent/70" /></span>}
+            {profile.slug && <span className="flex min-w-0 md:ml-auto"><LinkCopy url={shareUrl(profile)} text={shareUrl(profile).replace(/^https?:\/\//, '')} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 !border-accent/35 !bg-accent/10 !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] shadow-card hover:!border-accent/70" /></span>}
           </>}
         />
         {/* the profile editor, opened by the button beside "as a guest", as a window over the page */}

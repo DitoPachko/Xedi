@@ -46,6 +46,12 @@ export default function LinkCopy({ url, text, share = false, title, className, t
       className={cn('group inline-flex h-9 min-w-0 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[13px] text-ink/85 transition-colors hover:border-ink/40 hover:text-ink', className)}
     >
       <span className="min-w-0 truncate">{done ? t('profile.copied') : text}</span>
+      {/* with `trailing` (an icon of the caller's), that icon stands alone: a tick shows once copied */}
+      {trailing ? (
+        <span className="flex h-5 shrink-0 items-center border-l border-line pl-2.5 text-ink/80 group-hover:text-ink" aria-hidden>
+          {done ? <svg viewBox="0 0 16 16" className="size-4"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg> : trailing}
+        </span>
+      ) : (
       <span className="relative grid size-4 shrink-0 place-items-center text-muted group-hover:text-ink" aria-hidden>
         <AnimatePresence initial={false} mode="popLayout">
           {done ? (
@@ -64,7 +70,7 @@ export default function LinkCopy({ url, text, share = false, title, className, t
           )}
         </AnimatePresence>
       </span>
-      {trailing && <span className="ml-0.5 flex h-5 shrink-0 items-center border-l border-line pl-2.5 text-ink/80 group-hover:text-ink" aria-hidden>{trailing}</span>}
+      )}
       <span className="sr-only" aria-live="polite">{done ? t('profile.copied') : ''}</span>
     </button>
   );
