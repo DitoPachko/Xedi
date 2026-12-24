@@ -117,6 +117,7 @@ export const LEGAL = {
             'ფასიანი გეგმა ავტომატურად განახლდება ყოველი პერიოდის (თვის ან წლის) ბოლოს, იმავე ბარათიდან, იმ დროს მოქმედი ფასით. ჩამოჭრამდე 3 დღით ადრე ელფოსტით შეგახსენებთ თანხასა და თარიღს. ავტომატური განახლება შეგიძლია ნებისმიერ დროს გააუქმო კაბინეტში: გეგმა გადახდილი პერიოდის ბოლომდე მოქმედებს და მეტი თანხა აღარ ჩამოიჭრება. თუ ჩამოჭრა ვერ მოხერხდა, ერთხელ კიდევ ვცდით, შემდეგ კი ელფოსტით გამოგიგზავნით ბმულს ხელით გადასახდელად. თუ არ გადაიხდი, ბოლო დღის შემდეგ პროფილი უფასო გეგმაზე გადადის. არაფერი იშლება: ჩანს პირველი 15 ფოტო, 1 პაკეტი და 1 ალბომი, დანარჩენი შენახულია და გეგმის განახლებისთანავე ისევ გამოჩნდება.',
             'პირველ 50 ფოტოგრაფს შეუძლია Pro-ს პირველი თვე ეკონომის ფასად, 10 ₾-ად აიღოს, ერთხელ, მხოლოდ ინდივიდუალურ Pro გეგმაზე. მომდევნო თვიდან გეგმა ავტომატურად გრძელდება მიმდინარე ფასად (20 ₾), თუ მანამდე არ გააუქმებ.',
             'გეგმა ცვლის ფოტოგრაფის ადგილს საიტზე: სიაში ჯერ Max-ის ფოტოგრაფები ჩანან, შემდეგ Pro, ეკონომი და ბოლოს უფასო პროფილები. Max-ის ფოტოგრაფების რამდენიმე ფოტო ნამუშევრების დასაწყისშიც ჩანს.',
+            'რეგისტრაციისას ყველა პროფილი ავტომატურ ბმულს იღებს. საკუთარი ბმულის არჩევა და Instagram-ის გასაზიარებელი ბარათები Pro და Max გეგმებზეა. გეგმის დასრულების შემდეგაც არჩეული ბმული რჩება, მაგრამ მისი შეცვლა აღარ შეიძლება.',
             'გამოწერის გაუქმებისა და თანხის დაბრუნების წესი აღწერილია მე-6 პუნქტში.',
             'ფასები შეიძლება შეიცვალოს. ცვლილება არ ეხება უკვე გადახდილ პერიოდს. ავტომატური განახლებისას ახალ ფასზე ელფოსტით წინასწარ შეგატყობინებთ, რომ თუ გინდა, განახლება მანამდე გააუქმო.',
           ],
@@ -126,6 +127,7 @@ export const LEGAL = {
             'Paid plans renew automatically at the end of each period (month or year), from the same card, at the price in force at that time. We email you the amount and date 3 days before the charge. You can cancel automatic renewal in your dashboard at any time: the plan stays on until the end of the paid period and nothing more is charged. If a charge fails we try once more, then email you a link to pay by hand. If you don\'t pay, after the last day the profile moves to Free. Nothing is deleted: the first 15 photos, 1 package and 1 album stay visible, and the rest are kept and shown again as soon as the plan is renewed.',
             'The first 50 photographers can take their first month of Pro for the price of Economy, 10 ₾, once, on the individual Pro plan only. From the next month the plan renews automatically at the current price (20 ₾) unless you cancel before then.',
             'Your plan sets where you appear: Max photographers are listed first, then Pro, Economy and finally free pages. A few photos of Max photographers also lead the works feed.',
+            'Every page gets an automatic link at sign-up. Choosing your own link and the share cards for Instagram come with Pro and Max. When the plan ends, the chosen link stays, but it can no longer be changed.',
             'How to cancel a subscription and when money is refunded is set out in section 6.',
             'Prices may change. A change never affects a period already paid for. Before an automatic renewal at a new price we will email you in advance, so you can cancel first if you wish.',
           ],
@@ -214,29 +216,57 @@ export const LEGAL = {
         h: { ka: 'ფოტოგრაფები', en: 'Photographers' },
         p: {
           ka: [
-            'ვინახავთ ელფოსტას, სახელს, პროფილის ტექსტებს, საკონტაქტო მონაცემებს, ფასებს და ფოტოებს. ყველაფერი, რასაც პროფილზე წერ, გარდა ელფოსტისა და პაროლისა, საჯაროა მოდერაციის შემდეგ.',
-            'თუ ფასიან გეგმას იძენ, ვინახავთ გეგმას, მის ბოლო დღეს და გადახდის ჩანაწერს (თანხა, თარიღი, გადამხდელის სახელი), რადგან ეს საბუღალტრო აღრიცხვისთვისაა საჭირო. ბარათის მონაცემებს არ ვინახავთ.',
-            'ფოტოები ატვირთვამდე, შენსავე ბრაუზერში მუშავდება: იცვლება ზომა და იშლება ყველა მეტამონაცემი, მათ შორის GPS-კოორდინატები. ვინახავთ მხოლოდ კამერის დეტალებს, მოდელს, ობიექტივს, დიაფრაგმას, ექსპოზიციას და ISO-ს, რომ კადრის ქვეშ გამოჩნდეს.',
+            'ვინახავთ ელფოსტას, სახელს, პროფილის ტექსტებს, საკონტაქტო მონაცემებს, ფასებს და ფოტოებს. პაროლს ვინახავთ მხოლოდ დაშიფრული სახით. Google-ით შესვლისას Google-ისგან ვიღებთ მხოლოდ სახელს და ელფოსტას.',
+            'ყველაფერი, რასაც პროფილზე წერ, საჯაროდ ჩანს გამოქვეყნებისთანავე. საჯარო არ არის ანგარიშის ელფოსტა და პაროლი; საკონტაქტო ელფოსტა ჩანს მხოლოდ მაშინ, თუ თავად მიუთითებ.',
+            'თუ ფასიან გეგმას იძენ, ვინახავთ გეგმას, მის ბოლო დღეს და გადახდის ჩანაწერს (თანხა, თარიღი, გადამხდელის სახელი), რადგან ეს საბუღალტრო აღრიცხვისთვისაა საჭირო. გადახდას საქართველოს ბანკი ამუშავებს: ბარათის მონაცემები ჩვენამდე არ მოდის და არ ვინახავთ.',
+            'ფოტოები ატვირთვამდე შენსავე ბრაუზერში მუშავდება: იცვლება ზომა და იშლება ყველა მეტამონაცემი, მათ შორის GPS-კოორდინატები. ვინახავთ მხოლოდ კამერის დეტალებს (მოდელი, ობიექტივი, დიაფრაგმა, ექსპოზიცია, ISO), რომ კადრის ქვეშ გამოჩნდეს.',
           ],
           en: [
-            'We store your email, name, profile texts, contact details, rates and photos. Everything you put on your profile, except your email and password, is public once approved.',
-            'If you buy a paid plan, we keep the plan, its last day and the payment record (amount, date, payer\'s name), because accounting requires it. We never store card details.',
-            'Photos are processed in your own browser before upload: they are resized and all metadata is removed, including GPS location. We keep only the camera details: model, lens, aperture, shutter speed and ISO, so they can be shown under the photo.',
+            'We store your email, name, profile texts, contact details, rates and photos. Your password is stored only in encrypted form. When you sign in with Google, we receive only your name and email from Google.',
+            'Everything you put on your profile is public as soon as it is published. Your account email and password are never public; a contact email shows only if you add one yourself.',
+            'If you buy a paid plan, we keep the plan, its last day and the payment record (amount, date, payer\'s name), because accounting requires it. Payments are processed by the Bank of Georgia: card details never reach us and we do not store them.',
+            'Photos are processed in your own browser before upload: they are resized and all metadata is removed, including GPS location. We keep only the camera details (model, lens, aperture, shutter speed, ISO), so they can be shown under the photo.',
           ],
+        },
+      },
+      {
+        h: { ka: 'ქუქი-ფაილები და ბრაუზერი', en: 'Cookies and your browser' },
+        p: {
+          ka: ['სარეკლამო ან მეთვალყურე ქუქი-ფაილებს არ ვიყენებთ. ბრაუზერში ინახება მხოლოდ ის, რაც საიტის მუშაობას სჭირდება: შენი რჩეული სია, ენა, თემა და, თუ შესული ხარ, შესვლის ჩანაწერი, რომ ყოველ ჯერზე პაროლი არ შეიყვანო.'],
+          en: ['We use no advertising or tracking cookies. Your browser keeps only what the site needs to work: your shortlist, language, theme and, if you are signed in, your sign-in session, so you do not have to enter your password every time.'],
         },
       },
       {
         h: { ka: 'ვის ვუზიარებთ', en: 'Who we share with' },
         p: {
-          ka: ['მონაცემებს არ ვყიდით და რეკლამისთვის არ ვიყენებთ. ისინი ინახება ჰოსტინგისა და მონაცემთა ბაზის პროვაიდერებთან, რომლებიც საიტის მუშაობისთვისაა საჭირო. შეტყობინების წერილებს ვაგზავნით Resend-ის მეშვეობით.'],
-          en: ['We do not sell data or use it for advertising. It is stored with the hosting and database providers the site needs to run. Notification emails are sent through Resend.'],
+          ka: [
+            'მონაცემებს არ ვყიდით და რეკლამისთვის არ ვიყენებთ. მათ ვუზიარებთ მხოლოდ იმ კომპანიებს, რომელთა მეშვეობითაც საიტი მუშაობს: Vercel (ჰოსტინგი და საიტის სტატისტიკა), Supabase (მონაცემთა ბაზა და ფაილები), Resend (შეტყობინების წერილები), საქართველოს ბანკი (გადახდები) და Google (თუ Google-ით შედიხარ).',
+            'ზოგი მათგანი მონაცემებს საქართველოს ფარგლებს გარეთ ინახავს და იცავს საკუთარი, საერთაშორისო სტანდარტის წესებით. მონაცემებს სახელმწიფო ორგანოს გადავცემთ მხოლოდ კანონით გათვალისწინებულ შემთხვევაში.',
+          ],
+          en: [
+            'We do not sell data or use it for advertising. We share it only with the companies the site runs on: Vercel (hosting and site statistics), Supabase (database and files), Resend (notification emails), the Bank of Georgia (payments) and Google (if you sign in with Google).',
+            'Some of them store data outside Georgia and protect it under their own rules, which follow international standards. We give data to a public authority only where the law requires it.',
+          ],
+        },
+      },
+      {
+        h: { ka: 'რამდენ ხანს ვინახავთ', en: 'How long we keep it' },
+        p: {
+          ka: ['ანგარიშის მონაცემებს და ფოტოებს ვინახავთ, სანამ ანგარიში არსებობს. ანგარიშის წაშლიდან 30 დღეში ვშლით ყველა მონაცემს და ფაილს. გადახდის ჩანაწერებს ვინახავთ იმ ვადით, რასაც საქართველოს საგადასახადო კანონმდებლობა მოითხოვს.'],
+          en: ['We keep account data and photos for as long as the account exists. Within 30 days of the account being deleted we remove all its data and files. Payment records are kept for as long as Georgian tax law requires.'],
         },
       },
       {
         h: { ka: 'შენი უფლებები', en: 'Your rights' },
         p: {
-          ka: ['ნებისმიერ დროს შეგიძლია პროფილის რედაქტირება, ფოტოების წაშლა ან პროფილის დამალვა. ანგარიშის სრულად წასაშლელად მოგვწერე, 30 დღეში წავშლით ყველა მონაცემს და ფაილს.'],
-          en: ['You can edit your profile, delete photos or hide your profile at any time. To delete your account completely, write to us and we will remove all your data and files within 30 days.'],
+          ka: [
+            'შეგიძლია მოითხოვო შენი მონაცემების ნახვა, გასწორება ან წაშლა. პროფილის რედაქტირება და ფოტოების წაშლა კაბინეტიდანაც შეგიძლია. პროფილის დასამალად ან ანგარიშის სრულად წასაშლელად მოგვწერე ელფოსტაზე: მოთხოვნას 30 დღეში შევასრულებთ.',
+            'თუ ფიქრობ, რომ შენს მონაცემებს არასწორად ვამუშავებთ, შეგიძლია მიმართო პერსონალური მონაცემების დაცვის სამსახურს. მონაცემებზე პასუხისმგებელია მომსახურების მიმწოდებელი, რომლის მონაცემებიც წესების მე-9 პუნქტშია.',
+          ],
+          en: [
+            'You can ask to see, correct or delete your data. You can also edit your profile and delete photos yourself in your dashboard. To hide your profile or delete your account completely, write to us by email: we will do it within 30 days.',
+            'If you think we handle your data wrongly, you can complain to Georgia\'s Personal Data Protection Service. The data controller is the service provider named in section 9 of the Terms.',
+          ],
         },
       },
     ],
