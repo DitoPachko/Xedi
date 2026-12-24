@@ -532,8 +532,9 @@ function EyeIcon() {
 }
 
 /** One colour for every section: its line, its icon and a soft glow at its top. */
-const BLUE = '#5B8CFF';
-const SECTION_COLOR = Object.fromEntries(TABS.map(k => [k, BLUE]));
+// white on the dark theme, near-black on the light one
+const SECTION_INK = 'var(--ink)';
+const SECTION_COLOR = Object.fromEntries(TABS.map(k => [k, SECTION_INK]));
 
 const TAB_ICONS = {
   stats: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
