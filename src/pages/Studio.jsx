@@ -190,7 +190,7 @@ export default function Studio() {
           </motion.h1>
           <div className="flex shrink-0 items-center gap-2">
             {/* phones: the profile's link as a round button up here (computers have the address bubble below) */}
-            {profile.slug && <span className="md:hidden"><CopyIcon url={shareUrl(profile)} /></span>}
+            {profile.slug && <span className="relative md:hidden"><CopyIcon url={shareUrl(profile)} /><LiveDot profile={profile} className="absolute left-1/2 top-full mt-1 -translate-x-1/2" /></span>}
             {/* computers only: on phones log out sits at the end of the page and in the menu */}
             <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="hidden h-10 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink md:block">
               {t('studio.logout')}
@@ -249,13 +249,6 @@ export default function Studio() {
               </span></span>
           </div>
               {/* under the name: live or not ("filling in" / "sending" say nothing useful, pages go live by themselves) */}
-              {/* only when the page is hidden: "visible" is the normal state (the calendar section's visibility card shows it) */}
-              {!['draft', 'pending'].includes(profile.status) && !(profile.status === 'approved' && !profile.paused) && (
-            <p className="meta inline-flex items-center gap-2 whitespace-nowrap">
-              <StatusDot status={profile.paused ? 'draft' : profile.status} />
-              {profile.status === 'approved' ? t(profile.paused ? 'studio.hiddenTag' : 'studio.liveTag') : t(`st.${profile.status}`)}
-            </p>
-          )}
           </div>
           <div className="col-span-2 grid gap-3">
         <ProfileCard
@@ -299,7 +292,7 @@ export default function Studio() {
               <span className="md:hidden">{t('studio.editShort')}</span><span className="hidden md:inline">{t('studio.editProfile')}</span>
             </button>
             {/* computers: the profile's address in one bubble, copied with a click, at the end of this row */}
-            {profile.slug && <span className="hidden min-w-0 md:flex md:min-w-[11rem] md:flex-1 md:justify-end"><LinkCopy url={shareUrl(profile)} text={prettyUrl(shareUrl(profile))} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 !border-accent/35 !bg-accent/10 !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] shadow-card hover:!border-accent/70" /></span>}
+            {profile.slug && <span className="hidden min-w-0 md:flex md:min-w-[11rem] md:flex-1 md:items-center md:justify-end md:gap-2"><LiveDot profile={profile} /><LinkCopy url={shareUrl(profile)} text={prettyUrl(shareUrl(profile))} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 !border-accent/35 !bg-accent/10 !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] shadow-card hover:!border-accent/70" /></span>}
           </>}
         />
         {/* the profile editor, opened by the button beside "as a guest", as a window over the page */}
@@ -480,6 +473,35 @@ function AvatarZoom({ backend, profile, name, plan, onSaved }) {
         document.body,
       )}
     </>
+  );
+}
+
+/** Green: the page is on the site; red: it isn't. A tap says which, in words. */
+function LiveDot({ profile, className }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    const id = setTimeout(() => setOpen(false), 2600);
+    return () => clearTimeout(id);
+  }, [open]);
+  const live = profile.status === 'approved' && !profile.paused;
+  const text = profile.status === 'approved' ? t(live ? 'studio.liveTag' : 'studio.hiddenTag')
+    : ['draft', 'pending'].includes(profile.status) ? t('studio.hiddenTag') : t(`st.${profile.status}`);
+  return (
+    <span className={cn('relative', className)}>
+      <button type="button" onClick={() => setOpen(o => !o)} aria-label={text} title={text} className="grid size-6 place-items-center rounded-full">
+        <span className={cn('size-2.5 rounded-full', live ? 'bg-available shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-available)_25%,transparent)]' : 'bg-danger shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-danger)_25%,transparent)]')} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.span role="status" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2 }}
+            className="absolute right-0 top-full z-40 mt-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3 py-1.5 text-[12px] font-medium shadow-lift">
+            {text}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </span>
   );
 }
 
