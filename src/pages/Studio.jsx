@@ -299,7 +299,7 @@ export default function Studio() {
               )}
             </span>
             {profile.slug && (
-              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] max-md:flex-auto max-md:tracking-[-0.01em] md:h-10 md:justify-start md:gap-2 md:px-4 md:text-[14px] md:gap-2 md:px-4 md:text-[14px] border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15">
+              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] max-md:flex-auto max-md:tracking-[-0.01em] md:h-10 md:justify-start md:gap-2 md:px-4 md:text-[14px] md:gap-2 md:px-4 md:text-[14px] border-[color-mix(in_srgb,var(--section)_40%,transparent)] bg-[color-mix(in_srgb,var(--section)_12%,transparent)] shadow-card transition-colors hover:border-[color-mix(in_srgb,var(--section)_75%,transparent)] hover:bg-[color-mix(in_srgb,var(--section)_18%,transparent)]">
                 <EyeIcon />{t('studio.asGuestShort2')}
               </a>
             )}
@@ -308,13 +308,13 @@ export default function Studio() {
               type="button"
               aria-haspopup="dialog"
               onClick={() => setEditing(true)}
-              className={cn('inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] shadow-card transition-colors max-md:flex-auto max-md:tracking-[-0.01em] md:h-10 md:justify-start md:gap-2 md:px-4 md:text-[14px]', editing ? 'border-ink bg-ink text-canvas' : 'border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15')}
+              className={cn('inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] shadow-card transition-colors max-md:flex-auto max-md:tracking-[-0.01em] md:h-10 md:justify-start md:gap-2 md:px-4 md:text-[14px]', editing ? 'border-ink bg-ink text-canvas' : 'border-[color-mix(in_srgb,var(--section)_40%,transparent)] bg-[color-mix(in_srgb,var(--section)_12%,transparent)] shadow-card transition-colors hover:border-[color-mix(in_srgb,var(--section)_75%,transparent)] hover:bg-[color-mix(in_srgb,var(--section)_18%,transparent)]')}
             >
               <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
               {t('studio.editProfile')}
             </button>
             {/* computers: the profile's address in one bubble, copied with a click, at the end of this row */}
-            {profile.slug && <span className="hidden min-w-0 md:flex md:min-w-[11rem] md:flex-1 md:items-center md:justify-end md:gap-2"><LiveDot profile={profile} /><LinkCopy url={shareUrl(profile)} text={prettyUrl(shareUrl(profile))} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 !border-accent/35 !bg-accent/10 !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] shadow-card hover:!border-accent/70" /></span>}
+            {profile.slug && <span className="hidden min-w-0 md:flex md:min-w-[11rem] md:flex-1 md:items-center md:justify-end md:gap-2"><LiveDot profile={profile} /><LinkCopy url={shareUrl(profile)} text={prettyUrl(shareUrl(profile))} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 !border-[color-mix(in_srgb,var(--section)_40%,transparent)] !bg-[color-mix(in_srgb,var(--section)_12%,transparent)] !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] shadow-card hover:!border-[color-mix(in_srgb,var(--section)_75%,transparent)]" /></span>}
           </>}
         />
         {/* the profile editor, opened by the button beside "as a guest", as a window over the page */}
@@ -603,7 +603,7 @@ function ProfileRing({ profile, works, go, onSetup, small }) {
   useEffect(() => value.on('change', v => setShown(Math.round(v))), [value]);
   useEffect(() => { const c = animate(value, percent, { duration: 1.2, ease }); return () => c.stop(); }, [percent, value]);
   return (
-    <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className={cn('inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15', small ? 'h-9 w-full justify-center px-3 text-[12.5px]' : 'h-9 pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4')}>
+    <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className={cn('inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--section)_40%,transparent)] bg-[color-mix(in_srgb,var(--section)_12%,transparent)] shadow-card transition-colors hover:border-[color-mix(in_srgb,var(--section)_75%,transparent)] hover:bg-[color-mix(in_srgb,var(--section)_18%,transparent)]', small ? 'h-9 w-full justify-center px-3 text-[12.5px]' : 'h-9 pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4')}>
       <svg viewBox="0 0 36 36" className={cn('-rotate-90', small ? 'size-5' : 'size-7')} aria-hidden>
         <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
         <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"
