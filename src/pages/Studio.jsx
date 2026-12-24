@@ -202,6 +202,12 @@ export default function Studio() {
             <p className="meta flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
               <PlanBadge plan={plan} />
+              {/* Economy has no badge of its own: its name as a tag, like the free plan's */}
+              {plan === 'standard' && (
+                <a href="/pricing" className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3.5 text-[12px] normal-case tracking-normal text-ink/80 shadow-card transition-colors hover:border-ink/40">
+                  <span className="size-1.5 rounded-full bg-accent" aria-hidden />{t('plan.standard')}
+                </a>
+              )}
               {/* free plan: the tag (the button to move up is in the row of buttons below) */}
               {!profile.is_admin && !planOf(profile).active && (
                 <span className="inline-flex text-[12px] normal-case tracking-normal">
