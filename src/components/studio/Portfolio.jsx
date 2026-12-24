@@ -712,7 +712,8 @@ function AlbumDetails({ album, albums, canHide, slug, hasPhotos, onSave }) {
   const field = 'h-10 rounded-xl border border-line bg-surface-2/50 px-3 text-base outline-none transition-colors placeholder:text-muted/70 focus:border-ink focus:bg-surface md:text-[14px]';
   return (
     <div className="grid content-start gap-3 rounded-[16px] border border-line bg-surface p-3 shadow-card">
-      <p className="text-[12.5px] text-muted">{t('album.details')}</p>
+      {/* "(optional)" a touch brighter than the rest, so it is noticed */}
+      <p className="text-[12.5px] text-muted">{t('album.details').replace(/\s*\(.*\)\s*$/, '')} <span className="text-ink/85">{t('album.details').match(/\(.*\)/)?.[0]}</span></p>
       <div className="grid gap-3">
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <input value={place} maxLength={ALBUM_PLACE_MAX} placeholder={t('album.placePh')} aria-label={t('album.place')}
