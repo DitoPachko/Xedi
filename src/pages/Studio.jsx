@@ -175,12 +175,20 @@ export default function Studio() {
             <p className="meta mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
               <PlanBadge plan={plan} />
-              {/* free plan: said quietly beside the status, with its limits on hover */}
+              {/* free plan: the tag, and right under it a button of the same size to move up */}
               {!profile.is_admin && !planOf(profile).active && (
-                <a href="/pricing" title={`${t('pricing.f.works', { n: PLANS.free.works })} · ${t('pricing.f.albums', { n: PLANS.free.albums })} · ${t('pricing.f.packages', { n: PLANS.free.packages })}`}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2 py-[3px] normal-case tracking-normal text-ink/80 transition-colors hover:border-ink/40">
-                  <span className="size-1.5 rounded-full bg-muted/70" aria-hidden />{t('studio.plan.freeTag')}
-                </a>
+                <span className="inline-grid gap-1 normal-case tracking-normal">
+                  <a href="/pricing" title={`${t('pricing.f.works', { n: PLANS.free.works })} · ${t('pricing.f.albums', { n: PLANS.free.albums })} · ${t('pricing.f.packages', { n: PLANS.free.packages })}`}
+                    className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 py-[4px] text-ink/80 transition-colors hover:border-ink/40">
+                    <span className="size-1.5 rounded-full bg-muted/70" aria-hidden />{t(planOf(profile).ended ? 'studio.plan.endedTag' : 'studio.plan.freeTag')}
+                  </a>
+                  <a href="/pricing"
+                    className="group relative inline-flex items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] px-2.5 py-[4px] font-medium text-white shadow-card transition-transform active:scale-[0.97]">
+                    <span aria-hidden className="buy-plan-shine pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-white/25 blur-[6px]" />
+                    <svg viewBox="0 0 20 20" className="size-3" fill="currentColor" aria-hidden><path d="M10 1.5l1.9 5.1 5.1 1.9-5.1 1.9L10 15.5l-1.9-5.1L3 8.5l5.1-1.9L10 1.5Zm6 11l.8 2.2 2.2.8-2.2.8L16 19.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" /></svg>
+                    {t(planOf(profile).ended ? 'studio.plan.renewBtn' : 'studio.plan.upgrade')}
+                  </a>
+                </span>
               )}
               <span className="inline-flex items-center gap-2 whitespace-nowrap"><StatusDot status={profile.status} />{t(`st.${profile.status}`)}</span>
             </p>
@@ -211,15 +219,6 @@ export default function Studio() {
               {t('studio.editProfile')}
               <svg viewBox="0 0 12 12" className={cn('size-2.5 transition-transform', editing && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="m3 4.5 3 3 3-3" /></svg>
             </button>
-            {/* no paid plan: the way to one, in the Pro card's blue, beside the other buttons */}
-            {!profile.is_admin && !planOf(profile).active && (
-              <a href="/pricing"
-                className="group relative inline-flex h-9 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] px-3.5 text-[12px] font-medium text-white shadow-card transition-transform active:scale-[0.97]">
-                <span aria-hidden className="buy-plan-shine pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-white/25 blur-[6px]" />
-                <svg viewBox="0 0 20 20" className="size-3.5" fill="currentColor" aria-hidden><path d="M10 1.5l1.9 5.1 5.1 1.9-5.1 1.9L10 15.5l-1.9-5.1L3 8.5l5.1-1.9L10 1.5Zm6 11l.8 2.2 2.2.8-2.2.8L16 19.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" /></svg>
-                {t(planOf(profile).ended ? 'studio.plan.renewBtn' : 'studio.plan.buy')}
-              </a>
-            )}
           </>}
         />
         {/* the profile editor, opened by the button beside "as a guest" */}

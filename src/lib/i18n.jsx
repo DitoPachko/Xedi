@@ -806,6 +806,8 @@ export const DICT = {
     'studio.plan.buy': "გეგმის შეძენა",
     'studio.plan.renewBtn': "გეგმის განახლება",
     'studio.plan.freeTag': "უფასო გეგმა",
+    'studio.plan.upgrade': "გეგმის გაუმჯობესება",
+    'studio.plan.endedTag': "გეგმა დასრულდა",
 
   },
 
@@ -1610,6 +1612,8 @@ export const DICT = {
     'studio.plan.buy': "Get a plan",
     'studio.plan.renewBtn': "Renew your plan",
     'studio.plan.freeTag': "Free plan",
+    'studio.plan.upgrade': "Upgrade plan",
+    'studio.plan.endedTag': "Plan ended",
 
   },
 };
