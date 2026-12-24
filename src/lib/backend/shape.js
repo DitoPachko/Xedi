@@ -123,8 +123,10 @@ export const normalizePhone = p => {
 };
 export const cleanInstagram = s => (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '');
 
-/** Albums: [{ id, title, cat? }] kept on the profile; each photo points at one with album_id.
- *  cat is the album's genre (one of the site's categories), optional. */
+/** Albums: [{ id, title, cat?, cover?, place?, date?, note?, hidden? }] kept on the profile, in the
+ *  order the photographer set; each photo points at one with album_id. cat: the album's genre;
+ *  cover: the id of the photo shown first; place / date ("2026-06") / note: a line about the shoot;
+ *  hidden: not on the profile, only for whoever has the album's link. */
 export const ALBUMS_MAX = 100;
 export const ALBUM_TITLE_MAX = 60;
 export const cleanAlbums = a => (Array.isArray(a) ? a : [])
@@ -134,6 +136,8 @@ export const cleanAlbums = a => (Array.isArray(a) ? a : [])
 export const albumCatPatches = (works, albumId, cat) => (!cat ? [] : works
   .filter(w => w.album_id === albumId && !(w.categories ?? []).includes(cat))
   .map(w => ({ id: w.id, categories: [...(w.categories ?? []).filter(c => c !== 'other'), cat] })));
+export const ALBUM_PLACE_MAX = 60;
+export const ALBUM_NOTE_MAX = 200;
 export const newAlbumId = () => `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /** Database rows → the object the public site renders. */
@@ -162,7 +166,14 @@ export function toCreator(p, works) {
     response: p.response_hours,
     rating: p.rating?.n ? p.rating : null,
     avatar: p.avatar_url ?? null,
-    albums: cleanAlbums(p.albums).map(a => ({ id: a.id, title: { ka: a.title, en: a.title }, cat: typeof a.cat === 'string' ? a.cat : null })),
+    albums: cleanAlbums(p.albums).map(a => ({
+      id: a.id, title: { ka: a.title, en: a.title }, cat: typeof a.cat === 'string' ? a.cat : null,
+      cover: typeof a.cover === 'string' ? a.cover : null,
+      place: typeof a.place === 'string' ? a.place.slice(0, ALBUM_PLACE_MAX) : '',
+      date: typeof a.date === 'string' && /^\d{4}(-\d{2})?$/.test(a.date) ? a.date : '',
+      note: typeof a.note === 'string' ? a.note.slice(0, ALBUM_NOTE_MAX) : '',
+      hidden: a.hidden === true,
+    })),
     plan: planOf(p).id,
     featured: !!p.featured,
     verified: !!p.verified,
@@ -186,6 +197,11 @@ export function toCreator(p, works) {
     albumId: w.album_id ?? null,
     featured: !!w.featured,
   }));
+  // Photos in a hidden album stay off the profile, the feed and the genre pages: only the album's
+  // own link (?album=<id>) shows them, from creator.unlisted.
+  const hiddenAlbums = new Set(creator.albums.filter(a => a.hidden).map(a => a.id));
+  creator.unlisted = creator.works.filter(w => hiddenAlbums.has(w.albumId));
+  if (creator.unlisted.length) creator.works = creator.works.filter(w => !hiddenAlbums.has(w.albumId));
   creator.cover = creator.works.find(w => w.id === p.cover_work_id)
     ?? creator.works.find(w => w.kind === 'photo' && w.w >= w.h)
     ?? creator.works[0]

@@ -169,7 +169,7 @@ grant execute on function public.intro_offers_left() to anon, authenticated;
 alter table public.profiles add column if not exists albums jsonb not null default '[]';
 alter table public.profiles drop constraint if exists profiles_albums_check;
 alter table public.profiles add constraint profiles_albums_check
-  check (jsonb_typeof(albums) = 'array' and jsonb_array_length(albums) <= 100 and length(albums::text) <= 20000);
+  check (jsonb_typeof(albums) = 'array' and jsonb_array_length(albums) <= 100 and length(albums::text) <= 60000);
 alter table public.works add column if not exists album_id text;
 -- Front-page picks, set by an admin: a photographer in "Spotlight", a photo in "Up close".
 alter table public.profiles add column if not exists featured boolean not null default false;

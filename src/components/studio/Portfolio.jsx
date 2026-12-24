@@ -4,12 +4,12 @@ import { albumUrl } from '../../lib/shareCard';
 import { AnimatePresence, Reorder, motion, useDragControls } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { CATEGORIES } from '../../data/catalog';
-import { ALBUMS_MAX, ALBUM_TITLE_MAX, albumCatPatches, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
+import { ALBUMS_MAX, ALBUM_NOTE_MAX, ALBUM_PLACE_MAX, ALBUM_TITLE_MAX, albumCatPatches, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
 import { limitsOf, planOf } from '../../lib/plans';
 import { exifLine, sortByTaken } from '../../lib/backend/exif';
-import { cn } from '../../lib/util';
+import { cn, fmtMonth } from '../../lib/util';
 import { CheckIcon } from '../Icons';
-import { Card, Chip, Spinner, useErrorText } from './ui';
+import { Card, Chip, Spinner, Toggle, useErrorText } from './ui';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp';
 const ease = [0.16, 1, 0.3, 1];
@@ -115,14 +115,53 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
 
   const commitOrder = () => backend.reorderWorks(works.map(w => w.id)).catch(() => {});
 
+  // The open album's cover: the photo picked for it, else its first.
+  const albumInfo = albums.find(a => a.id === album);
+  const coverId = (albumInfo?.cover && shown.some(w => w.id === albumInfo.cover)) ? albumInfo.cover : shown[0]?.id;
+  const setAlbumCover = id => saveAlbums(albums.map(a => (a.id === album ? { ...a, cover: id } : a)));
+  const moveAlbum = (id, dir) => {
+    const i = albums.findIndex(a => a.id === id); const j = i + dir;
+    if (i < 0 || j < 0 || j >= albums.length) return;
+    const next = [...albums]; [next[i], next[j]] = [next[j], next[i]];
+    saveAlbums(next);
+  };
+
+  // Several photos at once: tap "Select", tick photos, then move or delete them together.
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkConfirm, setBulkConfirm] = useState(false);
+  useEffect(() => { setPicking(false); setPicked(new Set()); setBulkConfirm(false); }, [album]);
+  const togglePick = id => setPicked(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const endPick = () => { setPicking(false); setPicked(new Set()); setBulkConfirm(false); };
+  const bulkMove = async to => {
+    if (!to) return;
+    setBulkBusy(true);
+    try {
+      for (const id of picked) {
+        const nw = await backend.updateWork(id, { album_id: to }).catch(() => null);
+        if (nw) setWorks(ws => ws.map(x => (x.id === nw.id ? nw : x)));
+      }
+    } finally { setBulkBusy(false); endPick(); onChanged(); }
+  };
+  const bulkDelete = async () => {
+    setBulkBusy(true);
+    try {
+      for (const id of picked) {
+        await backend.deleteWork(id).then(() => setWorks(ws => ws.filter(x => x.id !== id))).catch(() => {});
+      }
+    } finally { setBulkBusy(false); endPick(); onChanged(); }
+  };
+
   return (
     <div ref={top} className="grid grid-cols-[minmax(0,1fr)] gap-5 pb-24">
       {!albums.length && !loose.length ? (
         <FirstAlbum onCreate={createAlbum} />
       ) : !album ? (
-        <AlbumGrid albums={albums} works={works} loose={loose} max={limitsOf(profile).albums} total={works.length} onOpen={openAlbum} onCreate={createAlbum} />
+        <AlbumGrid albums={albums} works={works} loose={loose} max={limitsOf(profile).albums} total={works.length} onOpen={openAlbum} onCreate={createAlbum} onMove={moveAlbum} />
       ) : (
         <AlbumBar slug={profile.slug} albums={albums} works={works} loose={loose.length} active={album} onBack={() => openAlbum(null)} onSave={saveAlbums} fresh={fresh}
+          canHide={!!limitsOf(profile).custom}
           onCat={async (id, cat) => {
             // the album's genre goes onto its photos too, so they show under that genre on the site
             await saveAlbums(albums.map(a => (a.id === id ? { ...a, cat: cat || undefined } : a)));
@@ -197,9 +236,15 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       {/* the open album's photos */}
       {album && (
       <Card className="!p-2 sm:!p-3 md:!p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-2 pb-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-3 pt-2">
           <p className="meta">{t('album.count', { n: shown.length })}</p>
-          <p className="text-[12.5px] text-muted">{album === 'none' ? t('album.looseHint') : !shown.length ? t('album.empty') : t('studio.works.hint')}</p>
+          {shown.length > 1 && (
+            <button type="button" onClick={() => (picking ? endPick() : setPicking(true))}
+              className={cn('h-9 rounded-full border px-4 text-[13px] transition-colors', picking ? 'border-ink bg-ink text-canvas' : 'border-line hover:border-ink/40')}>
+              {t(picking ? 'album.pickDone' : 'album.pick')}
+            </button>
+          )}
+          <p className="w-full text-[12.5px] text-muted">{picking ? t('album.pickHint') : album === 'none' ? t('album.looseHint') : !shown.length ? t('album.empty') : t('studio.works.hint')}</p>
         </div>
         {overLimit > 0 && (
           <p className="mx-2 mb-3 rounded-xl bg-accent/8 px-3 py-2.5 text-[13px] leading-relaxed text-ink/85">
@@ -209,6 +254,8 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         <Reorder.Group axis="y" values={shown} onReorder={reorderShown} className="grid gap-2">
           {shown.map((w, i) => (
             <WorkRow key={w.id} work={w} index={i} albums={albums} offPlan={!w.hidden && !shownIds.has(w.id)} isCover={profile.cover_work_id === w.id} backend={backend}
+              isAlbumCover={inAlbum && coverId === w.id} onAlbumCover={inAlbum ? () => setAlbumCover(w.id) : null}
+              picking={picking} picked={picked.has(w.id)} onPick={() => togglePick(w.id)}
               onCommitOrder={commitOrder}
               onChange={nw => setWorks(ws => ws.map(x => (x.id === nw.id ? nw : x)))}
               onDelete={() => setWorks(ws => ws.filter(x => x.id !== w.id))}
@@ -216,13 +263,46 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
             />
           ))}
         </Reorder.Group>
+        {/* What to do with the ticked photos: stays in view at the bottom while ticking. */}
+        <AnimatePresence>
+          {picking && picked.size > 0 && (
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.25, ease }}
+              className="sticky bottom-24 z-10 mt-3 grid gap-2 rounded-2xl border border-line bg-surface p-3 shadow-lift md:bottom-6">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[14px] font-medium">{t('album.picked', { n: picked.size })}</span>
+                <button type="button" onClick={() => setPicked(picked.size === shown.length ? new Set() : new Set(shown.map(w => w.id)))} className="rounded-full px-3 py-1.5 text-[12.5px] text-muted hover:bg-surface-2 hover:text-ink">
+                  {t(picked.size === shown.length ? 'album.pickNone' : 'album.pickAll')}
+                </button>
+              </div>
+              {bulkConfirm ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 text-[13px]">{t('album.pickDeleteQ', { n: picked.size })}</span>
+                  <button type="button" onClick={() => setBulkConfirm(false)} className="h-10 rounded-full px-4 text-[13px] hover:bg-surface-2">{t('studio.w.no')}</button>
+                  <button type="button" disabled={bulkBusy} onClick={bulkDelete} className="inline-flex h-10 items-center gap-2 rounded-full bg-danger px-4 text-[13px] font-medium text-white">{bulkBusy && <Spinner className="size-3.5" />}{t('studio.w.yes')}</button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  {albums.filter(a => a.id !== album).length > 0 && (
+                    <select value="" disabled={bulkBusy} onChange={e => bulkMove(e.target.value)} aria-label={t('album.pickMove')}
+                      className="h-10 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-base outline-none focus:border-ink md:text-[13.5px]">
+                      <option value="">{t('album.pickMove')}</option>
+                      {albums.filter(a => a.id !== album).map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
+                    </select>
+                  )}
+                  <button type="button" disabled={bulkBusy} onClick={() => setBulkConfirm(true)} className="h-10 rounded-full border border-line px-4 text-[13px] text-danger transition-colors hover:bg-danger/10">{t('album.pickDelete')}</button>
+                  {bulkBusy && <Spinner className="size-4 text-muted" />}
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </Card>
       )}
     </div>
   );
 }
 
-function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, onDelete, onCover, onCommitOrder }) {
+function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, onDelete, onCover, onCommitOrder, isAlbumCover, onAlbumCover, picking, picked, onPick }) {
   const { t } = useI18n();
   const controls = useDragControls();
   const [open, setOpen] = useState(false);
@@ -252,7 +332,12 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
       whileDrag={{ scale: 1.015, boxShadow: 'var(--shadow-lift)', zIndex: 5 }}
       className="relative overflow-hidden rounded-xl border border-line bg-surface"
     >
-      <div className="flex items-center gap-2 p-1.5 sm:gap-3 sm:p-2.5">
+      <div className={cn('flex items-center gap-2 p-1.5 sm:gap-3 sm:p-2.5', picking && 'cursor-pointer', picked && 'bg-accent/8')} onClick={picking ? onPick : undefined}>
+        {picking ? (
+          <span role="checkbox" aria-checked={picked} aria-label={title || t('studio.w.untitled')} className={cn('grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors', picked ? 'border-accent bg-accent text-white' : 'border-line-2')}>
+            {picked && <CheckIcon className="size-3.5" />}
+          </span>
+        ) : (
         <button
           type="button"
           aria-label={t('studio.w.drag')}
@@ -261,14 +346,16 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
         >
           <svg viewBox="0 0 10 16" className="h-4 w-2.5" aria-hidden>{[3, 8, 13].flatMap(y => [2, 8].map(x => <circle key={`${x}${y}`} cx={x} cy={y} r="1.3" fill="currentColor" />))}</svg>
         </button>
+        )}
 
-        <button type="button" onClick={() => setOpen(o => !o)} className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-surface-2 sm:size-16 md:size-20" style={{ backgroundColor: w.tone }} aria-label={t('studio.w.edit')}>
+        <button type="button" onClick={picking ? undefined : () => setOpen(o => !o)} tabIndex={picking ? -1 : undefined} className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-surface-2 sm:size-16 md:size-20" style={{ backgroundColor: w.tone }} aria-label={t('studio.w.edit')}>
           {w.thumb_url && <img src={w.thumb_url} alt="" draggable="false" className={cn('size-full object-cover transition-[opacity,filter] duration-300', (w.hidden || offPlan) && 'opacity-40 grayscale')} />}
           <span className="absolute left-1 top-1 rounded-full bg-surface/90 px-1.5 font-mono text-[10px] text-ink">{String(index + 1).padStart(2, '0')}</span>
-          {isCover && <span className="absolute inset-x-0 bottom-0 bg-ink/75 py-0.5 text-center text-[10px] text-canvas">{t('studio.w.coverShort')}</span>}
+          {isAlbumCover && <span className="absolute inset-x-0 bottom-0 bg-ink/75 py-0.5 text-center text-[10px] text-canvas">{t('studio.w.coverShort')}</span>}
+          {isCover && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-surface/90 text-ink" title={t('studio.w.isCover')}><svg viewBox="0 0 20 20" className="size-2.5" aria-hidden><path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill="currentColor" /></svg></span>}
         </button>
 
-        <button type="button" onClick={() => setOpen(o => !o)} className="min-w-0 flex-1 text-left">
+        <button type="button" onClick={picking ? undefined : () => setOpen(o => !o)} tabIndex={picking ? -1 : undefined} className="min-w-0 flex-1 text-left">
           <span className={cn('block truncate text-[14px]', !title && 'text-muted')}>{title || t('studio.w.untitled')}</span>
           <span className="mt-0.5 block truncate text-[12px] text-muted">
             {[album?.title ?? t('album.none'), ...w.categories.slice(0, 2).map(c => t(`cat.${c}`))].join(' · ')}
@@ -277,6 +364,7 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
           {offPlan && <span className="mt-0.5 block text-[12px] text-muted">{t('studio.w.offPlan')}</span>}
         </button>
 
+        {!picking && (
         <div className="flex shrink-0 items-center gap-0.5">
           {saving && <Spinner className="mr-1 size-3.5 text-muted" />}
           {w.kind === 'photo' && (
@@ -291,6 +379,7 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
             <path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />
           </IconBtn>
         </div>
+        )}
       </div>
 
       {/* delete: its own line, so nothing squeezes on a phone */}
@@ -342,6 +431,13 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
                   {[...CATEGORIES, 'other'].map(c => <Chip key={c} active={w.categories.includes(c)} onClick={() => toggleCat(c)}>{t(`cat.${c}`)}</Chip>)}
                 </div>
               </div>
+              {w.kind === 'photo' && onAlbumCover && (
+                <button type="button" onClick={isAlbumCover ? undefined : onAlbumCover} disabled={isAlbumCover}
+                  className={cn('inline-flex h-10 items-center gap-2 justify-self-start rounded-full border px-4 text-[13px] transition-colors', isAlbumCover ? 'border-ink bg-ink text-canvas' : 'border-line hover:border-ink')}>
+                  {isAlbumCover && <CheckIcon className="size-3.5" />}
+                  {t(isAlbumCover ? 'studio.w.isAlbumCover' : 'studio.w.albumCover')}
+                </button>
+              )}
               {w.kind === 'photo' && (
                 <button type="button" onClick={isCover ? undefined : onCover} disabled={isCover}
                   className={cn('inline-flex h-10 items-center gap-2 justify-self-start rounded-full border px-4 text-[13px] transition-colors sm:hidden', isCover ? 'border-ink bg-ink text-canvas' : 'border-line hover:border-ink')}>
@@ -372,7 +468,7 @@ function IconBtn({ label, onClick, active, danger, className, children }) {
 
 /** All · each album · + new album. With an album picked: rename or delete it. */
 /** An open album: back to all albums, its name (edit in place), its link and delete. */
-function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onDelete, fresh, slug }) {
+function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onDelete, fresh, slug, canHide }) {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState(false);
   const current = albums.find(a => a.id === active);
@@ -421,12 +517,60 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onDelet
       ) : (
         <p className="text-[17px] font-medium">{t('album.none')}</p>
       )}
+      {current && <AlbumDetails key={current.id} album={current} canHide={canHide} slug={slug} hasPhotos={count > 0}
+        onSave={patch => onSave(albums.map(a => (a.id === current.id ? { ...a, ...patch } : a)))} />}
     </motion.div>
   );
 }
 
+const YEARS = (() => { const y = new Date().getFullYear(); return Array.from({ length: 16 }, (_, i) => String(y - i)); })();
+
+/** An album's optional line about the shoot (place, month, a few words) and its "link only" switch. */
+function AlbumDetails({ album, canHide, slug, hasPhotos, onSave }) {
+  const { t, lang } = useI18n();
+  const [place, setPlace] = useState(album.place ?? '');
+  const [note, setNote] = useState(album.note ?? '');
+  const [y, m] = String(album.date ?? '').split('-');
+  const commit = (k, v, max) => { const c = v.replace(/\s+/g, ' ').trim().slice(0, max); if (c !== (album[k] ?? '')) onSave({ [k]: c || undefined }); };
+  const setDate = (ny, nm) => onSave({ date: ny ? (nm ? `${ny}-${nm}` : ny) : undefined });
+  const field = 'h-10 rounded-xl border border-line bg-surface-2/50 px-3 text-base outline-none transition-colors placeholder:text-muted/70 focus:border-ink focus:bg-surface md:text-[14px]';
+  return (
+    <div className="grid gap-3 rounded-[16px] border border-line bg-surface p-3 shadow-card">
+      <p className="text-[12.5px] text-muted">{t('album.details')}</p>
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <input value={place} maxLength={ALBUM_PLACE_MAX} placeholder={t('album.placePh')} aria-label={t('album.place')}
+          onChange={e => setPlace(e.target.value)} onBlur={() => commit('place', place, ALBUM_PLACE_MAX)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} className={field} />
+        <div className="grid grid-cols-2 gap-2 sm:contents">
+          <select value={m ?? ''} disabled={!y} onChange={e => setDate(y, e.target.value)} aria-label={t('album.month')} className={cn(field, !m && 'text-muted')}>
+            <option value="">{t('album.month')}</option>
+            {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map(mm => <option key={mm} value={mm}>{fmtMonth(`2000-${mm}`, lang).replace(' 2000', '')}</option>)}
+          </select>
+          <select value={y ?? ''} onChange={e => setDate(e.target.value, m)} aria-label={t('album.year')} className={cn(field, !y && 'text-muted')}>
+            <option value="">{t('album.year')}</option>
+            {YEARS.map(yy => <option key={yy} value={yy}>{yy}</option>)}
+          </select>
+        </div>
+      </div>
+      <textarea value={note} maxLength={ALBUM_NOTE_MAX} rows={2} placeholder={t('album.notePh')} aria-label={t('album.note')}
+        onChange={e => setNote(e.target.value)} onBlur={() => commit('note', note, ALBUM_NOTE_MAX)}
+        className={cn(field, 'h-auto resize-none py-2.5 leading-relaxed')} />
+      <div className="grid gap-1.5 border-t border-line pt-3">
+        {canHide ? (
+          <Toggle checked={!!album.hidden} onChange={v => onSave({ hidden: v || undefined })} label={<span className="grid"><span>{t('album.hidden')}</span><span className="text-[12.5px] text-muted">{t('album.hiddenSub')}</span></span>} />
+        ) : (
+          <a href="/pricing" className="flex items-center gap-3 text-[14px] text-muted">
+            <span className="grid h-7 w-12 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[12px]">Pro</span>
+            <span className="grid"><span className="text-ink/80">{t('album.hidden')}</span><span className="text-[12.5px]">{t('album.hiddenPro')}</span></span>
+          </a>
+        )}
+        {album.hidden && canHide && slug && hasPhotos && <LinkCopy url={albumUrl({ slug }, album.id)} text={t('album.copyLink')} />}
+      </div>
+    </div>
+  );
+}
+
 /** All albums as cover cards (first photo, name, count); one more card makes a new album. */
-function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate }) {
+function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove }) {
   const { t } = useI18n();
   const [creating, setCreating] = useState(false);
   // No photos anywhere yet: one empty album card next to "New album" says nothing. Show only
@@ -439,25 +583,34 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate }) {
       <p className="meta">{t('album.title')} · {t('album.count', { n: total })}</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {cards.map((a, i) => {
-          const cover = (a.list.find(w => w.thumb_url && !w.hidden) ?? a.list.find(w => w.thumb_url))?.thumb_url;
+          const cover = (a.list.find(w => w.id === a.cover && w.thumb_url) ?? a.list.find(w => w.thumb_url && !w.hidden) ?? a.list.find(w => w.thumb_url))?.thumb_url;
+          const pos = albums.findIndex(x => x.id === a.id);
+          const arrow = 'grid size-8 place-items-center rounded-full bg-black/55 text-white backdrop-blur transition-colors hover:bg-black/75 disabled:opacity-0';
           return (
-            <motion.button
-              key={a.id}
-              type="button"
-              onClick={() => onOpen(a.id)}
-              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: i * 0.04, ease }}
-              whileTap={{ scale: 0.97 }}
-              className="group grid gap-2 text-left"
-            >
-              <span className="relative block aspect-[4/5] overflow-hidden rounded-[14px] border border-line bg-surface-2 shadow-card">
-                {cover && <img src={cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />}
-                <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white backdrop-blur">{a.list.length}</span>
-              </span>
-              <span className="min-w-0 px-0.5">
-                <span className="block truncate text-[14px] font-medium">{a.title}</span>
-                {a.cat && <span className="block truncate text-[12px] text-muted">{t(`cat.${a.cat}`)}</span>}
-              </span>
-            </motion.button>
+            <motion.div key={a.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: i * 0.04, ease }} className="relative">
+              <motion.button type="button" onClick={() => onOpen(a.id)} whileTap={{ scale: 0.97 }} className="group grid w-full gap-2 text-left">
+                <span className="relative block aspect-[4/5] overflow-hidden rounded-[14px] border border-line bg-surface-2 shadow-card">
+                  {cover && <img src={cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />}
+                  <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white backdrop-blur">{a.list.length}</span>
+                </span>
+                <span className="min-w-0 px-0.5">
+                  <span className="block truncate text-[14px] font-medium">{a.title}</span>
+                  {a.cat && <span className="block truncate text-[12px] text-muted">{t(`cat.${a.cat}`)}</span>}
+                  {a.hidden && <span className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-accent"><svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>{t('album.hiddenTag')}</span>}
+                </span>
+              </motion.button>
+              {/* Order on the profile: move the album one place earlier or later. */}
+              {pos >= 0 && albums.length > 1 && (
+                <span className="absolute right-2 top-2 flex gap-1.5">
+                  <button type="button" disabled={pos === 0} onClick={() => onMove(a.id, -1)} aria-label={t('album.moveEarlier')} title={t('album.moveEarlier')} className={arrow}>
+                    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M10 3 5 8l5 5" /></svg>
+                  </button>
+                  <button type="button" disabled={pos === albums.length - 1} onClick={() => onMove(a.id, 1)} aria-label={t('album.moveLater')} title={t('album.moveLater')} className={arrow}>
+                    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M6 3l5 5-5 5" /></svg>
+                  </button>
+                </span>
+              )}
+            </motion.div>
           );
         })}
         {atLimit ? (

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
-import { cn, money } from '../../lib/util';
+import { cn, fmtMonth, money } from '../../lib/util';
 import { useLightbox } from '../Lightbox';
 import { FadeImage, altOf } from '../WorkCard';
 import HoloCard from '../motion/HoloCard';
@@ -45,12 +45,19 @@ export function TabPanel({ id, children }) {
 
 export function PhotosPanel({ creator }) {
   const open = useLightbox();
-  const { t, L } = useI18n();
-  const all = creator.works.filter(w => w.kind === 'photo');
-  // The profile shows albums only. Albums with at least one photo; their cover is the
-  // first. Older photos outside any album gather in "Other photos".
+  const { t, L, lang } = useI18n();
+  // A hidden album shows only to whoever opens its link (?album=<id>).
+  const [asked] = useState(() => new URLSearchParams(location.search).get('album'));
+  const all = [...creator.works, ...(creator.unlisted ?? []).filter(w => w.albumId === asked)].filter(w => w.kind === 'photo');
+  // The profile shows albums only, in the photographer's order, those with at least one photo;
+  // the chosen cover leads, else the first photo. Older photos outside any album gather in "Other photos".
   const listed = (creator.albums ?? [])
-    .map(a => ({ ...a, photos: all.filter(w => w.albumId === a.id) }))
+    .filter(a => !a.hidden || a.id === asked)
+    .map(a => {
+      const photos = all.filter(w => w.albumId === a.id);
+      const c = photos.findIndex(w => w.id === a.cover);
+      return { ...a, photos: c > 0 ? [photos[c], ...photos.slice(0, c), ...photos.slice(c + 1)] : photos };
+    })
     .filter(a => a.photos.length);
   const inAlbums = new Set(listed.flatMap(a => a.photos.map(w => w.id)));
   const rest = all.filter(w => !inAlbums.has(w.id));
@@ -58,7 +65,6 @@ export function PhotosPanel({ creator }) {
   // An album link (?album=<id>) opens that album. Otherwise computers open the first album,
   // while phones start from the album covers, so visitors learn to browse by album.
   const [album, setAlbum] = useState(() => {
-    const asked = new URLSearchParams(location.search).get('album');
     if (asked && albums.some(a => a.id === asked)) return asked;
     return matchMedia('(min-width: 768px)').matches ? null : 'covers';
   });
@@ -116,7 +122,8 @@ export function PhotosPanel({ creator }) {
           <div className="mb-8 mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line pb-6 md:mb-10 md:mt-8">
             <div className="min-w-0">
               <h3 className="font-display text-[clamp(1.9rem,1.2rem+2.6vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.035em]">{name(current)}</h3>
-              <p className="meta mt-2">{[L(creator.name), t('album.count', { n: current.photos.length })].join(' · ')}</p>
+              <p className="meta mt-2">{[L(creator.name), current.place, fmtMonth(current.date, lang), t('album.count', { n: current.photos.length })].filter(Boolean).join(' · ')}</p>
+              {current.note && <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-ink/80">{current.note}</p>}
             </div>
             {!creator.preview && <span className="hidden md:block"><LinkCopy share url={albumUrl(creator, current.id)} title={`${name(current)} · ${L(creator.name)}`} text={t('album.share')} /></span>}
           </div>

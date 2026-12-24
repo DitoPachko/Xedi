@@ -26,6 +26,13 @@ export const money = (n, lang) => {
 
 const KA_MONTHS = ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'];
 /** "2027-03-03" → "3 მარტი 2027" / "3 March 2027". Georgian months are spelled out because browsers often lack them. */
+/** "2026-06" → "ივნისი 2026" / "June 2026" (an album's month). */
+export const fmtMonth = (ym, lang) => {
+  const [y, m] = String(ym ?? '').split('-').map(Number);
+  if (!y) return '';
+  if (!m || m > 12) return String(y);
+  return lang === 'ka' ? `${KA_MONTHS[m - 1]} ${y}` : new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+};
 export const fmtDay = (ymd, lang) => {
   if (!ymd) return '';
   const [y, m, d] = ymd.slice(0, 10).split('-').map(Number);

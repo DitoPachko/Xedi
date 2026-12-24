@@ -100,11 +100,16 @@ const firstWork = ws => (ws ?? []).filter(w => !w.hidden).sort((a, b) => a.posit
 async function profileMeta(slug, origin, albumId) {
   const row = await sb(`profiles?slug=eq.${encodeURIComponent(slug)}&status=eq.approved&select=slug,name_ka,name_en,role,role_custom,city,bio_ka,bio_en,avatar_path,instagram,cover_work_id,albums,packages,works(id,full_path,thumb_path,title_ka,title_en,position,hidden,album_id)`);
   if (row) {
-    const w = row.works?.find(x => x.id === row.cover_work_id && !x.hidden) ?? firstWork(row.works);
+    // Photos in a "link only" album: never on the profile's preview, only on that album's own link.
+    const hiddenAlbums = new Set((Array.isArray(row.albums) ? row.albums : []).filter(a => a && a.hidden === true).map(a => a.id));
+    const allWorks = row.works ?? [];
+    row.works = allWorks.filter(x => !hiddenAlbums.has(x.album_id));
+    const w = row.works.find(x => x.id === row.cover_work_id && !x.hidden) ?? firstWork(row.works);
     const name = pick(row.name_ka, row.name_en);
     // /<username>?album=<id>: the preview shows that album (its name and first photo).
     const album = albumId && (Array.isArray(row.albums) ? row.albums : []).find(a => a && a.id === albumId);
-    const albumWork = album && firstWork((row.works ?? []).filter(x => x.album_id === album.id));
+    const inAlbum = album ? allWorks.filter(x => x.album_id === album.id) : [];
+    const albumWork = album && (inAlbum.find(x => x.id === album.cover && !x.hidden) ?? firstWork(inAlbum));
     if (album && albumWork) {
       return {
         title: `${clip(String(album.title ?? ''), 80)} · ${name}`,
@@ -112,6 +117,7 @@ async function profileMeta(slug, origin, albumId) {
         image: fileUrl(albumWork.full_path),
         to: `/${row.slug}?album=${encodeURIComponent(album.id)}`,
         canonical: `${origin}/${row.slug}?album=${encodeURIComponent(album.id)}`,
+        thin: album.hidden === true,
         body: `<h1>${esc(String(album.title ?? ''))}</h1><p><a href="/${esc(row.slug)}">${esc(name)}</a>, ${esc(roleOf(row))}</p>`,
       };
     }
