@@ -9,7 +9,7 @@ import { Card, CardTitle, Input, SaveBar, Segmented, TextArea, useDraft, useErro
 const ease = [0.16, 1, 0.3, 1];
 
 /** Price packages (one to start, up to four) and one free-text equipment note. */
-export default function PackagesForm({ backend, profile, onSaved }) {
+export default function PackagesForm({ backend, profile, onSaved, aside }) {
   const { t, lang } = useI18n();
   const errorText = useErrorText();
   const [textLang, setTextLang] = useState(lang);
@@ -141,6 +141,8 @@ export default function PackagesForm({ backend, profile, onSaved }) {
         </motion.div>
       </LayoutGroup>
 
+      {/* gear and, beside it, the page's stats: one row on wide screens */}
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
       <Card>
         <CardTitle sub={t('studio.g.intro')}>{t('gear.title')}</CardTitle>
         <TextArea
@@ -153,6 +155,8 @@ export default function PackagesForm({ backend, profile, onSaved }) {
         />
         <p className="meta mt-2 text-right">{draft.gear.length} / {GEAR_MAX}</p>
       </Card>
+      {aside}
+      </div>
 
       <SaveBar dirty={form.dirty} saving={form.saving} saved={form.saved} error={form.error ? errorText(form.error) : null} onSave={form.save} onReset={form.reset} />
     </div>

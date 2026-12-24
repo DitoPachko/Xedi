@@ -43,7 +43,7 @@ export default function Stats({ backend, profile, works = 0 }) {
 
   if (!open) {
     return (
-      <Card className="lg:col-span-2">
+      <Card>
         <p className="meta mb-4">{t('stats.title')}</p>
         {totals}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
@@ -61,7 +61,7 @@ export default function Stats({ backend, profile, works = 0 }) {
   const total = k => Object.values(byKind[k]).reduce((a, b) => a + b, 0);
 
   return (
-    <Card className="lg:col-span-2">
+    <Card>
       <p className="meta mb-4">{t('stats.title')}</p>
       {totals}
       <div className="mt-5 flex flex-wrap items-baseline justify-between gap-2">

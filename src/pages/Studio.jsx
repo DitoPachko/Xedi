@@ -29,7 +29,8 @@ import ScrollTabs from '../components/ScrollTabs';
 import Onboarding, { resetOnboarded, shouldOnboard } from '../components/studio/Onboarding';
 
 const ease = [0.16, 1, 0.3, 1];
-const TABS = ['portfolio', 'packages', 'overview', 'calendar', 'requests'];
+// packages (with gear and stats side by side), the calendar, then the plan and payments, then requests
+const TABS = ['portfolio', 'packages', 'calendar', 'overview', 'requests'];
 // room taken at the top: the menu bar, plus the sticky section row on computers
 // (on phones the section bar sits at the bottom of the screen)
 const offsetTop = () => (typeof innerWidth !== 'undefined' && innerWidth >= 768 ? 150 : 96);
@@ -176,7 +177,7 @@ export default function Studio() {
           <div>
             <AvatarZoom backend={backend} profile={profile} name={name} plan={plan} onSaved={onSaved} />
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex min-w-0 translate-y-1.5 flex-wrap items-center gap-x-3 gap-y-2 md:translate-y-2.5">
             <p className="max-w-full truncate text-[19px] font-medium leading-tight md:text-[24px]">{name}</p>
             <p className="meta flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
@@ -272,7 +273,7 @@ export default function Studio() {
             </h2>
             {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
             {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} onFocus={setAlbumOpen} closeKey={closeAlbum} />}
-            {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
+            {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} aside={<Stats backend={backend} profile={profile} works={works.filter(w => !w.hidden).length} />} />}
             {k === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
             {k === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} onSaved={onSaved} />}
           </section>
@@ -426,7 +427,7 @@ function EyeIcon() {
 }
 
 const TAB_ICONS = {
-  overview: <><path d="M4 20V10M10 20V4M16 20v-7M21 20H3" /></>,
+  overview: <><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h4" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4.5 21c1.2-4 4-6 7.5-6s6.3 2 7.5 6" /></>,
   portfolio: <><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="2" /><path d="m3.5 18 5-5 4 4 3-3 5 5" /></>,
   packages: <><path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z" /><path d="M3 8.5V16l9 4.5 9-4.5V8.5M12 13v7.5" /></>,
@@ -471,8 +472,7 @@ function StatusDot({ status }) {
 
 function Overview({ backend, profile, works, go }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <Stats backend={backend} profile={profile} works={works.filter(w => !w.hidden).length} />
+    <div className="grid gap-5">
       <PaymentsCard backend={backend} profile={profile} works={works} go={go} />
     </div>
   );

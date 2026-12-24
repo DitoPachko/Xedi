@@ -19,7 +19,7 @@ export default function BusyDates({ backend, profile, onSaved }) {
 
   const open = !!PLANS[planOf(profile).id]?.calendar;
   return (
-    <div className="grid gap-5 pb-24 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid gap-5 pb-24 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
       {!open && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2/50 px-5 py-4 text-[14px] lg:col-span-2">
           <span className="text-muted">{t('cal.locked')}</span>
@@ -28,10 +28,10 @@ export default function BusyDates({ backend, profile, onSaved }) {
       )}
       <Card>
         <CardTitle sub={t('cal.studioSub')}>{t('cal.title')}</CardTitle>
-        <Calendar busy={busy} onPick={toggle} labelFree={t('cal.free')} labelBusy={t('cal.busy')} className="mt-6" />
+        <Calendar busy={busy} onPick={toggle} months={1} labelFree={t('cal.free')} labelBusy={t('cal.busy')} className="mt-5" />
         <CalendarLegend free={t('cal.free')} busy={t('cal.busy')} />
       </Card>
-      <div className="grid content-start gap-5">
+      <div className="grid content-start gap-5 md:grid-cols-2">
         <Card>
           <Toggle checked={form.draft.available} onChange={v => form.set('available', v)} label={t('studio.f.available')} />
           <p className="mt-3 text-[13px] leading-relaxed text-muted">{t('cal.availableHint')}</p>
