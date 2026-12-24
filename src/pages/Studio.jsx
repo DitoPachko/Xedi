@@ -12,7 +12,6 @@ import { MIN_WORKS, completeness, missing } from '../lib/backend/shape';
 import { cn, fmtDay, initials } from '../lib/util';
 import { PLANS, planOf } from '../lib/plans';
 import { Usage } from '../components/studio/Portfolio';
-import FreePlanBox from '../components/studio/FreePlanBox';
 import SpecularButton from '../components/motion/SpecularButton';
 import { Card, Notice, Spinner, useErrorText } from '../components/studio/ui';
 import ProfileForm from '../components/studio/ProfileForm';
@@ -176,18 +175,21 @@ export default function Studio() {
             <p className="meta mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
               <PlanBadge plan={plan} />
+              {/* free plan: said quietly beside the status, with its limits on hover */}
+              {!profile.is_admin && !planOf(profile).active && (
+                <a href="/pricing" title={`${t('pricing.f.works', { n: PLANS.free.works })} · ${t('pricing.f.albums', { n: PLANS.free.albums })} · ${t('pricing.f.packages', { n: PLANS.free.packages })}`}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2 py-[3px] normal-case tracking-normal text-ink/80 transition-colors hover:border-ink/40">
+                  <span className="size-1.5 rounded-full bg-muted/70" aria-hidden />{t('studio.plan.freeTag')}
+                </a>
+              )}
               <span className="inline-flex items-center gap-2 whitespace-nowrap"><StatusDot status={profile.status} />{t(`st.${profile.status}`)}</span>
             </p>
           </div>
           </div>
-          {/* computers: the plan box beside the name; phones get it below */}
-          <div className="hidden w-[24rem] shrink-0 md:block">{!profile.is_admin && planOf(profile).id === 'free' && !planOf(profile).ended && <FreePlanBox />}</div>
         </div>
       </header>
 
       <div className="container-x mt-5 grid gap-3 md:mt-6">
-        {/* on the free plan: what it has, first thing in the dashboard (phones; computers have it beside the name) */}
-        <div className="md:hidden">{!profile.is_admin && planOf(profile).id === 'free' && !planOf(profile).ended && <FreePlanBox />}</div>
         <ProfileCard
           backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab}
           onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }}
@@ -209,6 +211,15 @@ export default function Studio() {
               {t('studio.editProfile')}
               <svg viewBox="0 0 12 12" className={cn('size-2.5 transition-transform', editing && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="m3 4.5 3 3 3-3" /></svg>
             </button>
+            {/* no paid plan: the way to one, in the Pro card's blue, beside the other buttons */}
+            {!profile.is_admin && !planOf(profile).active && (
+              <a href="/pricing"
+                className="group relative inline-flex h-9 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] px-3.5 text-[12px] font-medium text-white shadow-card transition-transform active:scale-[0.97]">
+                <span aria-hidden className="buy-plan-shine pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-white/25 blur-[6px]" />
+                <svg viewBox="0 0 20 20" className="size-3.5" fill="currentColor" aria-hidden><path d="M10 1.5l1.9 5.1 5.1 1.9-5.1 1.9L10 15.5l-1.9-5.1L3 8.5l5.1-1.9L10 1.5Zm6 11l.8 2.2 2.2.8-2.2.8L16 19.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" /></svg>
+                {t(planOf(profile).ended ? 'studio.plan.renewBtn' : 'studio.plan.buy')}
+              </a>
+            )}
           </>}
         />
         {/* the profile editor, opened by the button beside "as a guest" */}

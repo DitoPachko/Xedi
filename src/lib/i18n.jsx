@@ -805,6 +805,7 @@ export const DICT = {
     'auth.facebook': "Facebook-ით გაგრძელება",
     'studio.plan.buy': "გეგმის შეძენა",
     'studio.plan.renewBtn': "გეგმის განახლება",
+    'studio.plan.freeTag': "უფასო გეგმა",
 
   },
 
@@ -1608,6 +1609,7 @@ export const DICT = {
     'auth.facebook': "Continue with Facebook",
     'studio.plan.buy': "Get a plan",
     'studio.plan.renewBtn': "Renew your plan",
+    'studio.plan.freeTag': "Free plan",
 
   },
 };
