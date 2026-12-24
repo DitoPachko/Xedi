@@ -205,8 +205,6 @@ export default function Studio() {
           <div className="grid min-w-0 gap-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             <p className="max-w-full truncate text-[19px] font-medium leading-tight md:text-[24px]">{name}</p>
-            {/* phones: the profile ring under the name, above the plan button */}
-            <span className="basis-full text-[12.5px] md:hidden"><ProfileRing profile={profile} works={works} go={pickTab} onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }} /></span>
             <p className="meta flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
               <PlanBadge plan={plan} />
@@ -225,8 +223,9 @@ export default function Studio() {
                   </a>
                 </span>
               )}
-              <span className="contents md:hidden">
-            {/* phones: the plan button beside the name */}
+            </p>
+              {/* phones: the plan button, and under it the profile ring at the same size */}
+              <span className="basis-full md:hidden"><span className="inline-grid gap-1.5 ">
             {!profile.is_admin && !planOf(profile).active && (
                   <a href="/pricing"
                     className="group relative inline-flex items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] h-8 px-3.5 text-[12px] font-medium text-white shadow-card transition-transform active:scale-[0.97]">
@@ -244,8 +243,8 @@ export default function Studio() {
                   {t(planOf(profile).id === 'max' ? 'studio.plan.managePack' : toMax ? 'studio.plan.toMax' : 'studio.plan.upgradePack')}
                 </a>
               )}
-              </span>
-            </p>
+              <ProfileRing small profile={profile} works={works} go={pickTab} onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }} />
+              </span></span>
           </div>
               {/* under the name: live or not ("filling in" / "sending" say nothing useful, pages go live by themselves) */}
               {!['draft', 'pending'].includes(profile.status) && (
@@ -545,7 +544,7 @@ function Overview({ backend, profile, works, go }) {
 
 /** Profile: one number, one bar, what's left, and the send button. */
 /** How complete the profile is: a ring and the percentage; a tap opens the step-by-step filling. */
-function ProfileRing({ profile, works, go, onSetup }) {
+function ProfileRing({ profile, works, go, onSetup, small }) {
   const { t } = useI18n();
   const { percent } = completeness(profile, works);
   const value = useMotionValue(0);
@@ -553,8 +552,8 @@ function ProfileRing({ profile, works, go, onSetup }) {
   useEffect(() => value.on('change', v => setShown(Math.round(v))), [value]);
   useEffect(() => { const c = animate(value, percent, { duration: 1.2, ease }); return () => c.stop(); }, [percent, value]);
   return (
-    <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className="inline-flex h-9 items-center gap-1.5 rounded-full border pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4 border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15">
-      <svg viewBox="0 0 36 36" className="size-7 -rotate-90" aria-hidden>
+    <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className={cn('inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15', small ? 'h-8 w-full justify-center px-3 text-[12px]' : 'h-9 pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4')}>
+      <svg viewBox="0 0 36 36" className={cn('-rotate-90', small ? 'size-5' : 'size-7')} aria-hidden>
         <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
         <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"
           className={percent >= 100 ? 'stroke-available' : percent >= 40 ? 'stroke-[#E5A823]' : 'stroke-danger'}
