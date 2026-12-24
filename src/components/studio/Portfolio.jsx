@@ -747,7 +747,7 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove,
   const copy = async id => {
     try { await navigator.clipboard.writeText(albumUrl({ slug }, id)); setCopied(id); setTimeout(() => setCopied(c => (c === id ? null : c)), 1800); } catch { /* no clipboard: nothing to do */ }
   };
-  const mini = 'grid size-8 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink';
+  const mini = 'pointer-events-auto grid size-9 shrink-0 place-items-center rounded-full bg-black/55 text-white shadow-card backdrop-blur transition-colors hover:bg-black/75';
   const [creating, setCreating] = useState(false);
   // Deleting from the grid takes two taps: the bin asks first, on the card itself.
   const [asking, setAsking] = useState(null);
@@ -778,9 +778,9 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove,
                       <span className="text-[11.5px] leading-snug text-muted">{t('album.continueSub')}</span>
                     </span>
                   )}
-                  <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white backdrop-blur">{a.list.length}</span>
+                  <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white backdrop-blur">{a.list.length}</span>
                 </span>
-                <span className="min-w-0 px-0.5 pr-[4.5rem]">
+                <span className="min-w-0 px-0.5">
                   <span className="block truncate text-[14px] font-medium">{a.title}</span>
                   {(a.catText || a.cat) && <span className="block truncate text-[12px] text-muted">{a.catText || t(`cat.${a.cat}`)}</span>}
                   {a.hidden && <span className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-accent"><svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>{t('album.hiddenTag')}</span>}
@@ -793,14 +793,15 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove,
                   onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setNaming(null); }}
                   className="absolute inset-x-0 bottom-0 h-9 rounded-lg border border-ink bg-surface px-2.5 text-base font-medium outline-none md:text-[14px]" />
               )}
-              {pos >= 0 && naming !== a.id && (
-                <span className="absolute bottom-0 right-0 flex">
+              {/* On the cover, bottom right: rename and copy the album's link. */}
+              {pos >= 0 && naming !== a.id && asking !== a.id && (
+                <span className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[4/5] items-end justify-end gap-1.5 p-2">
                   <button type="button" onClick={() => { setDraft(a.title); setNaming(a.id); }} aria-label={t('album.rename')} title={t('album.rename')} className={mini}>
-                    <PencilIcon className="size-3.5" />
+                    <PencilIcon className="size-4" />
                   </button>
                   {slug && a.list.length > 0 && (
-                    <button type="button" onClick={() => copy(a.id)} aria-label={t('album.copyLink')} title={t(copied === a.id ? 'album.linkCopied' : 'album.copyLink')} className={cn(mini, copied === a.id && 'text-available')}>
-                      {copied === a.id ? <CheckIcon className="size-3.5" /> : <LinkIcon className="size-3.5" />}
+                    <button type="button" onClick={() => copy(a.id)} aria-label={t('album.copyLink')} title={t(copied === a.id ? 'album.linkCopied' : 'album.copyLink')} className={cn(mini, copied === a.id && 'bg-available hover:bg-available')}>
+                      {copied === a.id ? <CheckIcon className="size-4" /> : <LinkIcon className="size-4" />}
                     </button>
                   )}
                 </span>
