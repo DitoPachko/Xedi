@@ -3,10 +3,6 @@ import { createRoot } from 'react-dom/client';
 import { inject } from '@vercel/analytics';
 import App from './App.jsx';
 import './index.css';
-import { startNative } from './lib/native';
-
-// The phone app: native status bar, splash, back button (nothing happens on the website).
-startNative().catch(() => {});
 
 // A Studio invite (photohub.ge/studio?join=<code>): kept until the person has signed in,
 // then the dashboard offers to join (components/studio/Team.jsx reads the same key).

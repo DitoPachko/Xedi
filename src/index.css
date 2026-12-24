@@ -271,8 +271,3 @@ h2:not(.meta):not(.sr-only),
 }
 @keyframes max-text { 0%, 65% { background-position: 100% 0; } 100% { background-position: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { .max-sheen { display: none; } .max-silver-text { animation: none; } }
-
-/* The phone app: nothing to buy there (see src/lib/native.js) */
-.is-app a[href^="/pricing"], .is-app [data-pay] { display: none !important; }
-/* the app's screen runs under the phone's status bar and home bar */
-.is-app body { padding-bottom: env(safe-area-inset-bottom); }

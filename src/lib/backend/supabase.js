@@ -6,7 +6,6 @@ import { limitsOf } from '../plans';
 
 const PENDING_ROLE = 'khedi:pending-role';
 import { processAvatar, processFile } from './media';
-import { IS_APP, SITE_ORIGIN } from '../native';
 
 /**
  * Production backend: Supabase Auth, Postgres and Storage.
@@ -53,8 +52,7 @@ const dbCode = error => {
   return undefined;
 };
 /** Where Supabase sends people back to: the site root on the real site (the router tidies #studio into /studio). */
-// the phone app sends email links (sign-up, new password) to the website
-const home = () => (IS_APP ? SITE_ORIGIN : location.origin + (CLEAN_URLS ? '/' : location.pathname));
+const home = () => location.origin + (CLEAN_URLS ? '/' : location.pathname);
 const fail = (error, code) => { throw new BackendError(code ?? dbCode(error) ?? 'network', error); };
 
 export function createSupabaseBackend(url, key) {
@@ -174,19 +172,6 @@ export function createSupabaseBackend(url, key) {
     },
 
     async signOut() { await sb.auth.signOut(); },
-
-    /** Deletes the signed-in account for good: its photos and files, its page, then the login itself. */
-    async deleteAccount() {
-      const u = await requireUser();
-      const { data: rows } = await sb.from('works').select('full_path, thumb_path').eq('creator_id', u.id);
-      const { data: prof } = await sb.from('profiles').select('avatar_path').eq('id', u.id).single();
-      const paths = [...(rows ?? []).flatMap(w => [w.full_path, w.thumb_path]), prof?.avatar_path].filter(Boolean);
-      for (let i = 0; i < paths.length; i += 100) await sb.storage.from(BUCKET).remove(paths.slice(i, i + 100));
-      const { error } = await sb.rpc('delete_my_account');
-      if (error) fail(error);
-      await sb.auth.signOut();
-      emit();
-    },
 
     async updatePassword(password) {
       if (password.length < 8) fail(null, 'password');

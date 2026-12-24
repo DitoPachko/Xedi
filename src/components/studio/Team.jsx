@@ -6,7 +6,6 @@ import { CLEAN_URLS, profileHref } from '../../lib/router';
 import { PLANS } from '../../lib/plans';
 import { cn, fmtDay } from '../../lib/util';
 import { Card, Spinner, useErrorText } from './ui';
-import { IS_APP, SITE_ORIGIN } from '../../lib/native';
 
 const ease = [0.16, 1, 0.3, 1];
 const KEY = 'photohub:join';
@@ -17,7 +16,6 @@ const dropCode = () => { try { localStorage.removeItem(KEY); } catch { /* nothin
 
 /** The invite link for a code: the studio page with ?join=…, on this site. */
 export function joinUrl(code) {
-  if (IS_APP) return `${SITE_ORIGIN}/studio?join=${encodeURIComponent(code)}`;
   const base = CLEAN_URLS ? `${location.origin}/studio` : `${location.origin}${location.pathname}`;
   return `${base}?join=${encodeURIComponent(code)}${CLEAN_URLS ? '' : '#studio'}`;
 }

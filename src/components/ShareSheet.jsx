@@ -5,7 +5,6 @@ import { useI18n } from '../lib/i18n';
 import { displayUrl, renderShareCard, shareUrl } from '../lib/shareCard';
 import { CheckIcon, LinkIcon } from './Icons';
 import { Spinner } from './studio/ui';
-import { IS_APP, shareNative } from '../lib/native';
 
 const ease = [0.16, 1, 0.3, 1];
 
@@ -62,10 +61,9 @@ export default function ShareSheet({ open, onClose, card, withCard = true }) {
   const fileName = `${card?.slug ?? 'photohub'}.jpg`;
   const file = blob && typeof File !== 'undefined' ? new File([blob], fileName, { type: 'image/jpeg' }) : null;
   const canShareFile = !!(file && navigator.canShare?.({ files: [file] }));
-  const canShare = IS_APP || !!navigator.share;
+  const canShare = !!navigator.share;
 
   const nativeShare = async () => {
-    if (IS_APP && !canShareFile) { await shareNative({ title: card.title, url }); return; }
     try {
       await navigator.share(canShareFile ? { files: [file], title: card.title, url } : { title: card.title, url });
     } catch { /* cancelled */ }

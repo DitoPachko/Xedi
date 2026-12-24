@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">Photohub</string>
-    <string name="title_activity_main">Photohub</string>
-    <string name="package_name">ge.photohub.app</string>
-    <string name="custom_url_scheme">ge.photohub.app</string>
-</resources>

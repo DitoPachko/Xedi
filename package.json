@@ -6,19 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/prerender.mjs",
-    "preview": "vite preview",
-    "build:app": "vite build --mode app && npx -y node@24 node_modules/@capacitor/cli/bin/capacitor sync"
+    "preview": "vite preview"
   },
   "dependencies": {
-    "@capacitor/android": "^9.2.1",
-    "@capacitor/app": "^9.0.3",
-    "@capacitor/core": "^9.2.1",
-    "@capacitor/haptics": "^9.0.0",
-    "@capacitor/ios": "^9.2.1",
-    "@capacitor/keyboard": "^9.0.0",
-    "@capacitor/share": "^9.0.3",
-    "@capacitor/splash-screen": "^9.0.3",
-    "@capacitor/status-bar": "^9.0.3",
     "@supabase/supabase-js": "^2.120.1",
     "@tensorflow/tfjs": "^4.22.0",
     "@vercel/analytics": "^2.0.1",
@@ -30,7 +20,6 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.5",

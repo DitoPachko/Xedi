@@ -3,7 +3,6 @@
 import { BRAND } from './brand';
 import { CLEAN_URLS, profileHref } from './router';
 import { albumSlugs } from './albumSlug';
-import { IS_APP, SITE_ORIGIN } from './native';
 
 const SITE = (import.meta.env.VITE_SITE_URL ?? '').replace(/\/+$/, '');
 
@@ -13,7 +12,7 @@ const SITE = (import.meta.env.VITE_SITE_URL ?? '').replace(/\/+$/, '');
  * hash anywhere else.
  */
 export function shareUrl({ slug }) {
-  if (SITE || IS_APP) return `${SITE || SITE_ORIGIN}/${encodeURIComponent(slug)}`;
+  if (SITE) return `${SITE}/${encodeURIComponent(slug)}`;
   if (CLEAN_URLS) return `${location.origin}/${encodeURIComponent(slug)}`;
   return `${location.origin}${location.pathname}${profileHref(slug)}`;
 }

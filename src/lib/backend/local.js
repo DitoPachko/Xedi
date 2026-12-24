@@ -237,15 +237,6 @@ export const local = {
 
   async signOut() { setSession(null); },
 
-  async deleteAccount() {
-    const u = requireUser();
-    for (const [id, w] of Object.entries(db.works)) if (w.creator_id === u.id) delete db.works[id];
-    delete db.profiles[u.id];
-    db.users = db.users.filter(x => x.id !== u.id);
-    save();
-    setSession(null);
-  },
-
   async updatePassword(password) {
     const u = requireUser();
     if (password.length < 8) throw new AuthError('password');

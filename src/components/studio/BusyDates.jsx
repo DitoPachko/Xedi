@@ -4,7 +4,6 @@ import { futureDates } from '../../lib/backend/shape';
 import Calendar, { CalendarLegend } from '../Calendar';
 import { Card, CardTitle, SaveBar, Toggle, useDraft, useErrorText } from './ui';
 import { PauseCard } from './PauseCard';
-import { IS_APP } from '../../lib/native';
 
 /** The photographer's booked days: tap a day to cross it out, tap again to free it. */
 export default function BusyDates({ backend, profile, onSaved }) {
@@ -21,8 +20,7 @@ export default function BusyDates({ backend, profile, onSaved }) {
   const open = !!PLANS[planOf(profile).id]?.calendar;
   return (
     <div className="grid gap-5 pb-2 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
-      {/* the phone app says nothing about plans */}
-      {!open && !IS_APP && (
+      {!open && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2/50 px-5 py-4 text-[14px] lg:col-span-2">
           <span className="text-muted">{t('cal.locked')}</span>
           <a href="/pricing" className="inline-flex h-9 items-center gap-2 rounded-full bg-ink px-4 text-[13px] text-canvas">{t('studio.plan.see')} <span aria-hidden>→</span></a>

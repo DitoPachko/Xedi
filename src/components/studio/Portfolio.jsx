@@ -12,7 +12,6 @@ import { exifLine, sortByTaken } from '../../lib/backend/exif';
 import { cn } from '../../lib/util';
 import { CheckIcon } from '../Icons';
 import { Card, Chip, Spinner, Toggle, useErrorText } from './ui';
-import { IS_APP, tap } from '../../lib/native';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp';
 const ease = [0.16, 1, 0.3, 1];
@@ -261,7 +260,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       <AnimatePresence initial={false}>
         {trimmed && !full && (
           <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden text-[13px] text-muted">
-            {t(free && !IS_APP ? 'studio.plan.worksFull' : 'studio.plan.worksMax', { max: limit })} <a href="/pricing" className="text-ink underline decoration-line underline-offset-4">{t('studio.plan.see')}</a>
+            {t(free ? 'studio.plan.worksFull' : 'studio.plan.worksMax', { max: limit })} <a href="/pricing" className="text-ink underline decoration-line underline-offset-4">{t('studio.plan.see')}</a>
           </motion.p>
         )}
       </AnimatePresence>
@@ -408,7 +407,7 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
       value={w}
       dragListener={false}
       dragControls={controls}
-      onDragEnd={() => { tap(); onCommitOrder(); }}
+      onDragEnd={onCommitOrder}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
@@ -556,7 +555,7 @@ function WorkGrid({ works: saved, albums, backend, shownIds, coverWorkId, albumC
                 <div className="pointer-events-none absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-1">
                   {w.kind === 'photo' && (
                     // a worded pill, not an icon: "set as cover", or a white "cover" on the chosen one
-                    <button type="button" onClick={isCover ? undefined : () => { tap(); (onAlbumCover ? onAlbumCover(w.id) : onCover(w.id)); }} aria-label={t(coverKey)} title={t(coverKey)}
+                    <button type="button" onClick={isCover ? undefined : () => (onAlbumCover ? onAlbumCover(w.id) : onCover(w.id))} aria-label={t(coverKey)} title={t(coverKey)}
                       className={cn('pointer-events-auto inline-flex h-8 min-w-0 items-center truncate rounded-full px-2.5 text-[11.5px] font-medium shadow-card backdrop-blur transition-colors', isCover ? 'bg-white text-black' : 'bg-black/55 text-white hover:bg-black/75')}>
                       {t(isCover ? 'studio.w.coverOn' : 'studio.w.makeCover')}
                     </button>
@@ -1004,7 +1003,7 @@ function LimitCard({ limit, free }) {
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }}
       className="grid justify-items-center gap-4 rounded-[18px] border border-line bg-surface px-6 py-12 text-center">
       <Usage n={limit} max={limit} className="w-48" />
-      <p className="max-w-md text-[15px] leading-relaxed">{t(free && !IS_APP ? 'studio.plan.worksFull' : 'studio.plan.worksMax', { max: limit })}</p>
+      <p className="max-w-md text-[15px] leading-relaxed">{t(free ? 'studio.plan.worksFull' : 'studio.plan.worksMax', { max: limit })}</p>
       {free && (
         <a href="/pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn transition-transform active:scale-[0.97]">
           {t('studio.plan.see')} <span aria-hidden>→</span>

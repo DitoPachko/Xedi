@@ -3,4 +3,3 @@ dist
 .env.local
 .env
 khedi.zip
-.env.app

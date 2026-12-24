@@ -9,7 +9,6 @@ import SpecularButton from '../components/motion/SpecularButton';
 import Status from '../components/Status';
 import { CheckIcon, LinkIcon } from '../components/Icons';
 import { roleLabel } from '../lib/role';
-import { IS_APP, SITE_ORIGIN } from '../lib/native';
 
 const ease = [0.16, 1, 0.3, 1];
 
@@ -29,8 +28,7 @@ export default function Shortlist({ shared = null }) {
 
   const share = async () => {
     const href = listHref(people.map(c => c.slug));
-    const link = IS_APP ? `${SITE_ORIGIN}/shortlist?list=${people.map(c => c.slug).join('--')}`
-      : href.startsWith('/') ? location.origin + href : `${location.origin}${location.pathname}${href}`;
+    const link = href.startsWith('/') ? location.origin + href : `${location.origin}${location.pathname}${href}`;
     try {
       await navigator.clipboard.writeText(link);
       setNote({ text: t('sl.copied') });

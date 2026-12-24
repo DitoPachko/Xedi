@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { cn } from '../lib/util';
-import { shareNative } from '../lib/native';
 
 export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch {
@@ -28,8 +27,10 @@ export default function LinkCopy({ url, text, share = false, title, className, t
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const onClick = async () => {
-    // phones: the phone's own share menu (in the app too); computers copy
-    if (share && await shareNative({ title, url })) return;
+    if (share && navigator.share && matchMedia('(hover: none)').matches) {
+      try { await navigator.share({ title, url }); } catch { /* closed */ }
+      return;
+    }
     if (await copyText(url)) {
       setDone(true);
       clearTimeout(timer.current);

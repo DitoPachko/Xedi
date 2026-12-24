@@ -921,12 +921,6 @@ export const DICT = {
     'studio.drop.busy': "იტვირთება… {n} / {total}",
     'studio.drop.busySub': "არ დახურო, ფოტოები ქვემოთ გამოჩნდება",
     'studio.plan.toMax': "გადადი Max-ზე",
-    'studio.del.title': "ანგარიშის წაშლა",
-    'studio.del.sub': "შენი გვერდი, ფოტოები და მონაცემები სამუდამოდ წაიშლება",
-    'studio.del.btn': "ანგარიშის წაშლა",
-    'studio.del.sure': "დარწმუნებული ხარ? შენი გვერდი, ყველა ფოტო, პაკეტი და მოთხოვნა სამუდამოდ წაიშლება. ამის დაბრუნება შეუძლებელია",
-    'studio.del.yes': "კი, წაშალე სამუდამოდ",
-    'studio.del.no': "გაუქმება",
 
   },
 
@@ -1846,12 +1840,6 @@ export const DICT = {
     'studio.drop.busy': "Uploading… {n} / {total}",
     'studio.drop.busySub': "Keep this open, the photos appear below",
     'studio.plan.toMax': "Move up to Max",
-    'studio.del.title': "Delete account",
-    'studio.del.sub': "Your page, photos and data are removed for good",
-    'studio.del.btn': "Delete account",
-    'studio.del.sure': "Are you sure? Your page, every photo, package and request are removed for good. This cannot be undone",
-    'studio.del.yes': "Yes, delete for good",
-    'studio.del.no': "Cancel",
 
   },
 };
