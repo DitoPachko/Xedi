@@ -56,27 +56,37 @@ const IN = {
 };
 async function browseMeta(cat, city, origin) {
   if (!WHO[cat] || (city && !IN[city])) return null;
-  const q = 'profiles?status=eq.approved&is_admin=eq.false&select=slug,name_ka,name_en,role,city,works(categories,hidden)&limit=1000';
+  const q = 'profiles?status=eq.approved&is_admin=eq.false&select=slug,name_ka,name_en,role,city,rate,works(categories,hidden)&limit=1000';
   // genres: extra genres (supabase/schema.sql); asked for separately in case the column isn't there yet.
   const rows = (await sbAll(q.replace('role,city', 'role,genres,city'), true)) ?? await sbAll(q);
   const list = rows.filter(r => (r.role === cat || (r.genres ?? []).includes(cat) || (r.works ?? []).some(w => !w.hidden && (w.categories ?? []).includes(cat))) && (!city || r.city === city));
   const title = `${WHO[cat]} ${city ? IN[city] : 'საქართველოში'}`;
   const path = `/photographers/${cat}${city ? `/${city}` : ''}`;
+  // Starting price: the lowest starting rate on the page (photographers set it in their profile).
+  const rates = list.map(r => Number(r.rate)).filter(n => n > 0);
+  const from = rates.length ? Math.min(...rates) : null;
+  const facts = `${list.length} ფოტოგრაფი${from ? `, ფასი ${from} ₾-დან` : ''}`;
+  // Links between the genre page and its cities, only where someone is.
+  const cities = [...new Set(rows.filter(r => r.city && IN[r.city] && (r.role === cat || (r.genres ?? []).includes(cat) || (r.works ?? []).some(w => !w.hidden && (w.categories ?? []).includes(cat)))).map(r => r.city))];
   return {
     title: `${title} | photohub.ge`,
     description: list.length
-      ? `${title}: ${list.length} ფოტოგრაფი. ნახე ნამუშევრები და ფასები, დაუკავშირდი პირდაპირ, საკომისიოს გარეშე.`
+      ? `${title}: ${facts}. ნახე ნამუშევრები და ფასები, დაუკავშირდი პირდაპირ, საკომისიოს გარეშე.`
       : `${title}. ნახე ნამუშევრები და ფასები photohub.ge-ზე და დაუკავშირდი ფოტოგრაფს პირდაპირ.`,
     image: `${origin}/og.jpg`,
     path,
     empty: !list.length,
     body: [
       `<h1>${esc(title)}</h1>`,
+      list.length && `<p>${esc(facts)}</p>`,
       list.length
         ? `<ul>${list.slice(0, 200).map(r => `<li><a href="/${esc(r.slug)}">${esc(pick(r.name_ka, r.name_en))}</a>, ${esc(roleOf(r))}${CITY[r.city] ? `, ${esc(CITY[r.city])}` : ''}</li>`).join('')}</ul>`
         : '<p>ამ კატეგორიაში ფოტოგრაფები ჯერ არ არიან.</p>',
+      city
+        ? `<p><a href="/photographers/${cat}">${esc(WHO[cat])} საქართველოში</a></p>`
+        : cities.length > 0 && `<ul>${cities.map(c => `<li><a href="/photographers/${cat}/${c}">${esc(WHO[cat])} ${esc(IN[c])}</a></li>`).join('')}</ul>`,
       `<p><a href="/">photohub.ge</a></p>`,
-    ].join('\n'),
+    ].filter(Boolean).join('\n'),
     person: {
       '@context': 'https://schema.org', '@type': 'ItemList', name: title, url: `${origin}${path}`,
       itemListElement: list.slice(0, 50).map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: `${origin}/${r.slug}`, name: pick(r.name_ka, r.name_en) })),
@@ -106,6 +116,7 @@ async function profileMeta(slug, origin, albumId) {
       };
     }
     const shown = (row.works ?? []).filter(x => !x.hidden).sort((a, b) => a.position - b.position).slice(0, 24);
+    const alt = x => pick(x.title_ka, x.title_en) || `${name}, ${roleOf(row)}`;
     const pkgs = (Array.isArray(row.packages) ? row.packages : []).filter(k => k && k.price > 0).slice(0, 6);
     const pkgName = n => (typeof n === 'string' ? n : pick(n?.ka, n?.en));
     const body = [
@@ -113,7 +124,7 @@ async function profileMeta(slug, origin, albumId) {
       `<p>${esc(roleOf(row))}${CITY[row.city] ? `, ${esc(CITY[row.city])}` : ''}</p>`,
       pick(row.bio_ka, row.bio_en) && `<p>${esc(pick(row.bio_ka, row.bio_en))}</p>`,
       pkgs.length && `<h2>პაკეტები</h2><ul>${pkgs.map(k => `<li>${esc(pkgName(k.name))}: ${esc(k.price)} ₾</li>`).join('')}</ul>`,
-      shown.length && `<h2>ნამუშევრები</h2>${shown.map(x => `<img src="${esc(fileUrl(x.thumb_path || x.full_path))}" alt="${esc(pick(x.title_ka, x.title_en) || `${name}, ${roleOf(row)}`)}" loading="lazy" width="240">`).join('')}`,
+      shown.length && `<h2>ნამუშევრები</h2>${shown.map(x => `<img src="${esc(fileUrl(x.thumb_path || x.full_path))}" alt="${esc(alt(x))}" loading="lazy" width="240">`).join('')}`,
       row.instagram && `<p>Instagram: <a href="https://www.instagram.com/${esc(row.instagram)}" rel="nofollow">@${esc(row.instagram)}</a></p>`,
       `<p><a href="/photographers/${esc(row.role)}">${esc(roleOf(row))}</a> · <a href="/">photohub.ge</a></p>`,
     ].filter(Boolean).join('\n');
@@ -123,12 +134,23 @@ async function profileMeta(slug, origin, albumId) {
       description: clip(pick(row.bio_ka, row.bio_en) || `${roleOf(row)} · ${CITY[row.city] ?? ''}`, 200),
       image: fileUrl(w?.full_path),
       to: `/${row.slug}`,
-      // Structured data, so search engines read this page as a photographer in a city.
+      // A page with no photos yet says nothing to a search engine: keep it out until it has some.
+      thin: shown.length === 0,
+      // Structured data, so search engines read this page as a photographer in a city, with their photos.
       person: {
-        '@context': 'https://schema.org', '@type': 'Person', name, jobTitle: roleOf(row),
-        url: `${origin}/${row.slug}`, image: fileUrl(row.avatar_path) ?? fileUrl(w?.full_path) ?? undefined,
-        address: CITY[row.city] ? { '@type': 'PostalAddress', addressLocality: CITY[row.city], addressCountry: 'GE' } : undefined,
-        sameAs: row.instagram ? [`https://www.instagram.com/${row.instagram}`] : undefined,
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Person', '@id': `${origin}/${row.slug}#person`, name, jobTitle: roleOf(row),
+            url: `${origin}/${row.slug}`, image: fileUrl(row.avatar_path) ?? fileUrl(w?.full_path) ?? undefined,
+            address: CITY[row.city] ? { '@type': 'PostalAddress', addressLocality: CITY[row.city], addressCountry: 'GE' } : undefined,
+            sameAs: row.instagram ? [`https://www.instagram.com/${row.instagram}`] : undefined,
+          },
+          ...shown.slice(0, 12).map(x => ({
+            '@type': 'ImageObject', contentUrl: fileUrl(x.full_path), thumbnailUrl: fileUrl(x.thumb_path || x.full_path),
+            name: alt(x), creator: { '@id': `${origin}/${row.slug}#person` }, creditText: name,
+          })),
+        ],
       },
     };
   }
@@ -213,7 +235,7 @@ export default async function handler(req, res) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
       // Unknown username: the app shows its "not found" page; search engines get a real 404.
-      const tags = { ...meta, noindex: !found };
+      const tags = { ...meta, noindex: !found || !!found.thin };
       return res.status(found ? 200 : 404).send(withMeta(html, tags, found?.canonical ?? `${origin}/${slug}`));
     }
     // No shell (shouldn't happen): fall back to the hash address the app understands.

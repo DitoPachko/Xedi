@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { cn, money } from '../../lib/util';
 import { useLightbox } from '../Lightbox';
-import { FadeImage } from '../WorkCard';
+import { FadeImage, altOf } from '../WorkCard';
 import HoloCard from '../motion/HoloCard';
 import SpecularButton from '../motion/SpecularButton';
 import { CheckIcon } from '../Icons';
@@ -145,17 +145,19 @@ export function PhotosPanel({ creator }) {
 }
 
 function AlbumPhoto({ w, label, onOpen, className, eager }) {
+  const { t, L } = useI18n();
+  const alt = label || altOf(w, L, t);
   return (
     <motion.button
       type="button"
       layoutId={`media-${w.id}`}
       onClick={onOpen}
       whileTap={{ scale: 0.985 }}
-      aria-label={label}
+      aria-label={alt}
       style={{ borderRadius: 8, backgroundColor: w.tone }}
       className={cn('group relative block w-full cursor-zoom-in overflow-hidden bg-surface-2', className)}
     >
-      <FadeImage src={eager ? w.src : w.thumb} alt={label} className="transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />
+      <FadeImage src={eager ? w.src : w.thumb} full={eager ? null : w.src} w={w.w} h={w.h} sizes="(min-width: 768px) 33vw, 50vw" alt={alt} className="transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />
     </motion.button>
   );
 }

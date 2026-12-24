@@ -31,7 +31,7 @@ const WorkCard = forwardRef(function WorkCard({ work: w, onOpen, showCreator = t
         style={{ aspectRatio: grid ? '4 / 3' : `${w.w} / ${w.h}`, borderRadius: 8, backgroundColor: w.tone }}
         className={cn('group relative block w-full overflow-hidden bg-surface-2 shadow-card', more ? 'cursor-pointer' : 'cursor-zoom-in')}
       >
-        <FadeImage src={w.thumb} alt={more ? '' : L(w.title)} className={cn('transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.045]', more && 'scale-[1.06] blur-[3px]')} />
+        <FadeImage src={w.thumb} full={w.src} w={w.w} h={w.h} sizes={grid ? '(min-width: 1024px) 25vw, 50vw' : '(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw'} alt={more ? '' : altOf(w, L, t)} className={cn('transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.045]', more && 'scale-[1.06] blur-[3px]')} />
         {more > 0 && (
           <span className="absolute inset-0 grid place-content-center justify-items-center gap-1.5 bg-black/55 text-white transition-colors duration-300 group-hover:bg-black/65">
             <span className="font-display text-[clamp(1.1rem,0.9rem+0.8vw,1.6rem)] font-medium tracking-[-0.02em]">{t('feed.seeMore')}</span>
@@ -60,11 +60,20 @@ const WorkCard = forwardRef(function WorkCard({ work: w, onOpen, showCreator = t
 
 export default WorkCard;
 
-export function FadeImage({ src, className, alt = '' }) {
+/** A photo's alt text: its title, or else who took it and what it is (no keyword lists). */
+export const altOf = (w, L, t) => L(w.title) || [L(w.creator?.name), w.categories?.[0] && t(`cat.${w.categories[0]}`)].filter(Boolean).join(', ');
+
+// Stored sizes (src/lib/backend/media.js): thumb 640px, full 1600px on the long side, never upscaled.
+const widthAt = (w, h, long) => Math.round(w * Math.min(1, long / Math.max(w, h)));
+
+export function FadeImage({ src, full, w, h, sizes, className, alt = '' }) {
   const [loaded, setLoaded] = useState(false);
-  return (
+  const set = full && full !== src && w > 0 && h > 0 && widthAt(w, h, 1600) > widthAt(w, h, 640);
+  const img = (
     <img
       src={src}
+      width={w || undefined}
+      height={h || undefined}
       alt={alt}
       loading="lazy"
       decoding="async"
@@ -74,5 +83,14 @@ export function FadeImage({ src, className, alt = '' }) {
       // Soft loading: the photo's own colour shows first, then the photo fades in (opacity only: cheap on phones).
       className={cn('absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out', loaded ? 'opacity-100' : 'opacity-0', className)}
     />
+  );
+  if (!set) return img;
+  // Phones always get the small copy (speed first); from tablets up the browser may pick the
+  // 1600px copy when the slot is wide enough to need it (big or retina screens).
+  return (
+    <picture>
+      <source media="(min-width: 640px)" srcSet={`${src} ${widthAt(w, h, 640)}w, ${full} ${widthAt(w, h, 1600)}w`} sizes={sizes} />
+      {img}
+    </picture>
   );
 }

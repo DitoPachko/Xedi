@@ -39,7 +39,8 @@ export default async function handler(req, res) {
     ...['/pricing', '/about', '/terms', '/privacy'].map(path => `<url><loc>${SITE}${path}</loc><changefreq>monthly</changefreq><priority>${path === '/pricing' ? '0.6' : '0.3'}</priority></url>`),
     // Genre pages, and genre-in-city pages, wherever at least one photographer is.
     ...genrePages(rows).map(path => `<url><loc>${SITE}${path}</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>`),
-    ...rows.map(p => `<url><loc>${SITE}/${esc(p.slug)}</loc>${p.updated_at ? `<lastmod>${esc(p.updated_at.slice(0, 10))}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>0.8</priority></url>`),
+    // Profiles with no visible photo are noindex (api/share.js), so they stay out of the sitemap too.
+    ...rows.filter(p => (p.works ?? []).some(w => !w.hidden)).map(p => `<url><loc>${SITE}/${esc(p.slug)}</loc>${p.updated_at ? `<lastmod>${esc(p.updated_at.slice(0, 10))}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>0.8</priority></url>`),
   ];
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');

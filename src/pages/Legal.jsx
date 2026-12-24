@@ -60,7 +60,7 @@ export default function Legal({ page }) {
 
         <div className="grid gap-12">
           {doc.sections.map((s, i) => (
-            <section key={i} className="grid gap-4 border-t border-line pt-6">
+            <section key={i} id={`${page}-${i + 1}`} className="grid scroll-mt-28 gap-4 border-t border-line pt-6">
               <h2 className="text-[19px] font-medium tracking-[-0.015em]">{L(s.h)}</h2>
               {L(s.p).map((para, j) => <p key={j} className="max-w-[62ch] text-[15.5px] leading-[1.75] text-ink/85">{para}</p>)}
             </section>

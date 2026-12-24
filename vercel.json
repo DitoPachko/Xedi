@@ -102,6 +102,24 @@
           "value": "public, max-age=2592000"
         }
       ]
+    },
+    {
+      "source": "/:page(studio|login|signup|reset|new-password|admin|shortlist|app.html)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/api/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
     }
   ]
 }
