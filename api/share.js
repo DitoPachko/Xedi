@@ -5,6 +5,7 @@
 //
 // Chat apps and Facebook don't run JavaScript, so the tags (photo, name,
 // description) have to be in the HTML the server sends. See vercel.json.
+import { albumSlugs, findAlbumId } from '../src/lib/albumSlug.js';
 
 const BRAND = { ka: 'photohub.ge', en: 'photohub.ge' };
 const ROLE = {
@@ -107,7 +108,9 @@ async function profileMeta(slug, origin, albumId) {
     const w = row.works.find(x => x.id === row.cover_work_id && !x.hidden) ?? firstWork(row.works);
     const name = pick(row.name_ka, row.name_en);
     // /<username>?album=<id>: the preview shows that album (its name and first photo).
-    const album = albumId && (Array.isArray(row.albums) ? row.albums : []).find(a => a && a.id === albumId);
+    const albumList = Array.isArray(row.albums) ? row.albums : [];
+    const foundId = findAlbumId(albumList, albumId);
+    const album = foundId && albumList.find(a => a && a.id === foundId);
     const inAlbum = album ? allWorks.filter(x => x.album_id === album.id) : [];
     const albumWork = album && (inAlbum.find(x => x.id === album.cover && !x.hidden) ?? firstWork(inAlbum));
     if (album && albumWork) {
@@ -115,8 +118,8 @@ async function profileMeta(slug, origin, albumId) {
         title: `${clip(String(album.title ?? ''), 80)} · ${name}`,
         description: `${roleOf(row)}${CITY[row.city] ? `, ${CITY[row.city]}` : ''}. ალბომი photohub.ge-ზე`,
         image: fileUrl(albumWork.full_path),
-        to: `/${row.slug}?album=${encodeURIComponent(album.id)}`,
-        canonical: `${origin}/${row.slug}?album=${encodeURIComponent(album.id)}`,
+        to: `/${row.slug}?album=${encodeURIComponent(albumSlugs(albumList).get(album.id))}`,
+        canonical: `${origin}/${row.slug}?album=${encodeURIComponent(albumSlugs(albumList).get(album.id))}`,
         thin: album.hidden === true,
         body: `<h1>${esc(String(album.title ?? ''))}</h1><p><a href="/${esc(row.slug)}">${esc(name)}</a>, ${esc(roleOf(row))}</p>`,
       };
@@ -227,7 +230,7 @@ export default async function handler(req, res) {
     return res.status(302).end();
   }
 
-  const found = slug ? await profileMeta(slug, origin, (q.get('album') || '').slice(0, 40) || null) : null;
+  const found = slug ? await profileMeta(slug, origin, (q.get('album') || '').slice(0, 60) || null) : null;
   const meta = found || {
     title: `${BRAND.ka} · იპოვე ფოტოგრაფი საქართველოში`,
     description: 'იპოვე ფოტოგრაფი საქართველოში: ნამუშევრები, ფასები, თავისუფალი დღეები და პირდაპირი კონტაქტი. ფოტოგრაფებისთვის: საკუთარი გვერდი პორტფოლიოსთვის და ფასებისთვის.',

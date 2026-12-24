@@ -21,9 +21,8 @@ export default function Creators() {
   const { creators: CREATORS } = useCatalog();
   const [date, setDate] = useState('');
   const [type, setType] = useState('');
-  // Higher plans first (Max, Pro, Standard, Free), then verified, then by name.
-  const sorted = [...CREATORS].sort((a, b) =>
-    rankOf(b.plan) - rankOf(a.plan) || (b.verified ? 1 : 0) - (a.verified ? 1 : 0) || L(a.name).localeCompare(L(b.name), lang));
+  // Higher plans first (Max, Pro, Standard, Free); within a plan, the catalog's random order for this visit.
+  const sorted = [...CREATORS].sort((a, b) => rankOf(b.plan) - rankOf(a.plan));
   // A date only finds photographers who keep a calendar (Standard and up).
   const byType = type ? sorted.filter(c => inGenre(c, type)) : sorted;
   const shown = date ? byType.filter(c => c.available !== false && hasCalendar(c) && !(c.busy ?? []).includes(date)) : byType;

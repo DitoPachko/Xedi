@@ -896,6 +896,7 @@ export const DICT = {
     'team.joinedSub': "Pro უკვე ჩართულია შენს გვერდზე.",
     'team.linkDead': "ეს მოწვევის ბმული აღარ მუშაობს",
     'team.linkDeadSub': "სთხოვე სტუდიის მფლობელს ახალი ბმული.",
+    'album.drag': "გადაათრიე რიგის შესაცვლელად",
 
   },
 
@@ -1790,6 +1791,7 @@ export const DICT = {
     'team.joinedSub': "Pro is now on for your page.",
     'team.linkDead': "This invite link no longer works",
     'team.linkDeadSub': "Ask the Studio owner for a new link.",
+    'album.drag': "Drag to reorder",
 
   },
 };

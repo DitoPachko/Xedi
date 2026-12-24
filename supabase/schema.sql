@@ -837,6 +837,26 @@ grant execute on function public.pay_get(text, uuid) to anon, authenticated;
 grant execute on function public.pay_attach(text, uuid, text) to anon, authenticated;
 grant execute on function public.pay_complete(text, uuid, text, text, numeric) to anon, authenticated;
 
+-- A name and one visible photo are enough: the page is listed as soon as a photo arrives
+-- (or a held photo is published), without opening the dashboard again.
+create or replace function private.list_on_photo() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not new.hidden and not new.review then
+    update public.profiles set status = 'approved', submitted_at = now(), reviewed_at = now()
+    where id = new.creator_id and status = 'draft' and coalesce(nullif(name_ka, ''), nullif(name_en, '')) is not null;
+  end if;
+  return null;
+end $$;
+drop trigger if exists list_on_photo on public.works;
+create trigger list_on_photo after insert or update of hidden, review on public.works
+  for each row execute function private.list_on_photo();
+
+-- Pages that already have a name and a photo but were still waiting: list them now.
+update public.profiles p set status = 'approved', submitted_at = now(), reviewed_at = now()
+where p.status = 'draft' and coalesce(nullif(p.name_ka, ''), nullif(p.name_en, '')) is not null
+  and exists (select 1 from public.works w where w.creator_id = p.id and not w.hidden and not w.review);
+
 -- ───────────────────────────────────────────────────────────── first admin
 -- After you sign up with your own email, make that account an admin:
 --   update public.profiles set is_admin = true

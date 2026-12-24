@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useScrollTo } from '../lib/smooth';
 import { shareUrl } from '../lib/shareCard';
+import LinkCopy from '../components/LinkCopy';
 import { CopyIcon, RING } from '../components/profile/ProfileHero';
 import PlanBadge, { VerifiedMark } from '../components/PlanBadge';
 import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
@@ -150,7 +151,9 @@ export default function Studio() {
             {t('studio.title')}
           </motion.h1>
           <div className="flex shrink-0 items-center gap-2">
-            {profile.slug && <CopyIcon url={shareUrl(profile)} />}
+            {/* phones: just the icon; computers: the profile's address itself, copied in one click */}
+            {profile.slug && <span className="md:hidden"><CopyIcon url={shareUrl(profile)} /></span>}
+            {profile.slug && <LinkCopy url={shareUrl(profile)} text={shareUrl(profile).replace(/^https?:\/\//, '')} className="hidden h-10 max-w-[22rem] md:inline-flex" />}
             {/* computers only: on phones log out sits at the end of the page and in the menu */}
             <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="hidden h-10 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink md:block">
               {t('studio.logout')}

@@ -343,6 +343,9 @@ export const local = {
     await putBlob(w.full_path, m.full);
     await putBlob(w.thumb_path, m.thumb);
     db.works[id] = w;
+    // A name and one photo: the page is listed at once (same as the database does).
+    const p = db.profiles[u.id];
+    if (p && p.status === 'draft' && !w.review && (p.name_ka || p.name_en)) Object.assign(p, { status: 'approved', submitted_at: now(), reviewed_at: now() });
     save();
     onStage('done');
     return workWithUrls(w);

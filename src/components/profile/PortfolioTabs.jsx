@@ -11,6 +11,7 @@ import ScrollTabs from '../ScrollTabs';
 import LinkCopy from '../LinkCopy';
 import { ArrowLeftIcon } from '../Icons';
 import { albumUrl } from '../../lib/shareCard';
+import { findAlbumId } from '../../lib/albumSlug';
 
 export const TABS = ['photos', 'packages'];
 
@@ -47,7 +48,7 @@ export function PhotosPanel({ creator }) {
   const open = useLightbox();
   const { t, L, lang } = useI18n();
   // A hidden album shows only to whoever opens its link (?album=<id>).
-  const [asked] = useState(() => new URLSearchParams(location.search).get('album'));
+  const [asked] = useState(() => findAlbumId(creator.albums, new URLSearchParams(location.search).get('album')));
   const all = [...creator.works, ...(creator.unlisted ?? []).filter(w => w.albumId === asked)].filter(w => w.kind === 'photo');
   // The profile shows albums only, in the photographer's order, those with at least one photo;
   // the chosen cover leads, else the first photo. Older photos outside any album gather in "Other photos".

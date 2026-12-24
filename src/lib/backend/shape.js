@@ -83,10 +83,8 @@ export function newProfile({ id, email, name = '', role = 'portrait', roleCustom
 export function missing(profile, works) {
   const m = [];
   if (!profile.name_ka && !profile.name_en) m.push('name');
-  if (!profile.bio_ka && !profile.bio_en) m.push('bio');
-  if (!profile.phone && !profile.instagram) m.push('contact');
-  if (!profile.avatar_path) m.push('avatar');
-  if (works.filter(w => !w.hidden && !w.review).length < MIN_WORKS) m.push('works');
+  // A name and one photo are enough to be listed; the rest only makes the page better.
+  if (!works.some(w => !w.hidden && !w.review)) m.push('works');
   return m;
 }
 
@@ -99,9 +97,9 @@ export function completeness(profile, works) {
   const pkgs = Array.isArray(profile.packages) ? profile.packages : [];
   const items = [
     { key: 'name', weight: 10, tab: 'profile', required: true, progress: profile.name_ka || profile.name_en ? 1 : 0 },
-    { key: 'avatar', weight: 10, tab: 'profile', required: true, progress: profile.avatar_path ? 1 : 0 },
-    { key: 'bio', weight: 15, tab: 'profile', required: true, progress: profile.bio_ka || profile.bio_en ? 1 : 0 },
-    { key: 'contact', weight: 10, tab: 'profile', required: true, progress: profile.phone || profile.instagram ? 1 : 0 },
+    { key: 'avatar', weight: 10, tab: 'profile', progress: profile.avatar_path ? 1 : 0 },
+    { key: 'bio', weight: 15, tab: 'profile', progress: profile.bio_ka || profile.bio_en ? 1 : 0 },
+    { key: 'contact', weight: 10, tab: 'profile', progress: profile.phone || profile.instagram ? 1 : 0 },
     { key: 'works', weight: 20, tab: 'portfolio', required: true, progress: Math.min(1, visible / MIN_WORKS) },
     { key: 'city', weight: 5, tab: 'profile', progress: profile.city ? 1 : 0 },
     { key: 'moreWorks', weight: 5, tab: 'portfolio', progress: visible >= 8 ? 1 : 0 },

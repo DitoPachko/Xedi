@@ -138,11 +138,9 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const albumInfo = albums.find(a => a.id === album);
   const coverId = (albumInfo?.cover && shown.some(w => w.id === albumInfo.cover)) ? albumInfo.cover : shown[0]?.id;
   const setAlbumCover = id => saveAlbums(albums.map(a => (a.id === album ? { ...a, cover: id } : a)));
-  const moveAlbum = (id, dir) => {
-    const i = albums.findIndex(a => a.id === id); const j = i + dir;
-    if (i < 0 || j < 0 || j >= albums.length) return;
-    const next = [...albums]; [next[i], next[j]] = [next[j], next[i]];
-    saveAlbums(next);
+  const orderAlbums = ids => {
+    const next = ids.map(id => albums.find(a => a.id === id)).filter(Boolean);
+    if (next.length === albums.length && next.some((a, i) => a.id !== albums[i].id)) saveAlbums(next);
   };
 
   // Several photos at once: tap "Select", tick photos, then move or delete them together.
@@ -183,7 +181,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       {!albums.length && !loose.length ? (
         <FirstAlbum onCreate={createAlbum} />
       ) : !album ? (
-        <AlbumGrid albums={albums} works={works} loose={loose} max={limitsOf(profile).albums} total={works.length} onOpen={openAlbum} onCreate={createAlbum} onMove={moveAlbum} onDelete={deleteAlbum}
+        <AlbumGrid albums={albums} works={works} loose={loose} max={limitsOf(profile).albums} total={works.length} onOpen={openAlbum} onCreate={createAlbum} onOrder={orderAlbums} onDelete={deleteAlbum}
           slug={profile.slug} onRename={(id, title) => saveAlbums(albums.map(a => (a.id === id ? { ...a, title } : a)))} />
       ) : (
         <AlbumBar slug={profile.slug} albums={albums} works={works} loose={loose.length} active={album} onBack={() => openAlbum(null)} onSave={saveAlbums} fresh={fresh}
@@ -659,7 +657,7 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
           </label>
           <AlbumCatSelect value={current.cat} text={current.catText} onChange={v => onCat(current.id, v)} onText={v => onCatText(current.id, v)} />
           <span className="font-mono text-[12px] text-muted">{t('album.count', { n: count })}</span>
-          {slug && count > 0 && <LinkCopy url={albumUrl({ slug }, current.id)} text={t('album.copyLink')} />}
+          {slug && count > 0 && <LinkCopy url={albumUrl({ slug }, current.id, albums)} text={t('album.copyLink')} />}
           <span className="ml-auto">
             {confirm ? (
               <span className="inline-flex flex-wrap items-center gap-1 text-[12px]">
@@ -678,7 +676,7 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
       ) : (
         <p className="text-[17px] font-medium">{t('album.none')}</p>
       )}
-      {current && <AlbumDetails key={current.id} album={current} canHide={canHide} slug={slug} hasPhotos={count > 0}
+      {current && <AlbumDetails key={current.id} album={current} albums={albums} canHide={canHide} slug={slug} hasPhotos={count > 0}
         onSave={patch => onSave(albums.map(a => (a.id === current.id ? { ...a, ...patch } : a)))} />}
     </motion.div>
   );
@@ -687,7 +685,7 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
 const YEARS = (() => { const y = new Date().getFullYear(); return Array.from({ length: 16 }, (_, i) => String(y - i)); })();
 
 /** An album's optional line about the shoot (place, month, a few words) and its "link only" switch. */
-function AlbumDetails({ album, canHide, slug, hasPhotos, onSave }) {
+function AlbumDetails({ album, albums, canHide, slug, hasPhotos, onSave }) {
   const { t, lang } = useI18n();
   const [place, setPlace] = useState(album.place ?? '');
   const [note, setNote] = useState(album.note ?? '');
@@ -725,15 +723,52 @@ function AlbumDetails({ album, canHide, slug, hasPhotos, onSave }) {
             <span className="grid"><span className="text-ink/80">{t('album.hidden')}</span><span className="text-[12.5px]">{t('album.hiddenPro')}</span></span>
           </a>
         )}
-        {album.hidden && canHide && slug && hasPhotos && <LinkCopy url={albumUrl({ slug }, album.id)} text={t('album.copyLink')} />}
+        {album.hidden && canHide && slug && hasPhotos && <LinkCopy url={albumUrl({ slug }, album.id, albums)} text={t('album.copyLink')} />}
       </div>
     </div>
   );
 }
 
 /** All albums as cover cards (first photo, name, count); one more card makes a new album. */
-function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove, onDelete, onRename, slug }) {
+function AlbumGrid({ albums: saved, works, loose, max, total, onOpen, onCreate, onOrder, onDelete, onRename, slug }) {
   const { t } = useI18n();
+  // Order: hold the dots at the top of a cover and drag it to another place (mouse or finger).
+  // The cards make room as it passes; letting go saves the new order.
+  const [order, setOrder] = useState(null);
+  const [dragging, setDragging] = useState(null);
+  const albums = order ? order.map(id => saved.find(a => a.id === id)).filter(Boolean) : saved;
+  const grab = id => e => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    // The places stay where they are while cards glide between them, so measure them once.
+    const slots = [...document.querySelectorAll('[data-album]')].map(el => el.getBoundingClientRect()).map(r => ({ r, y: scrollY }));
+    const ids = saved.map(a => a.id);
+    let now = ids;
+    setDragging(id); setOrder(ids);
+    const move = ev => {
+      const i = slots.findIndex(({ r, y }) => {
+        const top = r.top - (scrollY - y);
+        return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= top && ev.clientY <= top + r.height;
+      });
+      if (i >= 0 && now[i] !== id) {
+        now = now.filter(x => x !== id);
+        now.splice(i, 0, id);
+        setOrder(now);
+      }
+      // near the screen's edge, the page scrolls along
+      if (ev.clientY < 70) scrollBy(0, -12); else if (ev.clientY > innerHeight - 70) scrollBy(0, 12);
+    };
+    const end = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', end);
+      removeEventListener('pointercancel', end);
+      onOrder(now);
+      setDragging(null); setOrder(null);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
+  };
   // Rename in place: the pencil turns the name into a field.
   const [naming, setNaming] = useState(null);
   const [draft, setDraft] = useState('');
@@ -745,7 +780,7 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove,
     if (a && v && v !== a.title) onRename(id, v);
   };
   const copy = async id => {
-    try { await navigator.clipboard.writeText(albumUrl({ slug }, id)); setCopied(id); setTimeout(() => setCopied(c => (c === id ? null : c)), 1800); } catch { /* no clipboard: nothing to do */ }
+    try { await navigator.clipboard.writeText(albumUrl({ slug }, id, albums)); setCopied(id); setTimeout(() => setCopied(c => (c === id ? null : c)), 1800); } catch { /* no clipboard: nothing to do */ }
   };
   const mini = 'pointer-events-auto grid size-9 shrink-0 place-items-center rounded-full bg-black/55 text-white shadow-card backdrop-blur transition-colors hover:bg-black/75';
   const [creating, setCreating] = useState(false);
@@ -764,12 +799,14 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove,
         {cards.map((a, i) => {
           const cover = (a.list.find(w => w.id === a.cover && w.thumb_url) ?? a.list.find(w => w.thumb_url && !w.hidden) ?? a.list.find(w => w.thumb_url))?.thumb_url;
           const pos = albums.findIndex(x => x.id === a.id);
-          const arrow = 'grid size-8 place-items-center rounded-full bg-black/55 text-white backdrop-blur transition-colors hover:bg-black/75 disabled:opacity-0';
           return (
-            <motion.div key={a.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: i * 0.04, ease }} className="relative">
+            <motion.div key={a.id} data-album={pos >= 0 ? a.id : undefined} layout initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: dragging && dragging !== a.id ? 0.75 : 1, y: 0, scale: dragging === a.id ? 1.04 : 1 }}
+              transition={{ duration: 0.35, delay: dragging ? 0 : i * 0.04, ease, layout: { duration: 0.3, ease } }}
+              className={cn('relative', dragging === a.id && 'z-10 [&_img]:!scale-100')}>
               <motion.button type="button" onClick={() => onOpen(a.id)} whileTap={{ scale: 0.97 }} className="group grid w-full gap-2 text-left">
-                <span className="relative block aspect-[4/5] overflow-hidden rounded-[14px] border border-line bg-surface-2 shadow-card">
-                  {cover && <img src={cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />}
+                <span className={cn('relative block aspect-[4/5] overflow-hidden rounded-[14px] border bg-surface-2 shadow-card', dragging === a.id ? 'border-ink shadow-lift' : 'border-line')}>
+                  {cover && <img src={cover} alt="" loading="lazy" draggable={false} className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />}
                   {/* An album with no photos yet: say what to do next. */}
                   {!a.list.length && (
                     <span className="absolute inset-0 grid place-content-center justify-items-center gap-2.5 p-3 text-center">
@@ -824,16 +861,14 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove,
                   </button>
                 )
               )}
-              {/* Order on the profile: move the album one place earlier or later. */}
-              {pos >= 0 && albums.length > 1 && asking !== a.id && (
-                <span className="absolute right-2 top-2 flex gap-1.5">
-                  <button type="button" disabled={pos === 0} onClick={() => onMove(a.id, -1)} aria-label={t('album.moveEarlier')} title={t('album.moveEarlier')} className={arrow}>
-                    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M10 3 5 8l5 5" /></svg>
-                  </button>
-                  <button type="button" disabled={pos === albums.length - 1} onClick={() => onMove(a.id, 1)} aria-label={t('album.moveLater')} title={t('album.moveLater')} className={arrow}>
-                    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M6 3l5 5-5 5" /></svg>
-                  </button>
-                </span>
+              {/* Order on the profile: the dots at the top centre pick the album up. */}
+              {pos >= 0 && saved.length > 1 && asking !== a.id && naming !== a.id && (
+                <button type="button" onPointerDown={grab(a.id)}
+                  aria-label={t('album.drag')} title={t('album.drag')}
+                  className={cn('absolute left-1/2 top-2 grid h-8 w-12 -translate-x-1/2 touch-none select-none place-items-center rounded-full bg-black/55 text-white shadow-card backdrop-blur transition-colors hover:bg-black/75',
+                    dragging === a.id ? 'cursor-grabbing bg-ink' : 'cursor-grab')}>
+                  <svg viewBox="0 0 20 12" className="h-3 w-5" fill="currentColor" aria-hidden>{[3, 10, 17].flatMap(x => [3, 9].map(y => <circle key={`${x}${y}`} cx={x} cy={y} r="1.6" />))}</svg>
+                </button>
               )}
             </motion.div>
           );

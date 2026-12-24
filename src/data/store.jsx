@@ -36,8 +36,9 @@ export function CatalogProvider({ children }) {
 
   const value = useMemo(() => {
     const listed = live.filter(c => c.cover);           // a creator needs at least one visible work
-    // Higher plans come first in the list (Max, Pro, Standard, Free); a few Max photos lead the feed.
-    const creators = listed.map((c, i) => [c, i]).sort((a, b) => rankOf(b[0].plan) - rankOf(a[0].plan) || a[1] - b[1]).map(([c]) => c);
+    // Higher plans come first in the list (Max, Pro, Standard, Free). Within a plan the order is
+    // random per visit, so no one is always last (not by who paid last); a few Max photos lead the feed.
+    const creators = shuffled(listed, c => c.slug).sort((a, b) => rankOf(b.plan) - rankOf(a.plan));
     // The feed shows a handful of each photographer's photos (their whole work is on their
     // page), picked across their albums, and photographers take turns - so one big upload
     // never fills the feed. The order is random per visit and stays put while browsing.

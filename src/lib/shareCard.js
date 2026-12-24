@@ -2,6 +2,7 @@
 // posts and chats) and the link that goes with it.
 import { BRAND } from './brand';
 import { CLEAN_URLS, profileHref } from './router';
+import { albumSlugs } from './albumSlug';
 
 const SITE = (import.meta.env.VITE_SITE_URL ?? '').replace(/\/+$/, '');
 
@@ -16,10 +17,10 @@ export function shareUrl({ slug }) {
   return `${location.origin}${location.pathname}${profileHref(slug)}`;
 }
 
-/** One album's link: the profile link with ?album=<id> (before the hash on hash addresses). */
-export function albumUrl(creator, id) {
+/** One album's link: the profile link with ?album=<name in Latin letters> (before the hash on hash addresses). */
+export function albumUrl(creator, id, albums) {
   const u = shareUrl(creator);
-  const q = `?album=${encodeURIComponent(id)}`;
+  const q = `?album=${encodeURIComponent(albumSlugs(albums ?? creator.albums).get(id) ?? id)}`;
   const i = u.indexOf('#');
   return i < 0 ? u + q : u.slice(0, i) + q + u.slice(i);
 }
