@@ -190,7 +190,7 @@ export default function Studio() {
           </motion.h1>
           <div className="flex shrink-0 items-center gap-2">
             {/* phones: the profile's link as a round button up here (computers have the address bubble below) */}
-            {profile.slug && <span className="relative md:hidden"><CopyIcon url={shareUrl(profile)} /><LiveDot profile={profile} className="absolute left-1/2 top-full mt-1 -translate-x-1/2" /></span>}
+            {profile.slug && <span className="flex items-center gap-2 md:hidden"><LiveDot profile={profile} /><CopyIcon url={shareUrl(profile)} /></span>}
             {/* computers only: on phones log out sits at the end of the page and in the menu */}
             <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="hidden h-10 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink md:block">
               {t('studio.logout')}
@@ -490,8 +490,8 @@ function LiveDot({ profile, className }) {
     : ['draft', 'pending'].includes(profile.status) ? t('studio.hiddenTag') : t(`st.${profile.status}`);
   return (
     <span className={cn('relative', className)}>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-label={text} title={text} className="grid size-6 place-items-center rounded-full">
-        <span className={cn('size-2.5 rounded-full', live ? 'bg-available shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-available)_25%,transparent)]' : 'bg-danger shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-danger)_25%,transparent)]')} />
+      <button type="button" onClick={() => setOpen(o => !o)} aria-label={text} title={text} className={cn('grid size-10 shrink-0 place-items-center rounded-full border shadow-card backdrop-blur transition-colors', live ? 'border-available/40 bg-available/10' : 'border-danger/40 bg-danger/10')}>
+        <span className={cn('size-3 rounded-full', live ? 'bg-available shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-available)_25%,transparent)]' : 'bg-danger shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-danger)_25%,transparent)]')} />
       </button>
       <AnimatePresence>
         {open && (
