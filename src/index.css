@@ -250,3 +250,24 @@ h2:not(.meta):not(.sr-only),
 .buy-plan-shine { left: -40%; animation: buy-plan-shine 4.5s ease-in-out 1.2s infinite; }
 @keyframes buy-plan-shine { 0%, 70% { left: -40%; } 100% { left: 130%; } }
 @media (prefers-reduced-motion: reduce) { .buy-plan-shine { animation: none; display: none; } }
+
+/* Pricing: the Max card in brushed silver, with a light sweeping across now and then */
+.max-silver {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 1px, rgba(0,0,0,0.018) 1px 3px),
+    linear-gradient(140deg, #FBFBFC 0%, #E4E6EA 30%, #F5F6F8 48%, #D3D6DC 72%, #EDEEF1 100%);
+}
+.max-sheen {
+  left: -60%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.75) 50%, transparent);
+  animation: max-sheen 6s ease-in-out 1.5s infinite;
+}
+@keyframes max-sheen { 0%, 65% { left: -60%; } 100% { left: 120%; } }
+.max-silver-text {
+  background: linear-gradient(100deg, #2B2E34 0%, #8C929C 45%, #2B2E34 60%, #2B2E34 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: max-text 6s ease-in-out 1.5s infinite;
+}
+@keyframes max-text { 0%, 65% { background-position: 100% 0; } 100% { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .max-sheen { display: none; } .max-silver-text { animation: none; } }

@@ -816,6 +816,7 @@ export const DICT = {
     'studio.avatar.change': "პროფილის ფოტოს შეცვლა",
     'studio.avatar.add': "პროფილის ფოტოს დამატება",
     'sub.renews': "ავტომატური განახლება: {date}, {amount} ₾",
+    'nav.myStudio': "ჩემი კაბინეტი",
 
   },
 
@@ -1630,6 +1631,7 @@ export const DICT = {
     'studio.avatar.change': "Change profile photo",
     'studio.avatar.add': "Add a profile photo",
     'sub.renews': "Renews automatically: {date}, {amount} ₾",
+    'nav.myStudio': "My dashboard",
 
   },
 };

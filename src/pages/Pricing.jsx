@@ -268,7 +268,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
         'relative flex flex-col border', C ? 'rounded-[20px] p-4 md:p-5' : 'rounded-[24px] p-5 md:p-6',
         featured ? 'border-ink bg-ink text-canvas shadow-lift'
           // Max: its own warm tint and edge, so it reads as the premium plan at a glance.
-          : id === 'max' ? (LOOK.maxShine ? 'border-black/10 bg-[linear-gradient(170deg,#E9E6E0_0%,#DAD6CE_100%)] shadow-card' : 'border-accent/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_9%,var(--surface)),var(--surface)_55%)] shadow-card')
+          : id === 'max' ? (LOOK.maxShine ? 'max-silver border-white/80 shadow-[0_24px_60px_-28px_rgba(40,44,52,0.55),inset_0_1px_0_rgba(255,255,255,0.9)]' : 'border-accent/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_9%,var(--surface)),var(--surface)_55%)] shadow-card')
           : 'border-line bg-surface shadow-card',
         current && !featured && 'ring-2 ring-ink',
         muted && 'opacity-60',
@@ -280,14 +280,15 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
       {popular && <Popular />}
       {id === 'max' && LOOK.maxShine && !featured && (
         <>
-          {/* Max: a light that circles the edge, and a soft sheen passing over now and then */}
+          {/* Max: brushed silver, with a soft light passing over now and then */}
+          <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"><span className="max-sheen absolute inset-y-0 w-1/2 -skew-x-12" /></span>
           <MaxRibbon />
         </>
       )}
       <div className="flex items-center justify-between gap-3">
         <h2 className={cn('flex items-center gap-3 font-medium', C ? 'text-[18px]' : 'text-[20px]')}>
           {id === 'max' && LOOK.maxShine && !featured
-            ? <span className="text-accent">{t(`plan.${id}`)}</span>
+            ? <span className="max-silver-text">{t(`plan.${id}`)}</span>
             : t(`plan.${id}`)}
           {/* tier marks: one, two, three */}
           <span className="flex gap-1" aria-hidden>
