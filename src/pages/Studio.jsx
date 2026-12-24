@@ -234,7 +234,7 @@ export default function Studio() {
 
       <div className="container-x mt-6 grid gap-10 md:mt-8 md:gap-14">
         {TABS.map((k, i) => (
-          <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn(i > 0 && "relative border-t-2 border-ink/20 pt-10 before:absolute before:-top-[2px] before:left-0 before:h-[2px] before:w-14 before:rounded-full before:bg-accent before:content-[''] md:pt-14", k === TABS[TABS.length - 1] && 'min-h-[calc(100svh-190px)]')}>
+          <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn(i > 0 && 'border-t-[3px] border-surface pt-10 md:pt-14', k === TABS[TABS.length - 1] && 'min-h-[calc(100svh-190px)]')}>
             <h2 id={`studio-h-${k}`} className="mb-5 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
               {t(`studio.tab.${k}`)}
               {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
@@ -339,6 +339,11 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
     setError(null);
     try { onSaved(await backend.submitForReview()); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   };
+  // A new page goes live by itself once the required parts are there: no "publish" button to find.
+  const autoSent = useRef(false);
+  useEffect(() => {
+    if (s === 'draft' && canSubmit && !autoSent.current) { autoSent.current = true; submit(); }
+  }, [s, canSubmit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className={className}>
@@ -356,21 +361,21 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
         </span>
         {aside}
         {list.length > 0 && (
-          <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-muted">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-muted">
             <span>{t(required.length ? 'studio.pct.next' : 'studio.pct.extra')}:</span>
             {list.map((i, k) => (
               <span key={i.key}>
                 <button type="button" onClick={() => go(i.tab)} className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent">
                   {t(`studio.pct.${i.key}`, { n: MIN_WORKS })}
                 </button>
-                {k < list.length - 1 && <span aria-hidden>,</span>}
+                {k < list.length - 1 && <span aria-hidden className="ml-1.5 text-muted/60">·</span>}
               </span>
             ))}
           </p>
         )}
-        {(s === 'draft' || s === 'rejected') && (
+        {s === 'rejected' && (
           <SpecularButton size="sm" dot disabled={!canSubmit || busy} onClick={submit} aria-disabled={!canSubmit}>
-            {busy ? <Spinner /> : t(s === 'rejected' ? 'studio.resubmit' : 'studio.submit')}
+            {busy ? <Spinner /> : t('studio.resubmit')}
           </SpecularButton>
         )}
       </div>
