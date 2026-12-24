@@ -59,7 +59,7 @@ async function token() {
   return cached.value;
 }
 
-const NAMES = { standard: 'ეკონომი', pro: 'Pro', max: 'Max' };
+const NAMES = { standard: 'ეკონომი', pro: 'Pro', max: 'Max', studio: 'Studio' };
 const PERIODS = { month: '1 თვე', year: '1 წელი' };
 
 /** Create the BOG order for one of our payments; returns BOG's payment page address. */

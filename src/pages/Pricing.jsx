@@ -1,4 +1,3 @@
-import { shareUrl } from '../lib/shareCard';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
@@ -61,13 +60,6 @@ export default function Pricing() {
   }, [backend, role]);
 
   const mine = profile && !profile.is_admin ? planOf(profile) : null;
-  const who = profile?.slug ? shareUrl({ slug: profile.slug }) : user?.email ?? '';
-  const mail = plan => {
-    const name = t(`plan.${plan}`);
-    const subject = t('pricing.mailSubject', { plan: name });
-    const body = t(plan === 'studio' ? 'pricing.mailBodyStudio' : 'pricing.mailBody', { plan: name, period: t(period === 'year' ? 'pricing.yearly' : 'pricing.monthly'), who });
-    return `mailto:${BRAND.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  };
 
   const buy = async plan => {
     setPayError(null);
@@ -104,6 +96,17 @@ export default function Pricing() {
         : t(renew(plan) ? 'pricing.cta.renew' : `pricing.cta.${plan}`),
     };
   };
+
+  // Studio: bought here like the others; the owner then invites the team with a link.
+  const studioCta = (() => {
+    if (!user) return { href: '/signup', label: t('pricing.cta.studio') };
+    const onStudio = mine?.active && mine.id === 'studio';
+    const owner = onStudio && profile?.studio_lead === profile?.id;
+    if (onStudio && !owner) return { disabled: true, included: true, label: t('pricing.studio.member') };
+    if (owner && !mine.endingSoon) return { disabled: true, included: true, label: t('pricing.current') };
+    if (mine?.active && rankOf('studio') < rankOf(mine.id)) return { disabled: true, included: true, label: t('pricing.included') };
+    return { onClick: () => buy('studio'), busy: paying === 'studio', disabled: !!paying || !backend?.startPayment, label: t(owner ? 'pricing.cta.renew' : 'pricing.cta.studio') };
+  })();
 
   // One list of rows for all cards, so they line up and the difference reads at a glance.
   // [standard, pro, max] labels; null = not included (shown with the next plan's wording and a cross).
@@ -195,7 +198,7 @@ export default function Pricing() {
         </div>
       </LayoutGroup>
 
-      <StudioAddon period={period} lang={lang} href={mail('studio')} current={mine?.id === 'studio'} />
+      <StudioAddon period={period} lang={lang} cta={studioCta} current={mine?.active && mine.id === 'studio'} />
 
       <section className="mt-24 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
         <h2 className="text-[clamp(1.6rem,1.2rem+1.4vw,2.4rem)] font-medium leading-[1.05]">{t('pricing.how')}</h2>
@@ -437,7 +440,7 @@ function Cross({ delay = 0 }) {
  * Studio is not a third plan to compare but an add-on: Pro for a team of up to three,
  * each keeping their own page, on one payment.
  */
-function StudioAddon({ period, lang, href, current }) {
+function StudioAddon({ period, lang, cta, current }) {
   const { t } = useI18n();
   const price = PLANS.studio.price[period];
   const each = Math.round(price / PLANS.studio.seats);
@@ -475,10 +478,17 @@ function StudioAddon({ period, lang, href, current }) {
           </p>
           <p className="mt-1.5 whitespace-nowrap text-[12.5px] text-muted">{t('pricing.studio.each', { n: money(each, lang) })}</p>
         </div>
-        <a href={href} rel="noopener" className="group inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line px-5 text-[13.5px] font-medium transition-colors hover:border-ink lg:mt-4">
-          {t('pricing.cta.team')}
-          <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
-        </a>
+        {cta.href ? (
+          <a href={cta.href} className="group inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn transition-transform active:scale-[0.97] lg:mt-4">
+            {cta.label}<span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
+          </a>
+        ) : (
+          <button type="button" onClick={cta.onClick} disabled={cta.disabled}
+            className={cn('group inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-5 text-[13.5px] font-medium transition-transform lg:mt-4',
+              cta.included ? 'cursor-default border border-line text-muted' : 'bg-ink text-canvas shadow-btn active:scale-[0.97] disabled:opacity-60')}>
+            {cta.busy ? <Spinner className="size-4" /> : <>{cta.label}{!cta.included && <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>}</>}
+          </button>
+        )}
       </div>
     </motion.section>
   );

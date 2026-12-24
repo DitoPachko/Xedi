@@ -430,13 +430,13 @@ export const local = {
     const u = requireUser();
     await wait();
     const p = db.profiles[u.id];
-    const price = ['standard', 'pro', 'max'].includes(plan) ? PLANS[plan].price[period] : null;
+    const price = ['standard', 'pro', 'max', 'studio'].includes(plan) ? PLANS[plan].price[period] : null;
     if (!price) throw new AuthError('payment');
     const intro = INTRO.slots > 0 && plan === 'pro' && period === 'month' && !p.intro_offer && !db.payments.some(x => x.profile_id === u.id && x.status === 'completed');
     const day = new Date().toISOString().slice(0, 10);
     if (p.plan_until >= day && rankOf(plan) < rankOf(p.plan)) throw new AuthError('downgrade');
     if (plan === 'max' && !(p.plan === 'max' && p.plan_until >= day) && seatsLeft(p.role, u.id) <= 0) throw new AuthError('maxFull');
-    const MONTH = { standard: PLANS.standard.price.month, pro: PLANS.pro.price.month, max: PLANS.max.price.month };
+    const MONTH = { standard: PLANS.standard.price.month, pro: PLANS.pro.price.month, max: PLANS.max.price.month, studio: PLANS.studio.price.month };
     const left = p.plan_until > day && MONTH[p.plan] ? Math.round((new Date(p.plan_until) - new Date(day)) / 864e5) : 0;
     // Same plan: add to its end. Moving up: the unused days carry over at their value.
     const from = p.plan === plan && p.plan_until >= day ? p.plan_until
@@ -446,9 +446,61 @@ export const local = {
     const until = d.toISOString().slice(0, 10);
     const pay = { id: uid(), profile_id: u.id, plan, period, amount: intro ? INTRO.price : price, intro, card_saved: !intro && keepCard, auto: false, status: 'completed', plan_until: until, created_at: now(), paid_at: now() };
     db.payments.push(pay);
-    Object.assign(p, { plan, plan_until: until, intro_offer: p.intro_offer || intro });
+    const wasOwner = p.studio_lead === p.id;
+    Object.assign(p, { plan, plan_until: until, intro_offer: p.intro_offer || intro, studio_lead: plan === 'studio' ? p.id : null });
+    for (const m of Object.values(db.profiles).filter(x => x.studio_lead === p.id && x.id !== p.id)) {
+      if (plan === 'studio') m.plan_until = until;
+      else if (wasOwner) Object.assign(m, { plan: 'free', plan_until: null, studio_lead: null });
+    }
     save();
     return `${location.pathname}?pay=${pay.id}#studio`;
+  },
+
+  async studioTeam() {
+    const u = requireUser();
+    const me = db.profiles[u.id];
+    const day = new Date().toISOString().slice(0, 10);
+    const active = x => x.plan === 'studio' && x.plan_until >= day;
+    if (me.studio_lead && me.studio_lead !== me.id && active(me)) {
+      const o = db.profiles[me.studio_lead];
+      return { role: 'member', owner: { name: o?.name_ka || o?.name_en, slug: o?.slug } };
+    }
+    if (!(active(me) && me.studio_lead === me.id)) return { role: 'none' };
+    if (!me.studio_code) { me.studio_code = uid().replace(/-/g, '').slice(0, 18); save(); }
+    const members = Object.values(db.profiles).filter(x => x.studio_lead === me.id && x.id !== me.id).map(x => ({ id: x.id, name: x.name_ka || x.name_en, slug: x.slug }));
+    return { role: 'owner', code: me.studio_code, seats: PLANS.studio.seats, until: me.plan_until, members };
+  },
+  async studioNewCode() {
+    const u = requireUser();
+    const me = db.profiles[u.id];
+    if (me.studio_lead !== me.id) throw new AuthError('forbidden');
+    me.studio_code = uid().replace(/-/g, '').slice(0, 18); save();
+    return me.studio_code;
+  },
+  async studioInvite(code) {
+    const day = new Date().toISOString().slice(0, 10);
+    const o = Object.values(db.profiles).find(x => x.studio_code === code && x.plan === 'studio' && x.plan_until >= day && x.studio_lead === x.id);
+    if (!o) return null;
+    return { name: o.name_ka || o.name_en, slug: o.slug, free: PLANS.studio.seats - 1 - Object.values(db.profiles).filter(x => x.studio_lead === o.id && x.id !== o.id).length };
+  },
+  async studioJoin(code) {
+    const u = requireUser();
+    const me = db.profiles[u.id];
+    const day = new Date().toISOString().slice(0, 10);
+    const o = Object.values(db.profiles).find(x => x.studio_code === code && x.plan === 'studio' && x.plan_until >= day && x.studio_lead === x.id);
+    if (!o) throw new AuthError('studioLink');
+    if (o.id === me.id || me.studio_lead === o.id) return;
+    if (me.plan !== 'free' && me.plan_until >= day) throw new AuthError('studioHasPlan');
+    if (Object.values(db.profiles).filter(x => x.studio_lead === o.id && x.id !== o.id).length >= PLANS.studio.seats - 1) throw new AuthError('studioFull');
+    Object.assign(me, { plan: 'studio', plan_until: o.plan_until, studio_lead: o.id });
+    save();
+  },
+  async studioRemove(memberId = null) {
+    const u = requireUser();
+    const m = db.profiles[memberId ?? u.id];
+    if (!m || !m.studio_lead || m.studio_lead === m.id || !(m.id === u.id || m.studio_lead === u.id)) throw new AuthError('forbidden');
+    Object.assign(m, { plan: 'free', plan_until: null, studio_lead: null });
+    save();
   },
 
   async paymentStatus(id) {

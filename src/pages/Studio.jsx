@@ -22,6 +22,7 @@ import Stats from '../components/studio/Stats';
 import BusyDates from '../components/studio/BusyDates';
 import Requests from '../components/studio/Requests';
 import { PaymentHistory, PaymentReturn } from '../components/studio/Payments';
+import { JoinInvite, StudioTeam } from '../components/studio/Team';
 import ScrollTabs from '../components/ScrollTabs';
 import Onboarding, { resetOnboarded, shouldOnboard } from '../components/studio/Onboarding';
 
@@ -230,6 +231,7 @@ export default function Studio() {
       <TabDock tab={tab} onChange={pickTab} unread={unread} dockRef={dockRef} />
 
       <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
+      <JoinInvite backend={backend} onJoined={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
       <PlanBanner profile={profile} />
 
       <nav ref={tabsRef} className="sticky top-[76px] z-30 mt-8 hidden border-b border-line bg-canvas/90 backdrop-blur-md md:block" aria-label={t('nav.studio')}>
@@ -550,6 +552,7 @@ function PlanBanner({ profile }) {
 /** Payments: the plan in use, what it allows, and past payments that went through. */
 function PaymentsCard({ backend, profile, works, go }) {
   const { t, lang } = useI18n();
+  const { setProfile } = useAuth();
   const p = planOf(profile);
   const limits = PLANS[p.id];
   const pkgs = Array.isArray(profile.packages) ? profile.packages.length : 0;
@@ -594,6 +597,7 @@ function PaymentsCard({ backend, profile, works, go }) {
         </div>
       )}
 
+      <StudioTeam backend={backend} profile={profile} onChanged={() => backend.getProfile().then(setProfile).catch(() => {})} />
       <PaymentHistory backend={backend} version={`${profile.plan}-${profile.plan_until}`} />
       {p.active && <CancelSubscription backend={backend} profile={profile} until={p.until} />}
     </Card>

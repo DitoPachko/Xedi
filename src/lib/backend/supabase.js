@@ -42,6 +42,9 @@ const dbCode = error => {
   if (/intro_plan/.test(m)) return 'introPlan';
   if (/downgrade/.test(m)) return 'downgrade';
   if (/max_full/.test(m)) return 'maxFull';
+  if (/studio_full/.test(m)) return 'studioFull';
+  if (/studio_has_plan/.test(m)) return 'studioHasPlan';
+  if (/studio_link/.test(m)) return 'studioLink';
   if (/request_closed/.test(m)) return 'requestClosed';
   if (/review_closed/.test(m)) return 'reviewClosed';
   if (/payments_off|bank|pay_state/.test(m)) return 'payment';
@@ -390,6 +393,35 @@ export function createSupabaseBackend(url, key) {
         throw Object.assign(new BackendError('payment'), { detail: [r.status, j.error, j.step].filter(Boolean).join(' · ') });
       }
       return j.url;
+    },
+
+    // Studio: the owner's team and invite link; colleagues join with the link.
+    async studioTeam() {
+      const { data, error } = await sb.rpc('studio_team');
+      if (error) fail(error);
+      return data;
+    },
+    async studioNewCode() {
+      const { data, error } = await sb.rpc('studio_new_code');
+      if (error) fail(error);
+      return data;
+    },
+    async studioInvite(code) {
+      const { data, error } = await sb.rpc('studio_invite', { p_code: code });
+      if (error) fail(error);
+      return data ?? null;
+    },
+    async studioJoin(code) {
+      await requireUser();
+      const { error } = await sb.rpc('studio_join', { p_code: code });
+      if (error) fail(error);
+      emit();
+    },
+    /** No id: leave the team yourself. With an id: the owner takes that member off. */
+    async studioRemove(memberId = null) {
+      const { error } = await sb.rpc('studio_remove', { p_member: memberId });
+      if (error) fail(error);
+      emit();
     },
 
     /** Back from the bank: make sure the outcome is recorded, then read it. */

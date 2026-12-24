@@ -4,6 +4,13 @@ import { inject } from '@vercel/analytics';
 import App from './App.jsx';
 import './index.css';
 
+// A Studio invite (photohub.ge/studio?join=<code>): kept until the person has signed in,
+// then the dashboard offers to join (components/studio/Team.jsx reads the same key).
+try {
+  const code = new URLSearchParams(location.search).get('join');
+  if (code && /^[a-z0-9]{6,40}$/i.test(code)) localStorage.setItem('photohub:join', code);
+} catch { /* private mode: open the link again after signing in */ }
+
 // Visitor stats (Vercel Web Analytics): only on the live site, where Vercel serves the script.
 // A device the admin has signed in on is left out, so the numbers show real visitors only.
 const ownDevice = () => { try { return localStorage.getItem('photohub:no-stats') === '1'; } catch { return false; } };
