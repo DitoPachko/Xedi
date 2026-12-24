@@ -200,9 +200,9 @@ export default function Studio() {
 
         {/* then the photo with the same ring as on the public page (orange for Pro, red for Max), the name and the badges */}
         {/* the photo on the left with the name and the plan button centred beside it; the profile buttons under both, as wide as the tabs */}
-        <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 md:gap-x-6">
-          {/* phones: the photo as tall as the two buttons beside it, level with them */}
-          <div className="self-end md:self-center">
+        <div className="mt-4 grid grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] items-center gap-x-1.5 gap-y-4 md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-6">
+          {/* phones: the same two columns as the buttons row below, so the plan buttons line up with "edit profile" and the photo fills the left */}
+          <div className="justify-self-center md:justify-self-auto">
             <AvatarZoom backend={backend} profile={profile} name={name} plan={plan} onSaved={onSaved} />
           </div>
           <div className="grid min-w-0 gap-1">
@@ -438,7 +438,7 @@ function AvatarZoom({ backend, profile, name, plan, onSaved }) {
         transition={{ type: 'spring', stiffness: 260, damping: 24 }}
         className={cn(ring, 'cursor-zoom-in')}
       >
-        <span className="grid size-[74px] place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[22px] font-medium md:size-[96px] md:text-[28px]">{face}</span>
+        <span className="grid size-[112px] place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[30px] font-medium md:size-[96px] md:text-[28px]">{face}</span>
       </motion.button>
       {createPortal(
         <AnimatePresence>
@@ -618,7 +618,7 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
   return (
     <div className={className}>
       {/* a small ring with the percentage (opens the filling), then the buttons */}
-      <div className="flex items-center gap-1.5 text-[12.5px] max-md:flex-nowrap max-[379px]:flex-wrap md:flex-wrap md:text-[14px]">
+      <div className="grid grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] items-center gap-1.5 text-[12.5px] md:flex md:flex-wrap md:text-[14px]">
         <span className="hidden md:contents"><ProfileRing profile={profile} works={works} go={go} onSetup={onSetup} /></span>
         {aside}
         {s === 'rejected' && (
