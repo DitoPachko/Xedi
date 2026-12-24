@@ -15,6 +15,7 @@ create table if not exists public.profiles (
   bio_ka          text not null default '' check (length(bio_ka) <= 600),
   bio_en          text not null default '' check (length(bio_en) <= 600),
   available       boolean not null default true,
+  paused          boolean not null default false,   -- the photographer hid their page from the site
   rate            integer not null default 300 check (rate between 0 and 1000000),
   since           integer not null default 2023 check (since between 1950 and 2100),
   response_hours  integer not null default 4 check (response_hours between 1 and 168),
@@ -72,6 +73,7 @@ update public.profiles set role = 'portrait' where role not in ('wedding', 'port
 alter table public.profiles alter column role set default 'portrait';
 alter table public.profiles add constraint profiles_role_check check (role in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone', 'other'));
 -- 'other' = the photographer's own genre, written in role_custom.
+alter table public.profiles add column if not exists paused boolean not null default false;
 alter table public.profiles add column if not exists role_custom text not null default '';
 alter table public.profiles drop constraint if exists profiles_role_custom_check;
 alter table public.profiles add constraint profiles_role_custom_check check (char_length(role_custom) <= 40);
@@ -425,7 +427,7 @@ $$;
 create or replace function public.send_request(p_creator uuid, p_name text, p_contact text, p_date date, p_package text, p_message text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if not exists (select 1 from profiles where id = p_creator and status = 'approved' and public.plan_has_requests(plan, plan_until)) then
+  if not exists (select 1 from profiles where id = p_creator and status = 'approved' and not paused and public.plan_has_requests(plan, plan_until)) then
     raise exception 'request_closed' using errcode = 'P0001';
   end if;
   -- A light brake on floods: at most 30 requests an hour per photographer.
@@ -455,7 +457,7 @@ create index if not exists reviews_creator_idx on public.reviews (creator_id, st
 create or replace function public.send_review(p_creator uuid, p_name text, p_rating int, p_body text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if not exists (select 1 from profiles where id = p_creator and status = 'approved') then
+  if not exists (select 1 from profiles where id = p_creator and status = 'approved' and not paused) then
     raise exception 'review_closed' using errcode = 'P0001';
   end if;
   -- A brake on floods: at most 10 reviews waiting for one photographer at a time.
@@ -487,7 +489,7 @@ alter table public.works    enable row level security;
 
 drop policy if exists "profiles: public reads approved" on public.profiles;
 create policy "profiles: public reads approved" on public.profiles for select
-  using (status = 'approved' or id = auth.uid() or public.is_admin());
+  using ((status = 'approved' and not paused) or id = auth.uid() or public.is_admin());
 
 drop policy if exists "profiles: owner updates" on public.profiles;
 create policy "profiles: owner updates" on public.profiles for update
@@ -500,7 +502,7 @@ create policy "works: public reads live" on public.works for select
   using (
     creator_id = auth.uid()
     or public.is_admin()
-    or (not hidden and not review and exists (select 1 from public.profiles p where p.id = creator_id and p.status = 'approved'))
+    or (not hidden and not review and exists (select 1 from public.profiles p where p.id = creator_id and p.status = 'approved' and not p.paused))
   );
 
 drop policy if exists "works: owner inserts" on public.works;

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { looksSexual } from '../../lib/check/nsfw';
 import LinkCopy from '../LinkCopy';
 import { albumUrl } from '../../lib/shareCard';
-import { AnimatePresence, Reorder, motion, useDragControls } from 'framer-motion';
+import { AnimatePresence, Reorder, motion, useDragControls, useMotionValue, useSpring } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { CATEGORIES } from '../../data/catalog';
 import { ALBUMS_MAX, ALBUM_CAT_MAX, ALBUM_NOTE_MAX, ALBUM_PLACE_MAX, ALBUM_TITLE_MAX, albumCatPatches, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
@@ -133,6 +133,14 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   useEffect(() => () => queue.forEach(q => q.preview && URL.revokeObjectURL(q.preview)), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commitOrder = () => backend.reorderWorks(works.map(w => w.id)).catch(() => {});
+  // The grid on wide screens: the new order of the shown photos, kept in place among the rest and saved.
+  const orderShown = sub => {
+    const ids = new Set(sub.map(w => w.id));
+    let i = 0;
+    const next = works.map(w => (ids.has(w.id) ? sub[i++] : w));
+    setWorks(next);
+    backend.reorderWorks(next.map(w => w.id)).catch(() => {});
+  };
 
   // The open album's cover: the photo picked for it, else its first.
   const albumInfo = albums.find(a => a.id === album);
@@ -195,9 +203,8 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
               if (nw) setWorks(ws => ws.map(x => (x.id === nw.id ? nw : x)));
             }
           }}
-          onDelete={deleteAlbum} />
-      )}
-      {!album || !inAlbum ? null : full ? (
+          onDelete={deleteAlbum}
+          upload={!inAlbum ? null : full ? (
         <LimitCard limit={limit} free={free} />
       ) : (
       <motion.label
@@ -207,7 +214,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         animate={{ scale: over ? 1.01 : 1 }}
         transition={{ type: 'spring', stiffness: 400, damping: 30 }}
         className={cn(
-          'relative grid cursor-pointer place-items-center overflow-hidden rounded-[18px] border border-dashed px-6 py-14 text-center transition-colors duration-300',
+          'relative grid cursor-pointer place-content-center justify-items-center overflow-hidden rounded-[18px] border border-dashed px-6 py-14 text-center lg:py-8 transition-colors duration-300',
           over ? 'border-accent bg-accent/5' : 'border-line-2 bg-surface hover:border-ink/40',
         )}
       >
@@ -218,6 +225,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         <span className="mt-6 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn">{t('studio.drop.choose')}</span>
         <Usage n={works.length} max={limit} className="mt-6 w-48" />
       </motion.label>
+      )} />
       )}
 
       <AnimatePresence initial={false}>
@@ -272,7 +280,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         {wide ? (
           <WorkGrid works={shown} albums={albums} backend={backend} shownIds={shownIds} coverWorkId={profile.cover_work_id}
             albumCoverId={inAlbum ? coverId : null} onAlbumCover={inAlbum ? setAlbumCover : null}
-            picking={picking} picked={picked} onPick={togglePick} onReorder={reorderShown} onCommitOrder={commitOrder}
+            picking={picking} picked={picked} onPick={togglePick} onOrder={orderShown}
             onChange={nw => setWorks(ws => ws.map(x => (x.id === nw.id ? nw : x)))}
             onDelete={id => setWorks(ws => ws.filter(x => x.id !== id))}
             onCover={async id => { await backend.updateProfile({ cover_work_id: id }); onChanged(); }} />
@@ -387,11 +395,15 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
         {!picking && (
         <div className="flex shrink-0 items-center gap-0.5">
           {saving && <Spinner className="mr-1 size-3.5 text-muted" />}
-          {w.kind === 'photo' && (
-            <IconBtn className="hidden sm:grid" label={t(isCover ? 'studio.w.isCover' : 'studio.w.cover')} active={isCover} onClick={isCover ? undefined : onCover}>
-              <path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill={isCover ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-            </IconBtn>
-          )}
+          {/* the star: inside an album it picks the album's cover, else the profile's */}
+          {w.kind === 'photo' && (() => {
+            const al = !!onAlbumCover; const on = al ? isAlbumCover : isCover;
+            return (
+              <IconBtn className="hidden sm:grid" label={t(al ? (on ? 'studio.w.isAlbumCover' : 'studio.w.albumCover') : (on ? 'studio.w.isCover' : 'studio.w.cover'))} active={on} onClick={on ? undefined : (al ? onAlbumCover : onCover)}>
+                <path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+              </IconBtn>
+            );
+          })()}
           <IconBtn label={t('studio.w.edit')} active={open} onClick={() => setOpen(o => !o)}>
             <path d="M12.8 4.2l3 3L7.5 15.5H4.5v-3z M11 6l3 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />
           </IconBtn>
@@ -430,13 +442,14 @@ function WorkRow({ work: w, index, albums, offPlan, isCover, backend, onChange, 
 
 /** Wide screens: the album's photos as a compact grid. Drag a tile by the dots on top to change
  *  the order; tap a photo to edit it below the grid. */
-function WorkGrid({ works, albums, backend, shownIds, coverWorkId, albumCoverId, onAlbumCover, picking, picked, onPick, onReorder, onCommitOrder, onChange, onDelete, onCover }) {
+function WorkGrid({ works: saved, albums, backend, shownIds, coverWorkId, albumCoverId, onAlbumCover, picking, picked, onPick, onOrder, onChange, onDelete, onCover }) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [saving, setSaving] = useState(false);
-  const drag = useRef(null);        // id of the tile being dragged
-  const armed = useRef(false);      // a drag starts only from the dots
+  const box = useRef(null);
+  const { order, dragging, lifted, x, y, grab } = useSlotDrag(box, saved.map(w => w.id), ids => onOrder(ids.map(id => saved.find(w => w.id === id))));
+  const works = order ? order.map(id => saved.find(w => w.id === id)).filter(Boolean) : saved;
   const panel = useRef(null);
   const current = works.find(w => w.id === editing);
   useEffect(() => { if (editing && !current) setEditing(null); }, [editing, current]);
@@ -445,37 +458,28 @@ function WorkGrid({ works, albums, backend, shownIds, coverWorkId, albumCoverId,
     setEditing(e => (e === id ? null : id));
     requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
   };
-  const moveOver = overId => {
-    const from = drag.current;
-    if (!from || from === overId) return;
-    const list = [...works];
-    const i = list.findIndex(w => w.id === from); const j = list.findIndex(w => w.id === overId);
-    if (i < 0 || j < 0) return;
-    const [m] = list.splice(i, 1); list.splice(j, 0, m);
-    onReorder(list);
-  };
   const ball = 'pointer-events-auto grid size-8 place-items-center rounded-full bg-black/55 text-white shadow-card backdrop-blur transition-colors hover:bg-black/75';
 
   return (
     <div className="grid gap-3">
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-2">
+      <ul ref={box} className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-2">
         {works.map((w, i) => {
           const off = !w.hidden && !w.review && !shownIds.has(w.id);
           const title = w.title_ka || w.title_en;
-          const isCover = coverWorkId === w.id;
+          // the star: inside an album it picks the album's cover, else the profile's
+          const isCover = onAlbumCover ? albumCoverId === w.id : coverWorkId === w.id;
+          const coverKey = onAlbumCover ? (isCover ? 'studio.w.isAlbumCover' : 'studio.w.albumCover') : (isCover ? 'studio.w.isCover' : 'studio.w.cover');
           const on = picked.has(w.id);
           return (
-            <motion.li key={w.id} layout transition={{ duration: 0.25, ease }}
-              draggable={!picking}
-              onDragStart={e => { if (!armed.current) { e.preventDefault(); return; } drag.current = w.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', w.id); }}
-              onDragOver={e => { if (!drag.current) return; e.preventDefault(); moveOver(w.id); }}
-              onDrop={e => e.preventDefault()}
-              onDragEnd={() => { drag.current = null; armed.current = false; onCommitOrder(); }}
-              className={cn('group relative overflow-hidden rounded-xl border bg-surface transition-colors', editing === w.id ? 'border-ink' : on ? 'border-accent' : 'border-line')}>
+            <motion.li key={w.id} data-slot={w.id} layout={lifted !== w.id}
+              animate={{ scale: dragging === w.id ? 1.05 : 1, opacity: dragging && dragging !== w.id ? 0.8 : 1 }}
+              style={lifted === w.id ? { x, y } : undefined}
+              transition={{ duration: 0.25, ease, layout: { duration: 0.3, ease } }}
+              className={cn('group relative overflow-hidden rounded-xl border bg-surface transition-colors', lifted === w.id && 'z-20 shadow-lift', editing === w.id || dragging === w.id ? 'border-ink' : on ? 'border-accent' : 'border-line')}>
               {/* the handle: drag from here to change the order */}
-              <div onPointerDown={() => { armed.current = true; }} onPointerUp={() => { armed.current = false; }}
+              <div onPointerDown={picking ? undefined : grab(w.id)}
                 title={t('studio.w.drag')} aria-label={t('studio.w.drag')}
-                className={cn('flex h-6 items-center justify-center text-muted', picking ? 'cursor-default opacity-30' : 'cursor-grab hover:text-ink active:cursor-grabbing')}>
+                className={cn('flex h-7 touch-none select-none items-center justify-center text-muted', picking ? 'cursor-default opacity-30' : dragging === w.id ? 'cursor-grabbing text-ink' : 'cursor-grab hover:text-ink')}>
                 <svg viewBox="0 0 16 10" className="h-2.5 w-4" aria-hidden>{[2, 8, 14].flatMap(x => [2.5, 7.5].map(y => <circle key={`${x}${y}`} cx={x} cy={y} r="1.3" fill="currentColor" />))}</svg>
               </div>
               <button type="button" onClick={() => (picking ? onPick(w.id) : open(w.id))} aria-label={title || t('studio.w.edit')}
@@ -487,7 +491,6 @@ function WorkGrid({ works, albums, backend, shownIds, coverWorkId, albumCoverId,
                     {on && <CheckIcon className="size-3.5" />}
                   </span>
                 )}
-                {albumCoverId === w.id && <span className="absolute right-1.5 top-1.5 max-w-[calc(100%-3rem)] truncate rounded-full bg-black/65 px-2 py-0.5 text-[10px] text-white backdrop-blur">{t('studio.w.coverShort')}</span>}
                 {w.review && !w.hidden && <span className="absolute inset-x-1.5 top-1/2 flex -translate-y-1/2 items-center justify-center gap-1 rounded-full bg-black/70 px-2 py-1 text-[11px] text-white"><ClockIcon className="size-3" />{t('studio.w.review')}</span>}
                 {w.hidden && <span className="absolute inset-x-1.5 top-1/2 -translate-y-1/2 rounded-full bg-black/70 px-2 py-1 text-center text-[11px] text-white">{t('studio.w.hidden')}</span>}
               </button>
@@ -495,7 +498,7 @@ function WorkGrid({ works, albums, backend, shownIds, coverWorkId, albumCoverId,
               {!picking && (
                 <div className="pointer-events-none absolute bottom-1.5 right-1.5 flex gap-1">
                   {w.kind === 'photo' && (
-                    <button type="button" onClick={isCover ? undefined : () => onCover(w.id)} aria-label={t(isCover ? 'studio.w.isCover' : 'studio.w.cover')} title={t(isCover ? 'studio.w.isCover' : 'studio.w.cover')} className={cn(ball, isCover && '!bg-white !text-black')}>
+                    <button type="button" onClick={isCover ? undefined : () => (onAlbumCover ? onAlbumCover(w.id) : onCover(w.id))} aria-label={t(coverKey)} title={t(coverKey)} className={cn(ball, isCover && '!bg-white !text-black')}>
                       <svg viewBox="0 0 20 20" className="size-3.5" aria-hidden><path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill={isCover ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
                     </button>
                   )}
@@ -543,7 +546,7 @@ function ClockIcon({ className }) {
   return <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><circle cx="8" cy="8" r="6.2" /><path d="M8 4.6V8l2.3 1.5" /></svg>;
 }
 
-/** A photo's titles, album, categories and cover buttons: under its row on a phone, under the grid on a wide screen. */
+/** A photo's titles, album and cover buttons (its category comes from the album): under its row on a phone, under the grid on a wide screen. */
 function WorkDetails({ work: w, albums, backend, onChange, onSaving, isCover, onCover, isAlbumCover, onAlbumCover, className }) {
   const { t } = useI18n();
   const [titles, setTitles] = useState({ title_ka: w.title_ka, title_en: w.title_en });
@@ -552,7 +555,6 @@ function WorkDetails({ work: w, albums, backend, onChange, onSaving, isCover, on
     try { onChange(await backend.updateWork(w.id, patch)); } finally { onSaving?.(false); }
   };
   const blur = k => () => { if (titles[k] !== w[k]) save({ [k]: titles[k] }); };
-  const toggleCat = c => save({ categories: w.categories.includes(c) ? w.categories.filter(x => x !== c) : [...w.categories, c] });
   const album = albums.find(a => a.id === w.album_id);
   return (
     <div className={cn('grid gap-4', className)}>
@@ -581,15 +583,9 @@ function WorkDetails({ work: w, albums, backend, onChange, onSaving, isCover, on
           </select>
         </label>
       )}
-      <div className="grid gap-1.5">
-        <span className="text-[12.5px] text-muted">{t('studio.w.cats')}</span>
-        <div className="flex flex-wrap gap-1.5">
-          {[...CATEGORIES, 'other'].map(c => <Chip key={c} active={w.categories.includes(c)} onClick={() => toggleCat(c)}>{t(`cat.${c}`)}</Chip>)}
-        </div>
-      </div>
       {w.kind === 'photo' && onAlbumCover && (
         <button type="button" onClick={isAlbumCover ? undefined : onAlbumCover} disabled={isAlbumCover}
-          className={cn('inline-flex h-10 items-center gap-2 justify-self-start rounded-full border px-4 text-[13px] transition-colors', isAlbumCover ? 'border-ink bg-ink text-canvas' : 'border-line hover:border-ink')}>
+          className={cn('inline-flex h-10 items-center gap-2 justify-self-start rounded-full border px-4 text-[13px] transition-colors sm:hidden', isAlbumCover ? 'border-ink bg-ink text-canvas' : 'border-line hover:border-ink')}>
           {isAlbumCover && <CheckIcon className="size-3.5" />}
           {t(isAlbumCover ? 'studio.w.isAlbumCover' : 'studio.w.albumCover')}
         </button>
@@ -600,6 +596,12 @@ function WorkDetails({ work: w, albums, backend, onChange, onSaving, isCover, on
           <svg viewBox="0 0 20 20" className="size-4" aria-hidden><path d="M10 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill={isCover ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /></svg>
           {t(isCover ? 'studio.w.isCover' : 'studio.w.cover')}
         </button>
+      )}
+      {/* computers, inside an album: the star picks the album's cover, so the profile's cover is a quiet link here */}
+      {w.kind === 'photo' && onAlbumCover && (
+        isCover
+          ? <p className="hidden items-center gap-1.5 text-[12.5px] text-muted sm:flex"><CheckIcon className="size-3.5" />{t('studio.w.isCover')}</p>
+          : <button type="button" onClick={onCover} className="hidden justify-self-start text-[12.5px] text-muted underline decoration-line underline-offset-4 hover:text-ink sm:block">{t('studio.w.cover')}</button>
       )}
       <p className="truncate font-mono text-[11px] text-muted" title={exifLine(w.exif) || undefined}>
         <span className="text-ink/70">{t('exif.title')}:</span> {exifLine(w.exif) || t('exif.none')}
@@ -620,7 +622,7 @@ function IconBtn({ label, onClick, active, danger, className, children }) {
 
 /** All · each album · + new album. With an album picked: rename or delete it. */
 /** An open album: back to all albums, its name (edit in place), its link and delete. */
-function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatText, onDelete, fresh, slug, canHide }) {
+function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatText, onDelete, fresh, slug, canHide, upload }) {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState(false);
   const current = albums.find(a => a.id === active);
@@ -675,8 +677,12 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
       ) : (
         <p className="text-[17px] font-medium">{t('album.none')}</p>
       )}
-      {current && <AlbumDetails key={current.id} album={current} albums={albums} canHide={canHide} slug={slug} hasPhotos={count > 0}
-        onSave={patch => onSave(albums.map(a => (a.id === current.id ? { ...a, ...patch } : a)))} />}
+      {/* wide screens: the album's details and the upload area side by side */}
+      <div className="grid gap-3 lg:grid-cols-2 lg:items-stretch">
+        {current && <AlbumDetails key={current.id} album={current} albums={albums} canHide={canHide} slug={slug} hasPhotos={count > 0}
+          onSave={patch => onSave(albums.map(a => (a.id === current.id ? { ...a, ...patch } : a)))} />}
+        {upload}
+      </div>
     </motion.div>
   );
 }
@@ -694,66 +700,86 @@ function AlbumDetails({ album, albums, canHide, slug, hasPhotos, onSave }) {
   const setDate = (ny, nm) => { const yy = ny || (nm ? String(new Date().getFullYear()) : ''); onSave({ date: yy ? (nm ? `${yy}-${nm}` : yy) : undefined }); };
   const field = 'h-10 rounded-xl border border-line bg-surface-2/50 px-3 text-base outline-none transition-colors placeholder:text-muted/70 focus:border-ink focus:bg-surface md:text-[14px]';
   return (
-    <div className="grid gap-3 rounded-[16px] border border-line bg-surface p-3 shadow-card">
+    <div className="grid content-start gap-3 rounded-[16px] border border-line bg-surface p-3 shadow-card">
       <p className="text-[12.5px] text-muted">{t('album.details')}</p>
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-        <input value={place} maxLength={ALBUM_PLACE_MAX} placeholder={t('album.placePh')} aria-label={t('album.place')}
-          onChange={e => setPlace(e.target.value)} onBlur={() => commit('place', place, ALBUM_PLACE_MAX)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} className={field} />
-        <div className="grid grid-cols-2 gap-2 sm:contents">
-          <select value={m ?? ''} onChange={e => setDate(y, e.target.value)} aria-label={t('album.month')} className={cn(field, !m && 'text-muted')}>
-            <option value="">{t('album.month')}</option>
-            {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map(mm => <option key={mm} value={mm}>{fmtMonth(`2000-${mm}`, lang).replace(' 2000', '')}</option>)}
-          </select>
-          <select value={y ?? ''} onChange={e => (e.target.value ? setDate(e.target.value, m) : onSave({ date: undefined }))} aria-label={t('album.year')} className={cn(field, !y && 'text-muted')}>
-            <option value="">{t('album.year')}</option>
-            {YEARS.map(yy => <option key={yy} value={yy}>{yy}</option>)}
-          </select>
+      <div className="grid gap-3">
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <input value={place} maxLength={ALBUM_PLACE_MAX} placeholder={t('album.placePh')} aria-label={t('album.place')}
+            onChange={e => setPlace(e.target.value)} onBlur={() => commit('place', place, ALBUM_PLACE_MAX)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} className={field} />
+          <div className="grid grid-cols-2 gap-2 sm:contents">
+            <select value={m ?? ''} onChange={e => setDate(y, e.target.value)} aria-label={t('album.month')} className={cn(field, !m && 'text-muted')}>
+              <option value="">{t('album.month')}</option>
+              {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map(mm => <option key={mm} value={mm}>{fmtMonth(`2000-${mm}`, lang).replace(' 2000', '')}</option>)}
+            </select>
+            <select value={y ?? ''} onChange={e => (e.target.value ? setDate(e.target.value, m) : onSave({ date: undefined }))} aria-label={t('album.year')} className={cn(field, !y && 'text-muted')}>
+              <option value="">{t('album.year')}</option>
+              {YEARS.map(yy => <option key={yy} value={yy}>{yy}</option>)}
+            </select>
+          </div>
         </div>
-      </div>
-      <textarea value={note} maxLength={ALBUM_NOTE_MAX} rows={2} placeholder={t('album.notePh')} aria-label={t('album.note')}
-        onChange={e => setNote(e.target.value)} onBlur={() => commit('note', note, ALBUM_NOTE_MAX)}
-        className={cn(field, 'h-auto resize-none py-2.5 leading-relaxed')} />
-      <div className="grid gap-1.5 border-t border-line pt-3">
-        {canHide ? (
-          <Toggle checked={!!album.hidden} onChange={v => onSave({ hidden: v || undefined })} label={<span className="grid"><span>{t('album.hidden')}</span><span className="text-[12.5px] text-muted">{t('album.hiddenSub')}</span></span>} />
-        ) : (
-          <a href="/pricing" className="flex items-center gap-3 text-[14px] text-muted">
-            <span className="grid h-7 w-12 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[12px]">Pro</span>
-            <span className="grid"><span className="text-ink/80">{t('album.hidden')}</span><span className="text-[12.5px]">{t('album.hiddenPro')}</span></span>
-          </a>
-        )}
-        {album.hidden && canHide && slug && hasPhotos && <LinkCopy url={albumUrl({ slug }, album.id, albums)} text={t('album.copyLink')} />}
+        <textarea value={note} maxLength={ALBUM_NOTE_MAX} rows={3} placeholder={t('album.notePh')} aria-label={t('album.note')}
+          onChange={e => setNote(e.target.value)} onBlur={() => commit('note', note, ALBUM_NOTE_MAX)}
+          className={cn(field, 'h-auto resize-none py-2.5 leading-relaxed')} />
+        <div className="grid content-start gap-2 border-t border-line pt-3">
+          {canHide ? (
+            <Toggle checked={!!album.hidden} onChange={v => onSave({ hidden: v || undefined })} label={<span className="grid"><span>{t('album.hidden')}</span><span className="text-[12.5px] leading-snug text-muted">{t('album.hiddenSub')}</span></span>} />
+          ) : (
+            <a href="/pricing" className="flex items-center gap-3 text-[14px] text-muted">
+              <span className="grid h-7 w-12 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[12px]">Pro</span>
+              <span className="grid"><span className="text-ink/80">{t('album.hidden')}</span><span className="text-[12.5px] leading-snug">{t('album.hiddenPro')}</span></span>
+            </a>
+          )}
+          {album.hidden && canHide && slug && hasPhotos && <LinkCopy url={albumUrl({ slug }, album.id, albums)} text={t('album.copyLink')} />}
+        </div>
       </div>
     </div>
   );
 }
 
-/** All albums as cover cards (first photo, name, count); one more card makes a new album. */
-function AlbumGrid({ albums: saved, works, loose, max, total, onOpen, onCreate, onOrder, onDelete, onRename, slug }) {
-  const { t } = useI18n();
-  // Order: hold the dots at the top of a cover and drag it to another place (mouse or finger).
-  // The cards make room as it passes; letting go saves the new order.
+/**
+ * Drag to reorder, by a handle, with mouse or finger. The picked-up item follows the pointer on a
+ * firm spring (no floating), the others glide out of its way, and letting go saves the order.
+ * Items mark themselves with data-slot; the places are measured once, so nothing jitters.
+ */
+function useSlotDrag(box, ids, onOrder) {
   const [order, setOrder] = useState(null);
   const [dragging, setDragging] = useState(null);
-  const albums = order ? order.map(id => saved.find(a => a.id === id)).filter(Boolean) : saved;
+  const [lifted, setLifted] = useState(null);           // the dragged item, until it has settled back
+  const tx = useMotionValue(0), ty = useMotionValue(0);
+  const spring = { stiffness: 900, damping: 55, mass: 0.5 };
+  const x = useSpring(tx, spring), y = useSpring(ty, spring);
+  const shift = useRef(null);                            // the slot moved: keep the item where it is on screen
+  useLayoutEffect(() => {
+    if (!shift.current) return;
+    const { dx, dy } = shift.current; shift.current = null;
+    x.jump(x.get() - dx); y.jump(y.get() - dy);
+  }, [order, x, y]);
+  const settle = useRef(0);
+  useEffect(() => () => clearTimeout(settle.current), []);
   const grab = id => e => {
-    if (e.button > 0) return;
+    if (e.button > 0 || !box.current) return;
     e.preventDefault();
-    // The places stay where they are while cards glide between them, so measure them once.
-    const slots = [...document.querySelectorAll('[data-album]')].map(el => el.getBoundingClientRect()).map(r => ({ r, y: scrollY }));
-    const ids = saved.map(a => a.id);
+    clearTimeout(settle.current);
+    const slots = [...box.current.querySelectorAll('[data-slot]')].map(el => el.getBoundingClientRect());
+    const home = ids.indexOf(id);
+    if (home < 0 || slots.length !== ids.length) return;
+    const start = { x: e.clientX, y: e.clientY, scroll: scrollY };
     let now = ids;
-    setDragging(id); setOrder(ids);
+    let at = home;
+    x.jump(0); y.jump(0); tx.set(0); ty.set(0);
+    setDragging(id); setLifted(id); setOrder(ids);
     const move = ev => {
-      const i = slots.findIndex(({ r, y }) => {
-        const top = r.top - (scrollY - y);
-        return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= top && ev.clientY <= top + r.height;
-      });
-      if (i >= 0 && now[i] !== id) {
-        now = now.filter(x => x !== id);
+      const sy = scrollY - start.scroll;
+      const i = slots.findIndex(r => ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY + sy >= r.top && ev.clientY + sy <= r.bottom);
+      if (i >= 0 && i !== at) {
+        shift.current = { dx: slots[i].left - slots[at].left, dy: slots[i].top - slots[at].top };
+        at = i;
+        now = now.filter(v => v !== id);
         now.splice(i, 0, id);
         setOrder(now);
       }
+      tx.set(ev.clientX - start.x - (slots[at].left - slots[home].left));
+      ty.set(ev.clientY - start.y + sy - (slots[at].top - slots[home].top));
       // near the screen's edge, the page scrolls along
       if (ev.clientY < 70) scrollBy(0, -12); else if (ev.clientY > innerHeight - 70) scrollBy(0, 12);
     };
@@ -761,13 +787,25 @@ function AlbumGrid({ albums: saved, works, loose, max, total, onOpen, onCreate, 
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', end);
       removeEventListener('pointercancel', end);
-      onOrder(now);
-      setDragging(null); setOrder(null);
+      if (now.some((v, k) => v !== ids[k])) onOrder(now);
+      tx.set(0); ty.set(0);                              // glide into its new place
+      setDragging(null);
+      settle.current = setTimeout(() => { setLifted(null); setOrder(null); }, 260);
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', end);
     addEventListener('pointercancel', end);
   };
+  return { order, dragging, lifted, x, y, grab };
+}
+
+/** All albums as cover cards (first photo, name, count); one more card makes a new album. */
+function AlbumGrid({ albums: saved, works, loose, max, total, onOpen, onCreate, onOrder, onDelete, onRename, slug }) {
+  const { t } = useI18n();
+  // Order: hold the dots at the top of a cover and drag it anywhere; letting go saves.
+  const box = useRef(null);
+  const { order, dragging, lifted, x, y, grab } = useSlotDrag(box, saved.map(a => a.id), onOrder);
+  const albums = order ? order.map(id => saved.find(a => a.id === id)).filter(Boolean) : saved;
   // Rename in place: the pencil turns the name into a field.
   const [naming, setNaming] = useState(null);
   const [draft, setDraft] = useState('');
@@ -794,15 +832,16 @@ function AlbumGrid({ albums: saved, works, loose, max, total, onOpen, onCreate, 
   return (
     <div className="grid gap-3">
       <p className="meta">{t('album.title')} · {t('album.count', { n: total })}</p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div ref={box} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {cards.map((a, i) => {
           const cover = (a.list.find(w => w.id === a.cover && w.thumb_url) ?? a.list.find(w => w.thumb_url && !w.hidden) ?? a.list.find(w => w.thumb_url))?.thumb_url;
           const pos = albums.findIndex(x => x.id === a.id);
           return (
-            <motion.div key={a.id} data-album={pos >= 0 ? a.id : undefined} layout initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: dragging && dragging !== a.id ? 0.75 : 1, y: 0, scale: dragging === a.id ? 1.04 : 1 }}
-              transition={{ duration: 0.35, delay: dragging ? 0 : i * 0.04, ease, layout: { duration: 0.3, ease } }}
-              className={cn('relative', dragging === a.id && 'z-10 [&_img]:!scale-100')}>
+            <motion.div key={a.id} data-slot={pos >= 0 ? a.id : undefined} layout={lifted !== a.id} initial={{ opacity: 0 }}
+              animate={{ opacity: dragging && dragging !== a.id ? 0.75 : 1, scale: dragging === a.id ? 1.04 : 1 }}
+              style={lifted === a.id ? { x, y } : undefined}
+              transition={{ duration: 0.3, delay: lifted ? 0 : i * 0.04, ease, layout: { duration: 0.3, ease } }}
+              className={cn('relative', lifted === a.id && 'z-20 [&_img]:!scale-100')}>
               <motion.button type="button" onClick={() => onOpen(a.id)} whileTap={{ scale: 0.97 }} className="group grid w-full gap-2 text-left">
                 <span className={cn('relative block aspect-[4/5] overflow-hidden rounded-[14px] border bg-surface-2 shadow-card', dragging === a.id ? 'border-ink shadow-lift' : 'border-line')}>
                   {cover && <img src={cover} alt="" loading="lazy" draggable={false} className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />}

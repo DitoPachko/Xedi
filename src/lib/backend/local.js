@@ -177,7 +177,7 @@ const takenSlugs = selfId => new Set([
 
 
 /** The columns an owner may change. status, is_admin, counters: not. */
-const OWNER_FIELDS = new Set(['busy_dates', 'email_alerts', 'newsletter', 'name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
+const OWNER_FIELDS = new Set(['paused', 'busy_dates', 'email_alerts', 'newsletter', 'name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
   'languages', 'phone', 'instagram', 'contact_email', 'cover_work_id', 'packages', 'gear', 'slug', 'albums', 'auto_renew', 'genres']);
 const WORK_FIELDS = new Set(['title_ka', 'title_en', 'categories', 'city', 'album_id']);
 
@@ -381,7 +381,7 @@ export const local = {
   /** Approved creators with their visible works, newest approval first. */
   async listPublished() {
     await ready;
-    const live = Object.values(db.profiles).filter(p => p.status === 'approved')
+    const live = Object.values(db.profiles).filter(p => p.status === 'approved' && !p.paused)
       .sort((a, b) => (b.reviewed_at ?? '').localeCompare(a.reviewed_at ?? ''));
     return Promise.all(live.map(bundle));
   },

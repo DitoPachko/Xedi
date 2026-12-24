@@ -317,7 +317,8 @@ export function createSupabaseBackend(url, key) {
         .eq('status', 'approved')
         .order('reviewed_at', { ascending: false });
       if (error) fail(error);
-      return data.map(bundle);
+      // a page its owner hid stays off the site (the database hides it from everyone else too)
+      return data.filter(p => p.paused !== true).map(bundle);
     },
 
     async getOwnBundle() {

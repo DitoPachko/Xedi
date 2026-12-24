@@ -24,6 +24,7 @@ import BusyDates from '../components/studio/BusyDates';
 import Requests from '../components/studio/Requests';
 import { PaymentHistory, PaymentReturn } from '../components/studio/Payments';
 import { JoinInvite, StudioTeam } from '../components/studio/Team';
+import { PausedBanner } from '../components/studio/PauseCard';
 import ScrollTabs from '../components/ScrollTabs';
 import Onboarding, { resetOnboarded, shouldOnboard } from '../components/studio/Onboarding';
 
@@ -151,9 +152,9 @@ export default function Studio() {
             {t('studio.title')}
           </motion.h1>
           <div className="flex shrink-0 items-center gap-2">
-            {/* phones: just the icon; computers: the profile's address itself, copied in one click */}
-            {profile.slug && <span className="md:hidden"><CopyIcon url={shareUrl(profile)} /></span>}
+            {/* computers: the profile's address, copied in one click; the link button beside it everywhere */}
             {profile.slug && <LinkCopy url={shareUrl(profile)} text={shareUrl(profile).replace(/^https?:\/\//, '')} className="hidden h-10 max-w-[22rem] md:inline-flex" />}
+            {profile.slug && <CopyIcon url={shareUrl(profile)} />}
             {/* computers only: on phones log out sits at the end of the page and in the menu */}
             <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="hidden h-10 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink md:block">
               {t('studio.logout')}
@@ -235,9 +236,12 @@ export default function Studio() {
 
       <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
       <JoinInvite backend={backend} onJoined={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
+      <PausedBanner backend={backend} profile={profile} onSaved={p => { setProfile(p); reload(); }} />
       <PlanBanner profile={profile} />
 
-      <nav ref={tabsRef} className="sticky top-[76px] z-30 mt-8 hidden border-b border-line bg-canvas/90 backdrop-blur-md md:block" aria-label={t('nav.studio')}>
+      {/* a thin line between the profile buttons and the section tabs */}
+      <div className="container-x mt-5 hidden md:block" aria-hidden><div className="h-px bg-line" /></div>
+      <nav ref={tabsRef} className="sticky top-[76px] z-30 mt-1 hidden border-b border-line bg-canvas/90 backdrop-blur-md md:block" aria-label={t('nav.studio')}>
         <ScrollTabs
           className="container-x"
           label={t('nav.studio')}

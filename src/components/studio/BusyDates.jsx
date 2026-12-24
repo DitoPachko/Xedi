@@ -3,6 +3,7 @@ import { PLANS, planOf } from '../../lib/plans';
 import { futureDates } from '../../lib/backend/shape';
 import Calendar, { CalendarLegend } from '../Calendar';
 import { Card, CardTitle, SaveBar, Toggle, useDraft, useErrorText } from './ui';
+import { PauseCard } from './PauseCard';
 
 /** The photographer's booked days: tap a day to cross it out, tap again to free it. */
 export default function BusyDates({ backend, profile, onSaved }) {
@@ -35,6 +36,7 @@ export default function BusyDates({ backend, profile, onSaved }) {
           <Toggle checked={form.draft.available} onChange={v => form.set('available', v)} label={t('studio.f.available')} />
           <p className="mt-3 text-[13px] leading-relaxed text-muted">{t('cal.availableHint')}</p>
         </Card>
+        <PauseCard backend={backend} profile={profile} onSaved={onSaved} />
         <Card>
           <p className="meta">{t('cal.count')}</p>
           <p className="mt-2 text-[32px] font-medium leading-none tracking-[-0.03em]">{form.draft.busy_dates.length}</p>
