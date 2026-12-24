@@ -216,7 +216,7 @@ export default function Studio() {
           onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }}
           aside={<>
             {profile.slug && (
-              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-[12.5px] shadow-card md:h-10 md:gap-2 md:px-4 md:text-[14px] transition-colors hover:border-ink/40">
+              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] md:h-10 md:gap-2 md:px-4 md:text-[14px] border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15">
                 <EyeIcon />{t('studio.asGuestShort2')}
               </a>
             )}
@@ -225,13 +225,13 @@ export default function Studio() {
               type="button"
               aria-haspopup="dialog"
               onClick={() => setEditing(true)}
-              className={cn('inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] shadow-card transition-colors md:h-10 md:gap-2 md:px-4 md:text-[14px]', editing ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface hover:border-ink/40')}
+              className={cn('inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] shadow-card transition-colors md:h-10 md:gap-2 md:px-4 md:text-[14px]', editing ? 'border-ink bg-ink text-canvas' : 'border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15')}
             >
               <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
               {t('studio.editProfile')}
             </button>
             {/* computers: the profile's address in one bubble, copied with a click, at the end of this row */}
-            {profile.slug && <span className="ml-auto hidden min-w-0 md:flex"><LinkCopy url={shareUrl(profile)} text={shareUrl(profile).replace(/^https?:\/\//, '')} trailing={<LinkGlyph />} className="!h-10 max-w-[26rem] !px-4 !text-[14px] shadow-card" /></span>}
+            {profile.slug && <span className="ml-auto hidden min-w-0 md:flex"><LinkCopy url={shareUrl(profile)} text={shareUrl(profile).replace(/^https?:\/\//, '')} trailing={<LinkGlyph />} className="!h-10 max-w-[26rem] !border-accent/35 !bg-accent/10 !px-4 !text-[14px] shadow-card hover:!border-accent/70" /></span>}
           </>}
         />
         {/* the profile editor, opened by the button beside "as a guest", as a window over the page */}
@@ -512,15 +512,15 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
       {/* a small ring with the percentage (opens the filling), then the buttons */}
       <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] md:text-[14px]">
         {/* the ring opens the step-by-step filling */}
-        <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface pl-1 pr-3 shadow-card md:h-10 md:gap-2 md:pl-1.5 md:pr-4 transition-colors hover:border-ink/40">
+        <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className="inline-flex h-9 items-center gap-1.5 rounded-full border pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4 border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15">
           <svg viewBox="0 0 36 36" className="size-7 -rotate-90" aria-hidden>
             <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
             <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"
-              className={percent >= 100 ? 'stroke-available' : 'stroke-ink'}
+              className={percent >= 100 ? 'stroke-available' : percent >= 40 ? 'stroke-[#E5A823]' : 'stroke-danger'}
               initial={{ strokeDashoffset: 100 }} animate={{ strokeDashoffset: 100 - percent }} transition={{ duration: 1.2, ease }} />
           </svg>
           <span className="text-muted">{t('studio.tab.profile')}</span>
-          <span className="font-mono font-medium tabular-nums">{shown}%</span>
+          <span className={cn('font-mono font-medium tabular-nums', percent >= 100 ? 'text-available' : percent >= 40 ? 'text-[#E5A823]' : 'text-danger')}>{shown}%</span>
         </button>
         {aside}
         {s === 'rejected' && (
