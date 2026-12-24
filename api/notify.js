@@ -20,10 +20,15 @@ const day = iso => {
   return months[m - 1] ? `${d} ${months[m - 1]} ${y}` : '';
 };
 
+/** Today in Tbilisi as "24 დეკემბერი 2026". */
+const todayGe = () => day(new Date(Date.now() + 4 * 3600000).toISOString().slice(0, 10));
+const LIMIT = { standard: 50, pro: 1000, max: 10000, studio: 1000 };
+
 const PLAN = { standard: 'ეკონომი', pro: 'Pro', max: 'Max', studio: 'Studio' };
 const PERIOD = { month: '1 თვე', year: '1 წელი' };
-/** What Pro and Max switch on, as the pricing page says it. */
+/** What each plan switches on, as the pricing page says it. */
 const PERKS = {
+  standard: ['50 ფოტო', '5 ალბომი', '3 პაკეტი', 'დაკავებული დღეების კალენდარი', 'ნახვებისა და ზარების სტატისტიკა', 'უფასო პროფილებზე მაღლა სიაში'],
   pro: ['1 000 ფოტო', '30 ალბომი', '6 პაკეტი', 'მოთხოვნის ფორმა', 'დეტალური სტატისტიკა', 'საკუთარი ბმული', 'გაზიარების ბარათები', 'მაღალი ადგილი სიაში', 'Pro ნიშანი'],
   max: ['10 000 ფოტო', 'ულიმიტო ალბომი', 'ულიმიტო პაკეტი', 'მოთხოვნის ფორმა', 'დეტალური სტატისტიკა', 'საკუთარი ბმული', 'გაზიარების ბარათები', 'პირველი ადგილი სიაში და ფიდში', 'მთავარ გვერდზე ჩვენება', 'Max ნიშანი'],
 };
@@ -74,23 +79,44 @@ export function compose(b) {
       };
     case 'paid': {
       const name = PLAN[b.plan] ?? b.plan;
-      const rows = [['გეგმა', `${name} · ${PERIOD[b.period] ?? ''}`], ['თანხა', b.amount ? `${Number(b.amount)} ₾` : ''], ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : '']];
+      const rows = [
+        ['გეგმა', name],
+        ['პერიოდი', PERIOD[b.period] ?? ''],
+        ['თანხა', b.amount ? `${Number(b.amount)} ₾` : ''],
+        ['გადახდის თარიღი', todayGe()],
+        ['გადახდის მეთოდი', 'ბარათი, საქართველოს ბანკი'],
+        ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : ''],
+      ];
+      const steps = [
+        `ატვირთე საუკეთესო ფოტოები და დაალაგე ალბომებად${LIMIT[b.plan] ? ` (${LIMIT[b.plan].toLocaleString('en-US').replace(',', ' ')}-მდე)` : ''}`,
+        'დაამატე პაკეტები ფასებით, რომ კლიენტმა მაშინვე დაინახოს, რა ღირს',
+        'გაუზიარე შენი გვერდის ბმული Instagram-ზე და Facebook-ზე',
+      ];
       if (b.auto) {
         return {
           subject: `${name} განახლდა`,
+          badge: 'გადახდა მიღებულია',
           title: `${who ? `${who}, ` : ''}შენი ${name} განახლდა`,
+          lead: `თანხა ჩამოიჭრა შენახული ბარათიდან. გეგმა უწყვეტად აგრძელებს მუშაობას${day(b.until) ? ` ${day(b.until)}-მდე` : ''}.`,
+          section: 'გადახდის დეტალები',
           rows,
+          perks: PERKS[b.plan], perksTitle: `რა შედის ${name}-ში`,
           button: ['კაბინეტში გადასვლა', `${SITE}/studio`],
-          foot: 'თანხა ჩამოიჭრა შენახული ბარათიდან. გამოწერის გაუქმება შეგიძლია კაბინეტში, გადახდების ბლოკში.',
+          foot: 'გამოწერის გაუქმება შეგიძლია კაბინეტში, გადახდების ბლოკში. გაუქმების შემდეგ გეგმა ბოლო დღემდე იმუშავებს.',
         };
       }
-      const perks = PERKS[b.plan];
+      const big = b.plan === 'pro' || b.plan === 'max';
       return {
-        subject: perks ? `გილოცავ, ახლა გაქვს ${name}!` : `გადახდა მიღებულია: ${name}`,
-        title: perks ? `${who ? `${who}, ` : ''}გილოცავ! ახლა გაქვს ${name}` : `${who ? `${who}, ` : ''}მადლობა! ${name} ჩართულია`,
-        rows: perks ? [...rows, ['რა ჩაირთო', perks.map(x => `✓ ${x}`).join('\n')]] : rows,
+        subject: big ? `გილოცავ, ახლა გაქვს ${name}!` : `გადახდა მიღებულია: ${name}`,
+        badge: 'გადახდა მიღებულია',
+        title: big ? `${who ? `${who}, ` : ''}გილოცავ! ახლა გაქვს ${name}` : `${who ? `${who}, ` : ''}მადლობა! ${name} ჩართულია`,
+        lead: `შენი გეგმა უკვე მუშაობს${day(b.until) ? ` და მოქმედებს ${day(b.until)}-მდე` : ''}. ქვემოთ ნახავ გადახდის დეტალებს და იმას, რა ჩაირთო.`,
+        section: 'გადახდის დეტალები',
+        rows,
+        perks: PERKS[b.plan], perksTitle: 'რა ჩაირთო',
+        steps, stepsTitle: 'შემდეგი ნაბიჯები',
         button: ['კაბინეტში გადასვლა', `${SITE}/studio`],
-        foot: 'გეგმის მართვა და გამოწერის გაუქმება შეგიძლია კაბინეტში, გადახდების ბლოკში.',
+        foot: 'გეგმის მართვა და გამოწერის გაუქმება შეგიძლია კაბინეტში, გადახდების ბლოკში. ეს წერილი შეინახე როგორც გადახდის დადასტურება.',
       };
     }
     case 'plan_ending': {
@@ -140,23 +166,42 @@ export function compose(b) {
   }
 }
 
+const C = { bg: '#0B0C0E', card: '#15171B', line: '#24272D', ink: '#F2F0EC', muted: '#9A968E', accent: '#5B85F5', good: '#3FB97A' };
+
 export function html(m) {
-  const rows = m.rows.filter(([, v]) => v != null && String(v).trim() !== '')
-    .map(([k, v]) => `<tr><td style="width:1%;padding:6px 18px 6px 0;color:#8a857d;font-size:13px;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0;font-size:15px;color:#141414;white-space:pre-line">${esc(v)}</td></tr>`).join('');
-  return `<!doctype html><html><body style="margin:0;background:#f4f2ee;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
-<div style="max-width:520px;margin:0 auto;padding:32px 20px">
-  <p style="margin:0 0 24px;font-size:15px;font-weight:600;color:#141414">photohub.ge</p>
-  <div style="background:#fff;border-radius:18px;padding:28px">
-    <h1 style="margin:0 0 18px;font-size:21px;line-height:1.3;color:#141414;font-weight:600">${esc(m.title)}</h1>
-    <table style="border-collapse:collapse;width:100%">${rows}</table>
-    <a href="${esc(m.button[1])}" style="display:inline-block;margin-top:22px;background:#141414;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-size:14px">${esc(m.button[0])}</a>
-    ${m.foot ? `<p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#8a857d">${esc(m.foot)}</p>` : ''}
+  const rows = m.rows.filter(([, v]) => v != null && String(v).trim() !== '');
+  const rowsHtml = rows.map(([k, v], i) => `<tr>
+      <td style="padding:12px 0;${i ? `border-top:1px solid ${C.line};` : ''}color:${C.muted};font-size:13px;vertical-align:top;white-space:nowrap;padding-right:16px">${esc(k)}</td>
+      <td align="right" style="padding:12px 0;${i ? `border-top:1px solid ${C.line};` : ''}color:${C.ink};font-size:14px;font-weight:600;white-space:${String(v).length <= 22 ? 'nowrap' : 'pre-line'}">${esc(v)}</td></tr>`).join('');
+  const label = t => `<p style="margin:0 0 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:${C.muted};font-weight:600">${esc(t)}</p>`;
+  const box = inner => `<div style="margin-top:20px;background:${C.bg};border:1px solid ${C.line};border-radius:16px;padding:18px 20px">${inner}</div>`;
+  const perks = m.perks?.length ? box(label(m.perksTitle || '') + `<table role="presentation" width="100%" style="border-collapse:collapse">${
+    m.perks.map(p => `<tr><td width="26" style="padding:5px 0;vertical-align:top"><span style="display:inline-block;width:18px;height:18px;line-height:18px;border-radius:9px;background:${C.accent};color:#fff;font-size:11px;text-align:center">✓</span></td><td style="padding:5px 0;font-size:14px;color:${C.ink}">${esc(p)}</td></tr>`).join('')}</table>`) : '';
+  const steps = m.steps?.length ? box(label(m.stepsTitle || '') + `<table role="presentation" width="100%" style="border-collapse:collapse">${
+    m.steps.map((p, i) => `<tr><td width="30" style="padding:6px 0;vertical-align:top"><span style="display:inline-block;width:20px;height:20px;line-height:20px;border-radius:10px;border:1px solid ${C.line};color:${C.ink};font-size:11px;font-weight:600;text-align:center">${i + 1}</span></td><td style="padding:6px 0;font-size:14px;line-height:1.5;color:${C.ink}">${esc(p)}</td></tr>`).join('')}</table>`) : '';
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head>
+<body style="margin:0;padding:0;background:${C.bg};font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:${C.ink}">
+<table role="presentation" width="100%" style="border-collapse:collapse;background:${C.bg}"><tr><td align="center" style="padding:28px 14px">
+<table role="presentation" width="100%" style="max-width:540px;border-collapse:collapse"><tr><td>
+  <table role="presentation" style="border-collapse:collapse;margin:0 0 20px"><tr>
+    <td style="vertical-align:middle"><img src="${SITE}/icon-192.png" width="30" height="30" alt="" style="display:block;border-radius:8px"></td>
+    <td style="vertical-align:middle;padding-left:10px;font-size:16px;font-weight:700;color:${C.ink};letter-spacing:-.01em">photohub.ge</td>
+  </tr></table>
+  <div style="background:${C.card};border:1px solid ${C.line};border-radius:22px;padding:28px 24px">
+    ${m.badge ? `<span style="display:inline-block;margin:0 0 16px;padding:5px 11px;border-radius:999px;background:rgba(63,185,122,.14);color:${C.good};font-size:12px;font-weight:600">● ${esc(m.badge)}</span>` : ''}
+    <h1 style="margin:0;font-size:24px;line-height:1.3;color:${C.ink};font-weight:700">${esc(m.title)}</h1>
+    ${m.lead ? `<p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:${C.muted}">${esc(m.lead)}</p>` : ''}
+    ${rows.length ? box((m.section ? label(m.section) : '') + `<table role="presentation" width="100%" style="border-collapse:collapse">${rowsHtml}</table>`) : ''}
+    ${perks}${steps}
+    <a href="${esc(m.button[1])}" style="display:block;margin-top:24px;background:${C.accent};color:#fff;text-decoration:none;padding:15px 22px;border-radius:999px;font-size:15px;font-weight:600;text-align:center">${esc(m.button[0])} →</a>
+    ${m.foot ? `<p style="margin:18px 0 0;font-size:13px;line-height:1.55;color:${C.muted}">${esc(m.foot)}</p>` : ''}
   </div>
-  <p style="margin:18px 0 0;font-size:12px;color:#8a857d">ეს წერილი ავტომატურად გამოიგზავნა photohub.ge-დან. შეტყობინებების გამორთვა შეგიძლია პროფილის „მოთხოვნები“ გვერდზე.</p>
-</div></body></html>`;
+  <p style="margin:20px 4px 0;font-size:12px;line-height:1.6;color:${C.muted}">კითხვა გაქვს? მოგვწერე: <a href="mailto:photohubgeo@gmail.com" style="color:${C.ink}">photohubgeo@gmail.com</a><br>ეს წერილი ავტომატურად გამოიგზავნა photohub.ge-დან. შეტყობინებების გამორთვა შეგიძლია პროფილის „მოთხოვნები“ გვერდზე.</p>
+</td></tr></table>
+</td></tr></table></body></html>`;
 }
 
-const text = m => [m.title, '', ...m.rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`), '', `${m.button[0]}: ${m.button[1]}`].join('\n');
+const text = m => [m.title, ...(m.lead ? ['', m.lead] : []), '', ...m.rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`), ...(m.perks?.length ? ['', `${m.perksTitle}:`, ...m.perks.map(x => `✓ ${x}`)] : []), ...(m.steps?.length ? ['', `${m.stepsTitle}:`, ...m.steps.map((x, i) => `${i + 1}. ${x}`)] : []), '', `${m.button[0]}: ${m.button[1]}`].join('\n');
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
