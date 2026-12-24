@@ -920,6 +920,7 @@ export const DICT = {
     'studio.hiddenTag': "გვერდი დამალულია",
     'studio.drop.busy': "იტვირთება… {n} / {total}",
     'studio.drop.busySub': "არ დახურო, ფოტოები ქვემოთ გამოჩნდება",
+    'studio.plan.toMax': "გადადი Max-ზე",
 
   },
 
@@ -1838,6 +1839,7 @@ export const DICT = {
     'studio.hiddenTag': "Your page is hidden",
     'studio.drop.busy': "Uploading… {n} / {total}",
     'studio.drop.busySub': "Keep this open, the photos appear below",
+    'studio.plan.toMax': "Move up to Max",
 
   },
 };
