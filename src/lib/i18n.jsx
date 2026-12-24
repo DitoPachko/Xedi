@@ -469,7 +469,7 @@ export const DICT = {
     'pricing.mailBodyStudio': "გამარჯობა! მინდა Studio ({period}).\nჩემი პროფილი: {who}\nგუნდის წევრების ელფოსტები:\n1.\n2.\n",
     'auth.or': "ან",
     'auth.google': "Google-ით გაგრძელება",
-    'err.googleDemo': "Google-ით შესვლა მუშაობს საიტის რეალურ ვერსიაზე. აქ გამოიყენე ელფოსტა და პაროლი.",
+    'err.googleDemo': "Google-ით და Facebook-ით შესვლა მუშაობს საიტის რეალურ ვერსიაზე. აქ გამოიყენე ელფოსტა და პაროლი",
     'auth.roleShort': "ჟანრი",
     'studio.noProfile': "პროფილი ვერ მოიძებნა.",
     'studio.noProfileSub': "ანგარიში შექმნილია, მაგრამ პროფილი ჯერ არ არსებობს. სცადე თავიდან რამდენიმე წამში. თუ არ გამოვიდა, მოგვწერე",
@@ -802,6 +802,7 @@ export const DICT = {
     'sub.resume': "განახლების ჩართვა",
     'studio.f.genres': "სხვა ჟანრებიც, რასაც იღებ",
     'studio.f.genresHint': "აირჩიე {n}-მდე. ამ ჟანრების ძებნაშიც გამოჩნდები",
+    'auth.facebook': "Facebook-ით გაგრძელება",
 
   },
 
@@ -1269,7 +1270,7 @@ export const DICT = {
     'pricing.mailBodyStudio': "Hi! I’d like Studio ({period}).\nMy profile: {who}\nMy teammates’ emails:\n1.\n2.\n",
     'auth.or': "or",
     'auth.google': "Continue with Google",
-    'err.googleDemo': "Google sign-in works on the live site. Here, use email and password.",
+    'err.googleDemo': "Google and Facebook sign-in work on the live site. Here, use email and password",
     'auth.roleShort': "Genre",
     'studio.noProfile': "We couldn’t find your profile.",
     'studio.noProfileSub': "Your account exists, but its profile hasn’t been created yet. Try again in a few seconds. If that doesn’t help, write to us",
@@ -1602,6 +1603,7 @@ export const DICT = {
     'sub.resume': "Turn renewal back on",
     'studio.f.genres': "Other genres you shoot",
     'studio.f.genresHint': "Pick up to {n}. You will also show up when people look for these",
+    'auth.facebook': "Continue with Facebook",
 
   },
 };

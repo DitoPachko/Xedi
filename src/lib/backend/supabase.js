@@ -164,13 +164,14 @@ export function createSupabaseBackend(url, key) {
       return { id: data.user.id, email: data.user.email };
     },
 
-    /** Google sign-in. On sign-up the chosen genre waits in localStorage until the profile exists. */
-    async signInWithGoogle({ role, roleCustom, username } = {}) {
+    /** Google or Facebook sign-in. On sign-up the chosen genre waits in localStorage until the profile exists. */
+    async signInWithGoogle(opts) { return this.signInWithProvider('google', opts); },
+    async signInWithProvider(provider, { role, roleCustom, username } = {}) {
       try {
         if (role) localStorage.setItem(PENDING_ROLE, JSON.stringify({ role, role_custom: role === 'other' ? roleCustom : '', username: username || '', at: Date.now() }));
         else localStorage.removeItem(PENDING_ROLE);
       } catch { /* private mode */ }
-      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: home() + '/studio' } });
+      const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: home() + '/studio', ...(provider === 'facebook' ? { scopes: 'email' } : {}) } });
       if (error) fail(error, authCode(error));
     },
 

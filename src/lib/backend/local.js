@@ -224,6 +224,7 @@ export const local = {
 
   // Google needs the real (Supabase) backend.
   async signInWithGoogle() { await wait(); throw new AuthError('googleDemo'); },
+  async signInWithProvider() { await wait(); throw new AuthError('googleDemo'); },
 
   async signIn({ email, password }) {
     await ready; await wait();
