@@ -83,7 +83,7 @@ export default function Discover() {
   const more = visible.length - shown.length;
 
   return (
-    <section id="work" className="relative py-20 md:pb-16 md:pt-20">
+    <section id="work" className="relative pb-8 pt-20 md:pb-16 md:pt-20">
       <SectionHead index="02" title={t('feed.title')} sub={t('feed.sub')}>
         <label className="relative block w-full max-w-sm">
           <span className="sr-only">{t('nav.search')}</span>

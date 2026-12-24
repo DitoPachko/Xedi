@@ -30,7 +30,7 @@ export default function Creators() {
   const types = CATEGORIES.map(k => [k, sorted.filter(c => inGenre(c, k)).length]);
 
   return (
-    <section id="creators" className="relative py-20 md:py-16">
+    <section id="creators" className="relative pb-20 pt-10 md:py-16">
       <SectionHead index="03" title={t('creators.title')} sub={t('creators.sub')} />
       {sorted.length > 0 && <div className="container-x -mt-4 mb-7 flex flex-wrap items-center gap-1.5 sm:gap-2 md:-mt-8">
         {/* A plain button that reads "pick a date" (or the chosen date); the browser's own date picker opens on tap. */}
