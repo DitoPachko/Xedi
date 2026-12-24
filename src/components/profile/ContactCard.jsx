@@ -8,6 +8,7 @@ import { Availability } from './ProfileHero';
 import { useCatalog } from '../../data/store';
 import ShareSheet, { ShareIcon } from '../ShareSheet';
 import { useShareCard } from '../../lib/useShareCard';
+import { hasShareCard } from '../../lib/plans';
 
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
@@ -84,7 +85,7 @@ export default function ContactCard({ creator: c, onBook, onRequest, highlight }
         >
           <ShareIcon className="size-4" />
         </button>
-        <ShareSheet open={sharing} onClose={() => setSharing(false)} card={card} />
+        <ShareSheet open={sharing} onClose={() => setSharing(false)} card={card} withCard={hasShareCard(c)} />
       </div>
 
       <div className="mt-4"><Availability available={c.available} compact /></div>

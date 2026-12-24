@@ -1,6 +1,6 @@
 import { cleanAlbums, newProfile, missing, ratingSummary } from './shape';
-import { cleanUsername, usernameProblem } from '../username';
-import { INTRO, MAX_SEATS, PLANS, limitsOf, rankOf, today } from '../plans';
+import { cleanUsername, randomUsername, usernameProblem } from '../username';
+import { INTRO, MAX_SEATS, PLANS, hasCustomLink, limitsOf, rankOf, today } from '../plans';
 import { processAvatar, processFile } from './media';
 
 /**
@@ -201,15 +201,15 @@ export const local = {
     return !usernameProblem(u) && !takenSlugs(null).has(u);
   },
 
-  async signUp({ email, password, name, role, roleCustom, username }) {
+  async signUp({ email, password, name, role, roleCustom }) {
     await ready; await wait();
     email = email.trim().toLowerCase();
-    username = cleanUsername(username);
-    if (usernameProblem(username)) throw new AuthError('username');
+    // Everyone starts at name-k4x7; Pro and Max can pick their own address later.
+    let username = randomUsername(name);
+    while (takenSlugs(null).has(username)) username = randomUsername(name);
     if (!EMAIL.test(email)) throw new AuthError('email');
     if (password.length < 8) throw new AuthError('password');
     if (db.users.some(u => u.email === email)) throw new AuthError('exists');
-    if (takenSlugs(null).has(username)) throw new AuthError('usernameTaken');
     const id = uid();
     const salt = uid();
     db.users.push({ id, email, salt, hash: await hash(password, salt), created_at: now() });
@@ -266,6 +266,8 @@ export const local = {
     const na = patch.albums?.length ?? 0;
     if ('albums' in patch && na > limitsOf(p).albums && na > (p.albums?.length ?? 0)) throw new AuthError('planLimit');
     if ('slug' in patch && patch.slug !== p.slug) {
+      // Same rule as the database: a chosen address is for Pro and up.
+      if (!hasCustomLink(p)) throw new AuthError('customLink');
       const slug = cleanUsername(patch.slug);
       if (usernameProblem(slug)) throw new AuthError('username');
       if (takenSlugs(u.id).has(slug)) throw new AuthError('usernameTaken');

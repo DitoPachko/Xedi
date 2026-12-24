@@ -22,8 +22,9 @@ export function ShareIcon({ className }) {
  * phone's own share menu), the link, and how that link previews in chats.
  *
  * card: { slug, image, tone?, title, line, kicker, price?, priceLabel?, description? }
+ * withCard: make the image card (Pro and up); otherwise just the link and its preview.
  */
-export default function ShareSheet({ open, onClose, card }) {
+export default function ShareSheet({ open, onClose, card, withCard = true }) {
   const { t, lang } = useI18n();
   const [blob, setBlob] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -33,7 +34,7 @@ export default function ShareSheet({ open, onClose, card }) {
   const url = card ? shareUrl(card) : '';
 
   useEffect(() => {
-    if (!open || !card) return undefined;
+    if (!open || !card || !withCard) return undefined;
     let gone = false;
     let objectUrl = null;
     setBlob(null); setPreview(null); setFailed(false); setCopied(null);
@@ -45,7 +46,7 @@ export default function ShareSheet({ open, onClose, card }) {
       })
       .catch(() => !gone && setFailed(true));
     return () => { gone = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [open, card, url, lang]);
+  }, [open, card, url, lang, withCard]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -93,9 +94,9 @@ export default function ShareSheet({ open, onClose, card }) {
             exit={{ y: 30, opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.45, ease }}
             onClick={e => e.stopPropagation()}
-            className="relative grid max-h-[92svh] w-full max-w-[920px] gap-6 overflow-y-auto rounded-t-[22px] bg-surface p-5 shadow-lift md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-8 md:rounded-[22px] md:p-8"
+            className={`relative grid max-h-[92svh] w-full gap-6 overflow-y-auto rounded-t-[22px] bg-surface p-5 shadow-lift md:gap-8 md:rounded-[22px] md:p-8 ${withCard ? 'max-w-[920px] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : 'max-w-[520px]'}`}
           >
-            <div className="mx-auto w-full max-w-[340px] md:max-w-none">
+            {withCard && <div className="mx-auto w-full max-w-[340px] md:max-w-none">
               <div className="relative aspect-[4/5] overflow-hidden rounded-[14px] bg-surface-2 shadow-card">
                 {preview ? (
                   <motion.img initial={{ opacity: 0, scale: 1.02 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease }} src={preview} alt={t('share.card')} className="absolute inset-0 size-full object-cover" />
@@ -104,7 +105,7 @@ export default function ShareSheet({ open, onClose, card }) {
                 )}
               </div>
               <p className="meta mt-3 text-center">{t('share.card')}</p>
-            </div>
+            </div>}
 
             <div className="flex min-w-0 flex-col">
               <div className="flex items-start justify-between gap-4">
@@ -116,12 +117,12 @@ export default function ShareSheet({ open, onClose, card }) {
 
               <div className="mt-5 grid gap-2">
                 {canShare && (
-                  <button type="button" onClick={nativeShare} disabled={!blob && canShareFile} className="flex h-12 items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50">
+                  <button type="button" onClick={nativeShare} disabled={withCard && !blob && canShareFile} className="flex h-12 items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50">
                     <ShareIcon className="size-4" />{t('share.native')}
                   </button>
                 )}
-                <div className="grid grid-cols-2 gap-2">
-                  <a
+                <div className={withCard ? 'grid grid-cols-2 gap-2' : 'grid'}>
+                  {withCard && <a
                     href={preview ?? undefined}
                     download={fileName}
                     aria-disabled={!preview}
@@ -129,7 +130,7 @@ export default function ShareSheet({ open, onClose, card }) {
                   >
                     <svg viewBox="0 0 20 20" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M10 3v9.5M6.5 9 10 12.5 13.5 9M4 16h12" /></svg>
                     {t('share.save')}
-                  </a>
+                  </a>}
                   <button type="button" onClick={copy} className="flex h-12 items-center justify-center gap-2 rounded-full border border-line text-[14px] transition-colors hover:border-ink">
                     {copied === 'ok' ? <CheckIcon className="size-4 text-accent" /> : <LinkIcon className="size-4" />}
                     {copied === 'ok' ? t('share.copied') : t('share.copy')}

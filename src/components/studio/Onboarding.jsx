@@ -6,7 +6,7 @@ import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../../lib/role';
 import { MIN_WORKS, THIS_YEAR, cleanAlbums, cleanInstagram, newAlbumId, normalizePhone, validPhone } from '../../lib/backend/shape';
 import { cleanUsername, usernameProblem } from '../../lib/username';
 import { sortByTaken } from '../../lib/backend/exif';
-import { limitsOf } from '../../lib/plans';
+import { hasCustomLink, limitsOf } from '../../lib/plans';
 import { cn, initials } from '../../lib/util';
 import { CheckIcon } from '../Icons';
 import UsernameField, { useUsernameStatus } from './UsernameField';
@@ -14,6 +14,8 @@ import { Input, Select, Spinner, TextArea, useErrorText } from './ui';
 
 const ease = [0.16, 1, 0.3, 1];
 const STEPS = ['username', 'name', 'avatar', 'about', 'contacts', 'photos'];
+// Picking the address is a Pro-and-up step; the rest start at name-k4x7.
+const stepsFor = profile => (hasCustomLink(profile) ? STEPS : STEPS.filter(s => s !== 'username'));
 const KEY = id => `photohub:onboarded:${id}`;
 
 /**
@@ -31,9 +33,10 @@ export const resetOnboarded = user => { try { localStorage.removeItem(KEY(user.i
 
 export default function Onboarding({ backend, user, profile, works, setWorks, onSaved, onClose }) {
   const { t } = useI18n();
+  const steps = stepsFor(profile);
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
-  const finished = step >= STEPS.length;
+  const finished = step >= steps.length;
 
   const go = to => { setDir(to > step ? 1 : -1); setStep(to); };
   const next = () => go(step + 1);
@@ -45,7 +48,7 @@ export default function Onboarding({ backend, user, profile, works, setWorks, on
         {/* progress + skip all */}
         <div className="mb-8 flex items-center gap-4">
           <div className="flex flex-1 gap-1.5" aria-hidden>
-            {STEPS.map((s, i) => (
+            {steps.map((s, i) => (
               <span key={s} className="relative h-1 flex-1 overflow-hidden rounded-full bg-line">
                 <motion.span className="absolute inset-y-0 left-0 rounded-full bg-ink" initial={false}
                   animate={{ width: i < step || finished ? '100%' : i === step ? '45%' : '0%' }} transition={{ duration: 0.5, ease }} />
@@ -58,23 +61,23 @@ export default function Onboarding({ backend, user, profile, works, setWorks, on
             </button>
           )}
         </div>
-        {!finished && <p className="meta mb-3">{t('onb.step', { n: step + 1, total: STEPS.length })}</p>}
+        {!finished && <p className="meta mb-3">{t('onb.step', { n: step + 1, total: steps.length })}</p>}
 
         <AnimatePresence mode="wait" custom={dir} initial={false}>
           <motion.div
-            key={finished ? 'done' : STEPS[step]}
+            key={finished ? 'done' : steps[step]}
             custom={dir}
             variants={{ enter: d => ({ opacity: 0, x: 40 * d }), show: { opacity: 1, x: 0 }, leave: d => ({ opacity: 0, x: -40 * d }) }}
             initial="enter" animate="show" exit="leave"
             transition={{ duration: 0.4, ease }}
           >
             {finished ? <Finish profile={profile} works={works} onClose={close} />
-              : STEPS[step] === 'username' ? <UsernameStep backend={backend} profile={profile} onSaved={onSaved} onNext={next} />
-              : STEPS[step] === 'name' ? <NameStep backend={backend} profile={profile} onSaved={onSaved} onNext={next} onBack={() => go(step - 1)} />
-              : STEPS[step] === 'avatar' ? <AvatarStep backend={backend} profile={profile} onSaved={onSaved} onNext={next} onBack={() => go(step - 1)} />
-              : STEPS[step] === 'about' ? <AboutStep backend={backend} profile={profile} onSaved={onSaved} onNext={next} onBack={() => go(step - 1)} />
-              : STEPS[step] === 'contacts' ? <ContactsStep backend={backend} profile={profile} onSaved={onSaved} onNext={next} onBack={() => go(step - 1)} />
-              : <PhotosStep backend={backend} profile={profile} works={works} setWorks={setWorks} onSaved={onSaved} onNext={next} onBack={() => go(step - 1)} />}
+              : steps[step] === 'username' ? <UsernameStep backend={backend} profile={profile} onSaved={onSaved} onNext={next} />
+              : steps[step] === 'name' ? <NameStep backend={backend} profile={profile} onSaved={onSaved} onNext={next} onBack={step > 0 ? () => go(step - 1) : undefined} />
+              : steps[step] === 'avatar' ? <AvatarStep backend={backend} profile={profile} onSaved={onSaved} onNext={next} onBack={step > 0 ? () => go(step - 1) : undefined} />
+              : steps[step] === 'about' ? <AboutStep backend={backend} profile={profile} onSaved={onSaved} onNext={next} onBack={step > 0 ? () => go(step - 1) : undefined} />
+              : steps[step] === 'contacts' ? <ContactsStep backend={backend} profile={profile} onSaved={onSaved} onNext={next} onBack={step > 0 ? () => go(step - 1) : undefined} />
+              : <PhotosStep backend={backend} profile={profile} works={works} setWorks={setWorks} onSaved={onSaved} onNext={next} onBack={step > 0 ? () => go(step - 1) : undefined} />}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -334,7 +337,7 @@ function Finish({ profile, works, onClose }) {
     contacts: !profile.phone && !profile.instagram,
     photos: works.filter(w => !w.hidden).length < MIN_WORKS,
   };
-  const left = STEPS.filter(s => need[s]);
+  const left = stepsFor(profile).filter(s => need[s]);
   return (
     <div className="grid justify-items-start gap-7">
       <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}

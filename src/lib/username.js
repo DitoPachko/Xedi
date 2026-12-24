@@ -18,6 +18,19 @@ export const RESERVED = new Set([
 /** What the user types → a username (lower case, spaces become hyphens, Georgian romanized). */
 export const cleanUsername = s => slugify(String(s ?? '').replace(/[\s_.]+/g, '-')).slice(0, USERNAME_MAX);
 
+// The address everyone gets at sign-up: the name, then a short tail like k4x7.
+// Kept in step with supabase/schema.sql (handle_new_user, guard_profile).
+export const RANDOM_TAIL = /-[a-z][0-9][a-z][0-9]$/;
+const LETTERS = 'abcdefghjkmnpqrstuvwxyz';
+const DIGITS = '23456789';
+const pick = s => s[Math.floor(Math.random() * s.length)];
+/** name → e.g. gio-test-k4x7 (Georgian names are romanized). */
+export function randomUsername(name) {
+  let root = cleanUsername(name).slice(0, 20).replace(/-+$/, '');
+  if (root.length < 3) root = 'photo';
+  return `${root}-${pick(LETTERS)}${pick(DIGITS)}${pick(LETTERS)}${pick(DIGITS)}`;
+}
+
 /** null when fine, else an error key: 'short' | 'reserved'. */
 export function usernameProblem(u) {
   if (!u || u.length < USERNAME_MIN) return 'short';

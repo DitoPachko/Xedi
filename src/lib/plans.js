@@ -20,9 +20,9 @@
 export const PLANS = {
   free: { id: 'free', rank: 0, works: 15, packages: 1, albums: 1, seats: 1, price: { month: 0, year: 0 } },
   standard: { id: 'standard', rank: 1, works: 50, packages: 3, albums: 5, seats: 1, calendar: true, stats: 'basic', price: { month: 10, year: 100 } },
-  pro: { id: 'pro', rank: 2, works: 1000, packages: 6, albums: 30, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, price: { month: 20, year: 200 }, was: { month: 39, year: 390 } },
-  max: { id: 'max', rank: 3, works: 10000, packages: 20, albums: 100, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, first: true, spotlight: true, price: { month: 149, year: 1490 } },
-  studio: { id: 'studio', rank: 2, works: 1000, packages: 6, albums: 30, seats: 3, calendar: true, stats: 'full', requests: true, badge: true, price: { month: 99, year: 990 } },
+  pro: { id: 'pro', rank: 2, works: 1000, packages: 6, albums: 30, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, custom: true, price: { month: 20, year: 200 }, was: { month: 39, year: 390 } },
+  max: { id: 'max', rank: 3, works: 10000, packages: 20, albums: 100, seats: 1, calendar: true, stats: 'full', requests: true, badge: true, custom: true, first: true, spotlight: true, price: { month: 149, year: 1490 } },
+  studio: { id: 'studio', rank: 2, works: 1000, packages: 6, albums: 30, seats: 3, calendar: true, stats: 'full', requests: true, badge: true, custom: true, price: { month: 99, year: 990 } },
 };
 export const PLAN_IDS = Object.keys(PLANS);
 /** The plans on the Pricing page, cheapest first. */
@@ -78,6 +78,13 @@ export function planOf(p, now = today()) {
 }
 
 export const limitsOf = p => PLANS[planOf(p).id];
+
+// custom: a chosen address (photohub.ge/name) and the image share card, from Pro up.
+// Everyone else gets a name-k4x7 address at sign-up (src/lib/username.js).
+/** Can this profile pick its own address? */
+export const hasCustomLink = p => !!p?.is_admin || !!PLANS[planOf(p).id]?.custom;
+/** Does this photographer's share sheet make the image card? (sample pages always) */
+export const hasShareCard = c => !c?.fromDb || !!PLANS[c.plan]?.custom;
 
 /** Days back from today as YYYY-MM-DD, oldest first: the statistics window. */
 export const lastDays = (n, now = today()) => Array.from({ length: n }, (_, i) => addTime(now, { days: i - n + 1 }));

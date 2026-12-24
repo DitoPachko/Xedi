@@ -807,6 +807,11 @@ export const DICT = {
     'studio.plan.freeTag': "უფასო გეგმა",
     'studio.plan.upgrade': "გეგმის გაუმჯობესება",
     'studio.plan.endedTag': "გეგმა დასრულდა",
+    'studio.f.linkLocked': "ბმული რეგისტრაციისას ავტომატურად შეიქმნა. საკუთარი ბმულის არჩევა Pro და Max გეგმებზეა",
+    'studio.f.linkUpgrade': "გეგმის გაუმჯობესება →",
+    'err.customLink': "საკუთარი ბმული Pro და Max გეგმებზეა",
+    'pricing.f.customLink': "საკუთარი ბმული",
+    'pricing.f.shareCard': "გაზიარების ბარათები",
 
   },
 
@@ -1612,6 +1617,11 @@ export const DICT = {
     'studio.plan.freeTag': "Free plan",
     'studio.plan.upgrade': "Upgrade plan",
     'studio.plan.endedTag': "Plan ended",
+    'studio.f.linkLocked': "Your link was made for you at sign-up. Picking your own comes with Pro and Max",
+    'studio.f.linkUpgrade': "Upgrade plan →",
+    'err.customLink': "Your own link comes with Pro and Max",
+    'pricing.f.customLink': "Your own link",
+    'pricing.f.shareCard': "Share cards",
 
   },
 };

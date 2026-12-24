@@ -22,6 +22,11 @@
   <script>
     (function () {
       document.documentElement.classList.add('js');
+      // If the app never starts (its files failed to load), show the page's plain text instead of nothing.
+      setTimeout(function () {
+        var r = document.getElementById('root');
+        if (r && r.firstElementChild && r.firstElementChild.hasAttribute('data-ssr')) document.documentElement.classList.remove('js');
+      }, 8000);
       try {
         var d = document.documentElement;
         d.dataset.theme = localStorage.getItem('khedi:theme') ||

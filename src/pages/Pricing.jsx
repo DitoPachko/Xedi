@@ -111,6 +111,8 @@ export default function Pricing() {
     [['pricing.f.counts'], ['pricing.f.counts'], ['pricing.f.counts']],
     [null, ['pricing.f.requests'], ['pricing.f.requests']],
     [null, ['pricing.f.stats'], ['pricing.f.stats']],
+    [null, ['pricing.f.customLink'], ['pricing.f.customLink']],
+    [null, ['pricing.f.shareCard'], ['pricing.f.shareCard']],
     [['pricing.f.rank1'], ['pricing.f.rank2'], ['pricing.f.first']],
     [null, ['pricing.f.badgePro'], ['pricing.f.badgeMax']],
     [null, null, ['pricing.f.spotlight']],

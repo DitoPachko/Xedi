@@ -7,6 +7,7 @@ import { CATEGORIES } from '../../data/catalog';
 import UsernameField from './UsernameField';
 import { LANGS, THIS_YEAR, cleanInstagram, normalizePhone, validPhone } from '../../lib/backend/shape';
 import { initials } from '../../lib/util';
+import { hasCustomLink } from '../../lib/plans';
 import { Card, CardTitle, Chip, Input, SaveBar, Segmented, Select, Spinner, TextArea, useDraft, useErrorText } from './ui';
 
 const FIELDS = ['name_ka', 'name_en', 'role', 'role_custom', 'genres', 'city', 'bio_ka', 'bio_en', 'since', 'rate', 'response_hours', 'languages', 'phone', 'instagram', 'contact_email', 'slug'];
@@ -97,7 +98,19 @@ export default function ProfileForm({ backend, profile, onSaved }) {
           <Input label={t('studio.f.email')} type="email" value={d.contact_email} onChange={e => set('contact_email', e.target.value)} />
         </div>
         <div className="mt-6 border-t border-line pt-6">
-          <UsernameField backend={backend} value={d.slug ?? ''} current={profile.slug} onChange={v => set('slug', v)} className="max-w-md" />
+          {hasCustomLink(profile) ? (
+            <UsernameField backend={backend} value={d.slug ?? ''} current={profile.slug} onChange={v => set('slug', v)} className="max-w-md" />
+          ) : (
+            // Below Pro the address stays the one given at sign-up (name-k4x7).
+            <div className="grid max-w-md gap-2">
+              <Input label={t('auth.username')} prefix="photohub.ge/" value={profile.slug ?? ''} readOnly onFocus={e => e.currentTarget.select()}
+                suffix={<svg viewBox="0 0 16 16" className="size-3.5 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>} />
+              <p className="text-[13px] leading-relaxed text-muted">
+                {t('studio.f.linkLocked')}{' '}
+                <a href="/pricing" className="font-medium text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-ink">{t('studio.f.linkUpgrade')}</a>
+              </p>
+            </div>
+          )}
         </div>
       </Card>
 

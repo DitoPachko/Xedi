@@ -213,8 +213,9 @@ declare
   rc text := left(btrim(regexp_replace(coalesce(new.raw_user_meta_data ->> 'role_custom', ''), '\s+', ' ', 'g')), 40);
   un text := lower(coalesce(new.raw_user_meta_data ->> 'username', ''));
 begin
-  -- A taken or invalid username falls back to a temporary slug (renamed from the name later).
-  if not public.username_available(un) then un := 'u-' || left(replace(new.id::text, '-', ''), 10); end if;
+  -- Everyone starts at name-k4x7 (made by the site, src/lib/username.js). Anything else,
+  -- or a taken one, falls back to a temporary slug that the site renames the same way.
+  if un !~ '-[a-z][0-9][a-z][0-9]$' or not public.username_available(un) then un := 'u-' || left(replace(new.id::text, '-', ''), 10); end if;
   if r not in ('wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone', 'other') then r := 'portrait'; end if;
   if r <> 'other' then rc := ''; end if;
   insert into profiles (id, slug, name_ka, name_en, role, role_custom, contact_email)
@@ -287,6 +288,14 @@ begin
   new.studio_lead   := old.studio_lead;
   new.featured      := old.featured;
   new.verified      := old.verified;
+
+  -- Choosing the address (photohub.ge/name) is for Pro, Max and Studio. Below that the
+  -- address stays as given at sign-up; a temporary u-… one may still become name-k4x7.
+  if new.slug is distinct from old.slug
+     and not (new.plan in ('pro', 'max', 'studio') and new.plan_until >= current_date)
+     and not (old.slug like 'u-%' and new.slug ~ '-[a-z][0-9][a-z][0-9]$') then
+    raise exception 'custom_link' using errcode = 'P0001';
+  end if;
 
   -- Packages can't grow past the plan; editing or removing is always allowed.
   if new.packages is distinct from old.packages

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import { cleanAlbums, missing, ratingSummary as summary, slugify } from './shape';
-import { RESERVED, USERNAME_MAX, cleanUsername, usernameProblem } from '../username';
+import { cleanAlbums, missing, ratingSummary as summary } from './shape';
+import { cleanUsername, randomUsername, usernameProblem } from '../username';
 import { CLEAN_URLS } from '../router';
 import { limitsOf } from '../plans';
 
@@ -37,6 +37,7 @@ function authCode(error) {
 const dbCode = error => {
   const m = error?.message ?? '';
   if (/plan_limit/.test(m)) return 'planLimit';
+  if (/custom_link/.test(m)) return 'customLink';
   if (/intro_full/.test(m)) return 'introFull';
   if (/intro_plan/.test(m)) return 'introPlan';
   if (/downgrade/.test(m)) return 'downgrade';
@@ -98,20 +99,12 @@ export function createSupabaseBackend(url, key) {
     const patch = { role: pending.role, role_custom: (pending.role_custom || '').slice(0, 40) };
     const { error } = await sb.from('profiles').update(patch).eq('id', p.id);
     if (!error) Object.assign(p, patch);
-    // The username picked on the sign-up form, if it's still free.
-    const u = cleanUsername(pending.username);
-    if (!usernameProblem(u)) {
-      const { data } = await sb.from('profiles').update({ slug: u }).eq('id', p.id).select().single();
-      if (data) Object.assign(p, data);
-    }
   }
 
-  /** A free slug made from a name, for accounts that didn't pick a username. */
+  /** The name-k4x7 address for an account that still has a temporary u-… one (e.g. after Google). */
   async function saveSlug(id, base) {
-    let root = (slugify(base) || 'creator').slice(0, USERNAME_MAX - 3).replace(/-+$/, '');
-    if (RESERVED.has(root) || root.length < 3) root = `${root}-photo`;
-    for (let i = 1; i < 30; i++) {
-      const slug = i === 1 ? root : `${root}-${i}`;
+    for (let i = 1; i < 10; i++) {
+      const slug = randomUsername(base);
       const { data, error } = await sb.from('profiles').update({ slug }).eq('id', id).select().single();
       if (!error) return data;
       if (error.code !== '23505') fail(error);
@@ -143,10 +136,10 @@ export function createSupabaseBackend(url, key) {
       return data === true;
     },
 
-    async signUp({ email, password, name, role, roleCustom = '', username }) {
-      username = cleanUsername(username);
-      if (usernameProblem(username)) fail(null, 'username');
-      if (!(await this.usernameAvailable(username))) fail(null, 'usernameTaken');
+    async signUp({ email, password, name, role, roleCustom = '' }) {
+      // Everyone starts at name-k4x7; Pro and Max can pick their own address later.
+      let username = randomUsername(name);
+      for (let i = 0; i < 5 && !(await this.usernameAvailable(username)); i++) username = randomUsername(name);
       const { data, error } = await sb.auth.signUp({
         email: email.trim(),
         password,
@@ -166,9 +159,9 @@ export function createSupabaseBackend(url, key) {
 
     /** Google or Facebook sign-in. On sign-up the chosen genre waits in localStorage until the profile exists. */
     async signInWithGoogle(opts) { return this.signInWithProvider('google', opts); },
-    async signInWithProvider(provider, { role, roleCustom, username } = {}) {
+    async signInWithProvider(provider, { role, roleCustom } = {}) {
       try {
-        if (role) localStorage.setItem(PENDING_ROLE, JSON.stringify({ role, role_custom: role === 'other' ? roleCustom : '', username: username || '', at: Date.now() }));
+        if (role) localStorage.setItem(PENDING_ROLE, JSON.stringify({ role, role_custom: role === 'other' ? roleCustom : '', at: Date.now() }));
         else localStorage.removeItem(PENDING_ROLE);
       } catch { /* private mode */ }
       const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: home() + '/studio', ...(provider === 'facebook' ? { scopes: 'email' } : {}) } });
