@@ -14,10 +14,9 @@ export default function FreePlanBox() {
   const lacks = ['pricing.f.calendar', 'pricing.f.counts', 'pricing.freeStats'];
   return (
     <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className="w-fit max-w-full rounded-[16px] border border-line bg-surface px-3 py-2 text-[12px] leading-tight shadow-card">
+      className="w-full max-w-[34rem] rounded-[16px] border border-line bg-surface px-3 py-2 text-[12px] leading-tight shadow-card">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="rounded-full border border-line bg-surface-2 px-2 py-[3px] text-[11px] font-medium leading-none text-ink">{t('pricing.freePack')}</span>
-        <a href="/pricing" className="ml-auto inline-flex items-center gap-1 text-[11.5px] font-medium text-ink/80 hover:text-ink">{t('studio.plan.compare')} <span aria-hidden>→</span></a>
       </div>
       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
         {has.map(x => <span key={x} className="inline-flex items-center gap-1 text-ink"><CheckIcon className="size-2.5 text-muted" />{x}</span>)}
@@ -27,6 +26,14 @@ export default function FreePlanBox() {
           {t('pricing.freeLast')}
         </span>
       </p>
+      {/* The way out of Free: the Pro card's blue, with a light that passes over it now and then. */}
+      <a href="/pricing"
+        className="buy-plan group relative mt-2.5 flex h-10 items-center justify-center gap-2 overflow-hidden rounded-full border border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] px-5 text-[13.5px] font-medium text-white shadow-card transition-transform active:scale-[0.97]">
+        <span aria-hidden className="buy-plan-shine pointer-events-none absolute inset-y-0 w-1/4 -skew-x-12 bg-white/25 blur-[6px]" />
+        <svg viewBox="0 0 20 20" className="size-4" fill="currentColor" aria-hidden><path d="M10 1.5l1.9 5.1 5.1 1.9-5.1 1.9L10 15.5l-1.9-5.1L3 8.5l5.1-1.9L10 1.5Zm6 11l.8 2.2 2.2.8-2.2.8L16 19.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" /></svg>
+        {t('studio.plan.buy')}
+        <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+      </a>
     </motion.div>
   );
 }

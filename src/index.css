@@ -245,3 +245,8 @@ h2:not(.meta):not(.sr-only),
 .range-thumb:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(from var(--color-accent) r g b / 0.3); }
 .range-thumb:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px rgb(from var(--color-accent) r g b / 0.3); }
 
+
+/* "Get a plan" in the dashboard: a light crosses the button every few seconds. */
+.buy-plan-shine { left: -40%; animation: buy-plan-shine 4.5s ease-in-out 1.2s infinite; }
+@keyframes buy-plan-shine { 0%, 70% { left: -40%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .buy-plan-shine { animation: none; display: none; } }

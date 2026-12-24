@@ -803,6 +803,8 @@ export const DICT = {
     'studio.f.genres': "სხვა ჟანრებიც, რასაც იღებ",
     'studio.f.genresHint': "აირჩიე {n}-მდე. ამ ჟანრების ძებნაშიც გამოჩნდები",
     'auth.facebook': "Facebook-ით გაგრძელება",
+    'studio.plan.buy': "გეგმის შეძენა",
+    'studio.plan.renewBtn': "გეგმის განახლება",
 
   },
 
@@ -1604,6 +1606,8 @@ export const DICT = {
     'studio.f.genres': "Other genres you shoot",
     'studio.f.genresHint': "Pick up to {n}. You will also show up when people look for these",
     'auth.facebook': "Continue with Facebook",
+    'studio.plan.buy': "Get a plan",
+    'studio.plan.renewBtn': "Renew your plan",
 
   },
 };
