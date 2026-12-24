@@ -9,35 +9,50 @@ import './index.css';
 const ownDevice = () => { try { return localStorage.getItem('photohub:no-stats') === '1'; } catch { return false; } };
 if (/(^|\.)photohub\.ge$|\.vercel\.app$/.test(location.hostname)) inject({ beforeSend: e => (ownDevice() ? null : e) });
 
-// After a new release, a page opened earlier can ask for files that are gone: reload once.
+// After a new release, a page opened earlier can ask for files that are gone. Load the page
+// again from the server (a fresh address, so no browser keeps the old copy). At most once
+// in 30 seconds, so a real outage can't loop.
+const STALE = /dynamically imported module|Importing a module script|ChunkLoadError|Loading chunk|Unable to preload CSS/i;
+const freshLoad = () => {
+  const u = new URL(location.href);
+  u.searchParams.set('v', Date.now().toString(36));
+  location.replace(u.toString());
+};
 const reloadOnce = () => {
   try {
-    if (sessionStorage.getItem('photohub:reloaded')) return false;
-    sessionStorage.setItem('photohub:reloaded', '1');
+    const last = Number(sessionStorage.getItem('photohub:reloaded') || 0);
+    if (Date.now() - last < 30000) return false;
+    sessionStorage.setItem('photohub:reloaded', String(Date.now()));
   } catch { return false; }
-  location.reload();
+  freshLoad();
   return true;
 };
 window.addEventListener('vite:preloadError', e => { if (reloadOnce()) e.preventDefault(); });
-setTimeout(() => { try { sessionStorage.removeItem('photohub:reloaded'); } catch { /* ignore */ } }, 10000);
+window.addEventListener('unhandledrejection', e => { if (STALE.test(String(e.reason?.message ?? e.reason))) reloadOnce(); });
+// The fresh address has done its job: take ?v= back out of the address bar.
+if (new URLSearchParams(location.search).has('v')) {
+  const u = new URL(location.href); u.searchParams.delete('v');
+  history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+}
 
 /** If anything breaks while drawing the page, say so with a way back instead of a blank screen. */
 class Crash extends Component {
   state = { error: null };
   static getDerivedStateFromError(error) { return { error }; }
   componentDidCatch(error) {
-    if (/dynamically imported module|Importing a module script|ChunkLoadError|Loading chunk/i.test(String(error?.message))) reloadOnce();
+    if (STALE.test(String(error?.message)) && reloadOnce()) this.setState({ reloading: true });
   }
   render() {
-    const { error } = this.state;
+    const { error, reloading } = this.state;
     if (!error) return this.props.children;
+    if (reloading) return null;
     const ka = !/^en/.test(document.documentElement.lang);
     return (
       <div style={{ minHeight: '100svh', display: 'grid', placeItems: 'center', padding: 24, fontFamily: 'system-ui, sans-serif', textAlign: 'center' }}>
         <div style={{ maxWidth: 420 }}>
           <p style={{ fontSize: 20, fontWeight: 600 }}>{ka ? 'გვერდი ვერ ჩაიტვირთა' : 'The page didn’t load'}</p>
           <p style={{ marginTop: 8, opacity: 0.7 }}>{ka ? 'სცადე თავიდან ჩატვირთვა' : 'Try loading it again'}</p>
-          <button type="button" onClick={() => location.reload()} style={{ marginTop: 20, padding: '12px 24px', borderRadius: 999, border: 0, background: '#141413', color: '#F4F2EE', fontSize: 15, cursor: 'pointer' }}>
+          <button type="button" onClick={freshLoad} style={{ marginTop: 20, padding: '12px 24px', borderRadius: 999, border: 0, background: '#141413', color: '#F4F2EE', fontSize: 15, cursor: 'pointer' }}>
             {ka ? 'თავიდან ჩატვირთვა' : 'Reload'}
           </button>
           <p style={{ marginTop: 24, fontFamily: 'monospace', fontSize: 11, opacity: 0.5, wordBreak: 'break-word' }}>{String(error?.message ?? error).slice(0, 300)}</p>
