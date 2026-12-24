@@ -93,11 +93,11 @@ export const LEGAL = {
         p: {
           ka: [
             'ატვირთავ მხოლოდ საკუთარ ნამუშევრებს, ან ისეთს, რომლის გამოქვეყნების უფლებაც გაქვს. ფოტოზე გამოსახული ადამიანების თანხმობაზე პასუხისმგებელი ხარ შენ.',
-            `საავტორო უფლება შენთან რჩება. ატვირთვით ${BRAND.ka}-ს აძლევ არაექსკლუზიურ, უფასო ნებართვას, აჩვენოს ფოტოები საიტზე და მის გასაზიარებელ ბარათებში, სანამ ისინი შენს პროფილზეა. ფოტოს წაშლისთანავე ნებართვა წყდება.`,
+            `საავტორო უფლება შენთან რჩება. ატვირთვით ${BRAND.ka}-ს აძლევ არაექსკლუზიურ, უფასო ნებართვას, აჩვენოს ფოტოები საიტზე და მის გასაზიარებელ ბარათებში, სანამ ისინი შენს პროფილზეა. ფოტოს წაშლისთანავე ნებართვა წყდება. საიტიდან ფოტო მაშინვე ქრება, თუმცა სოციალური ქსელების ბმულის წინასწარ ხედებში და ქეშში მისი ასლი შეიძლება რამდენიმე დღე დარჩეს, სარეზერვო ასლებში კი 30 დღემდე, სანამ ავტომატურად არ წაიშლება.`,
           ],
           en: [
             'Upload only your own work, or work you have the right to publish. You are responsible for consent from the people in your photos.',
-            `You keep the copyright. By uploading you give ${BRAND.en} a non-exclusive, free permission to show the photos on the site and in its share cards for as long as they are on your profile. The permission ends when you delete the photo.`,
+            `You keep the copyright. By uploading you give ${BRAND.en} a non-exclusive, free permission to show the photos on the site and in its share cards for as long as they are on your profile. The permission ends when you delete the photo. The photo leaves the site at once, but link previews and caches on social networks may keep a copy for a few days, and backups for up to 30 days, until they are cleared automatically.`,
           ],
         },
       },
@@ -200,13 +200,13 @@ export const LEGAL = {
             'საიტის დასათვალიერებლად ანგარიში არ გჭირდება. შენი რჩეული სია, ენა და თემა ინახება მხოლოდ შენს ბრაუზერში და ჩვენთან არ იგზავნება.',
             'ვითვლით, რამდენჯერ ნახეს პროფილი და რამდენჯერ გახსნეს ტელეფონის ნომერი. ეს რიცხვები ანონიმურია: არ ვინახავთ, ვინ ნახა.',
             'საიტის საერთო სტატისტიკისთვის (რამდენი სტუმარი გვყავს, რომელი გვერდები ნახეს, რომელი ქვეყნიდან) ვიყენებთ Vercel Web Analytics-ს. ის ქუქი-ფაილებს არ იყენებს და სტუმრებს პირადად არ ცნობს.',
-            'თუ ფოტოგრაფს მოთხოვნას ან შეფასებას უგზავნი, ვინახავთ შენს მიერ ჩაწერილ სახელს, კონტაქტს და ტექსტს. მოთხოვნას ხედავს მხოლოდ ის ფოტოგრაფი; შეფასება შემოწმების შემდეგ ჩანს პროფილზე, მხოლოდ სახელით.',
+            'თუ ფოტოგრაფს მოთხოვნას ან შეფასებას უგზავნი, ვინახავთ შენს მიერ ჩაწერილ სახელს, კონტაქტს და ტექსტს. მოთხოვნას ხედავს მხოლოდ ის ფოტოგრაფი; შეფასება პროფილზე მხოლოდ სახელით ჩანს, მას შემდეგ, რაც საიტის ადმინისტრაცია შეამოწმებს, ჩვეულებრივ 3 სამუშაო დღეში. არ ვაქვეყნებთ შეფასებას, რომელიც შეურაცხმყოფელია, რეკლამაა, სხვის პერსონალურ მონაცემებს შეიცავს ან აშკარად ყალბია. შეფასებას მხოლოდ იმის გამო, რომ უარყოფითია, არ ვმალავთ.',
           ],
           en: [
             'You do not need an account to browse. Your shortlist, language and theme are kept only in your browser and are never sent to us.',
             'We count how many times a profile was viewed and how many times its phone number was revealed. These counts are anonymous: we do not store who viewed what.',
             'For overall site statistics (how many visitors, which pages, which countries) we use Vercel Web Analytics. It uses no cookies and does not identify individual visitors.',
-            'If you send a photographer a request or a review, we keep the name, contact and text you wrote. A request is seen only by that photographer; a review appears on the profile, with your name only, once it has been checked.',
+            'If you send a photographer a request or a review, we keep the name, contact and text you wrote. A request is seen only by that photographer; a review appears on the profile, with your name only, after the site administration has checked it, usually within 3 working days. We do not publish reviews that are abusive, advertising, contain someone else\'s personal data or are plainly fake. We never hide a review just because it is negative.',
           ],
         },
       },
@@ -217,14 +217,14 @@ export const LEGAL = {
             'ვინახავთ ელფოსტას, სახელს, პროფილის ტექსტებს, საკონტაქტო მონაცემებს, ფასებს და ფოტოებს. პაროლს ვინახავთ მხოლოდ დაშიფრული სახით. Google-ით შესვლისას Google-ისგან ვიღებთ მხოლოდ სახელს და ელფოსტას.',
             'ყველაფერი, რასაც პროფილზე წერ, საჯაროდ ჩანს გამოქვეყნებისთანავე. საჯარო არ არის ანგარიშის ელფოსტა და პაროლი; საკონტაქტო ელფოსტა ჩანს მხოლოდ მაშინ, თუ თავად მიუთითებ.',
             'თუ ფასიან გეგმას იძენ, ვინახავთ გეგმას, მის ბოლო დღეს და გადახდის ჩანაწერს (თანხა, თარიღი, გადამხდელის სახელი), რადგან ეს საბუღალტრო აღრიცხვისთვისაა საჭირო. გადახდას საქართველოს ბანკი ამუშავებს: ბარათის მონაცემები ჩვენამდე არ მოდის და არ ვინახავთ.',
-            'ფოტოები ატვირთვამდე შენსავე ბრაუზერში მუშავდება: იცვლება ზომა და იშლება ყველა მეტამონაცემი, მათ შორის GPS-კოორდინატები. ვინახავთ მხოლოდ კამერის დეტალებს (მოდელი, ობიექტივი, დიაფრაგმა, ექსპოზიცია, ISO), რომ კადრის ქვეშ გამოჩნდეს.',
+            'ფოტოები ატვირთვამდე შენსავე ბრაუზერში მუშავდება: იცვლება ზომა და ახალ ფაილში ორიგინალის მეტამონაცემები აღარ გადადის, მათ შორის GPS-კოორდინატები და მოწყობილობის სერიული ნომერი. მანამდე ბრაუზერი ორიგინალიდან ცალკე ამოიკითხავს მხოლოდ კადრის ტექნიკურ ველებს (კამერის მოდელი, ობიექტივი, დიაფრაგმა, ექსპოზიცია, ISO), რომ ისინი კადრის ქვეშ გამოჩნდეს.',
             'სიახლეების წერილებს (ახალი შესაძლებლობები, რჩევები, შეთავაზებები) ვუგზავნით მხოლოდ მათ, ვინც ამაზე თანხმობა მოგვცა რეგისტრაციისას ან პროფილის პარამეტრებში. თანხმობის გაუქმება ნებისმიერ დროს შეიძლება იმავე პარამეტრებიდან. ანგარიშთან, გადახდასა და მოთხოვნებთან დაკავშირებული წერილები ამაზე არ არის დამოკიდებული.',
           ],
           en: [
             'We store your email, name, profile texts, contact details, rates and photos. Your password is stored only in encrypted form. When you sign in with Google, we receive only your name and email from Google.',
             'Everything you put on your profile is public as soon as it is published. Your account email and password are never public; a contact email shows only if you add one yourself.',
             'If you buy a paid plan, we keep the plan, its last day and the payment record (amount, date, payer\'s name), because accounting requires it. Payments are processed by the Bank of Georgia: card details never reach us and we do not store them.',
-            'Photos are processed in your own browser before upload: they are resized and all metadata is removed, including GPS location. We keep only the camera details (model, lens, aperture, shutter speed, ISO), so they can be shown under the photo.',
+            'Photos are processed in your own browser before upload: they are resized, and the original\'s metadata is not carried into the new file, including GPS location and the device serial number. Before that, the browser reads only the shot\'s technical fields from the original (camera model, lens, aperture, shutter speed, ISO), so they can be shown under the photo.',
             'We send newsletters (new features, tips, offers) only to those who agreed to it when signing up or in their profile settings. You can withdraw that consent at any time in the same settings. Emails about your account, payments and requests do not depend on it.',
           ],
         },
@@ -237,34 +237,61 @@ export const LEGAL = {
         },
       },
       {
+        h: { ka: 'რის საფუძველზე ვამუშავებთ', en: 'Legal grounds' },
+        p: {
+          ka: [
+            'მონაცემებს ვამუშავებთ „პერსონალურ მონაცემთა დაცვის შესახებ“ საქართველოს კანონის საფუძველზე:',
+            'ხელშეკრულების შესრულება: ანგარიში, პროფილი, ფოტოები, ფასიანი გეგმა, გადახდა და ავტომატური განახლება, მოთხოვნების მიწოდება ფოტოგრაფისთვის და სერვისთან დაკავშირებული წერილები.',
+            'თანხმობა: სიახლეების წერილები და, თუ თავად მიუთითებ, საჯარო საკონტაქტო მონაცემები. თანხმობის გაუქმება ნებისმიერ დროს შეიძლება და ის არ ცვლის მანამდე შესრულებულ დამუშავებას.',
+            'კანონისმიერი ვალდებულება: გადახდის ჩანაწერების შენახვა საგადასახადო და საბუღალტრო მოთხოვნების გამო და პასუხი სახელმწიფო ორგანოს კანონიერ მოთხოვნაზე.',
+            'კანონიერი ინტერესი: საიტის უსაფრთხოება, სპამისა და ბოროტად გამოყენების შეზღუდვა, შეფასებების შემოწმება და ანონიმური სტატისტიკა.',
+          ],
+          en: [
+            'We process data under Georgia\'s Law on Personal Data Protection, on these grounds:',
+            'Performing our contract with you: the account, profile, photos, paid plan, payment and automatic renewal, passing requests to the photographer and emails about the service.',
+            'Consent: newsletters and, if you add them yourself, public contact details. You can withdraw consent at any time; that does not affect processing done before.',
+            'Legal obligation: keeping payment records for tax and accounting, and answering a lawful request from a public authority.',
+            'Legitimate interest: keeping the site secure, limiting spam and abuse, checking reviews and anonymous statistics.',
+          ],
+        },
+      },
+      {
         h: { ka: 'ვის ვუზიარებთ', en: 'Who we share with' },
         p: {
           ka: [
             'მონაცემებს არ ვყიდით და რეკლამისთვის არ ვიყენებთ. მათ ვუზიარებთ მხოლოდ იმ კომპანიებს, რომელთა მეშვეობითაც საიტი მუშაობს: Vercel (ჰოსტინგი და საიტის სტატისტიკა), Supabase (მონაცემთა ბაზა და ფაილები), Resend (შეტყობინების წერილები), საქართველოს ბანკი (გადახდები) და Google (თუ Google-ით შედიხარ).',
-            'ზოგი მათგანი მონაცემებს საქართველოს ფარგლებს გარეთ ინახავს და იცავს საკუთარი, საერთაშორისო სტანდარტის წესებით. მონაცემებს სახელმწიფო ორგანოს გადავცემთ მხოლოდ კანონით გათვალისწინებულ შემთხვევაში.',
+            'საქართველოს ბანკის გარდა, ეს კომპანიები მონაცემებს ამუშავებენ საქართველოს ფარგლებს გარეთ (ძირითადად ევროკავშირსა და აშშ-ში). გადაცემა ხდება „პერსონალურ მონაცემთა დაცვის შესახებ“ კანონის შესაბამისად: მხოლოდ იმ მოცულობით, რაც სერვისის მუშაობას სჭირდება, და ხელშეკრულებით, რომელიც მათ ავალდებულებს, მონაცემები მხოლოდ ჩვენი დავალებით დაამუშაონ და დაიცვან (მათ შორის ევროკომისიის სტანდარტული სახელშეკრულებო პირობებით). მონაცემებს სახელმწიფო ორგანოს გადავცემთ მხოლოდ კანონით გათვალისწინებულ შემთხვევაში.',
           ],
           en: [
             'We do not sell data or use it for advertising. We share it only with the companies the site runs on: Vercel (hosting and site statistics), Supabase (database and files), Resend (notification emails), the Bank of Georgia (payments) and Google (if you sign in with Google).',
-            'Some of them store data outside Georgia and protect it under their own rules, which follow international standards. We give data to a public authority only where the law requires it.',
+            'Apart from the Bank of Georgia, these companies process data outside Georgia (mainly in the EU and the US). Transfers follow Georgia\'s Law on Personal Data Protection: only as much as the service needs to work, under contracts that bind them to process the data only on our instructions and to protect it (including the European Commission\'s Standard Contractual Clauses). We give data to a public authority only where the law requires it.',
           ],
         },
       },
       {
         h: { ka: 'რამდენ ხანს ვინახავთ', en: 'How long we keep it' },
         p: {
-          ka: ['ანგარიშის მონაცემებს და ფოტოებს ვინახავთ, სანამ ანგარიში არსებობს. ანგარიშის წაშლიდან 30 დღეში ვშლით ყველა მონაცემს და ფაილს. გადახდის ჩანაწერებს ვინახავთ იმ ვადით, რასაც საქართველოს საგადასახადო კანონმდებლობა მოითხოვს.'],
-          en: ['We keep account data and photos for as long as the account exists. Within 30 days of the account being deleted we remove all its data and files. Payment records are kept for as long as Georgian tax law requires.'],
+          ka: [
+            'ანგარიშის მონაცემებს და ფოტოებს ვინახავთ, სანამ ანგარიში არსებობს.',
+            'პროფილის დამალვა და ანგარიშის წაშლა სხვადასხვა რამეა. დამალული პროფილი საჯაროდ აღარ ჩანს, მაგრამ ანგარიში და ყველა მონაცემი რჩება, ასე რომ პროფილის დაბრუნება ნებისმიერ დროს შეიძლება. ანგარიშის წაშლისას მონაცემები და ფაილები ჩვენი ბაზიდან და საცავიდან მაშინვე იშლება; მხოლოდ სარეზერვო ასლებსა და ტექნიკურ ჩანაწერებში შეიძლება დარჩეს 30 დღემდე, სანამ ავტომატურად არ წაიშლება.',
+            'გადახდის ჩანაწერებს ანგარიშის წაშლის შემდეგაც ვინახავთ იმ ვადით, რასაც საქართველოს საგადასახადო კანონმდებლობა მოითხოვს.',
+          ],
+          en: [
+            'We keep account data and photos for as long as the account exists.',
+            'Hiding a profile and deleting an account are different things. A hidden profile is no longer public, but the account and all its data remain, so the profile can be brought back at any time. When an account is deleted, its data and files are removed from our database and storage at once; only backups and technical logs may keep them for up to 30 days, until they are cleared automatically.',
+            'Payment records are kept after the account is deleted, for as long as Georgian tax law requires.',
+          ],
         },
       },
       {
         h: { ka: 'შენი უფლებები', en: 'Your rights' },
         p: {
           ka: [
-            'შეგიძლია მოითხოვო შენი მონაცემების ნახვა, გასწორება ან წაშლა. პროფილის რედაქტირება და ფოტოების წაშლა კაბინეტიდანაც შეგიძლია. პროფილის დასამალად ან ანგარიშის სრულად წასაშლელად მოგვწერე ელფოსტაზე: მოთხოვნას 30 დღეში შევასრულებთ.',
+            'შეგიძლია მოითხოვო შენი მონაცემების ნახვა, გასწორება ან წაშლა. პროფილის რედაქტირება და ფოტოების წაშლა კაბინეტიდანაც შეგიძლია. პროფილის დასამალად ან ანგარიშის სრულად წასაშლელად მოგვწერე ელფოსტაზე: მოთხოვნას შევასრულებთ არაუგვიანეს 10 სამუშაო დღისა, როგორც კანონი ითვალისწინებს.',
             'თუ ფიქრობ, რომ შენს მონაცემებს არასწორად ვამუშავებთ, შეგიძლია მიმართო პერსონალური მონაცემების დაცვის სამსახურს. მონაცემებზე პასუხისმგებელია მომსახურების მიმწოდებელი, რომლის მონაცემებიც წესების მე-9 პუნქტშია.',
           ],
           en: [
-            'You can ask to see, correct or delete your data. You can also edit your profile and delete photos yourself in your dashboard. To hide your profile or delete your account completely, write to us by email: we will do it within 30 days.',
+            'You can ask to see, correct or delete your data. You can also edit your profile and delete photos yourself in your dashboard. To hide your profile or delete your account completely, write to us by email: we will do it within 10 working days at most, as the law provides.',
             'If you think we handle your data wrongly, you can complain to Georgia\'s Personal Data Protection Service. The data controller is the service provider named in section 9 of the Terms.',
           ],
         },
