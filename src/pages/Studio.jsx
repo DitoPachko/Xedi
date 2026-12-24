@@ -50,7 +50,6 @@ export default function Studio() {
   const [works, setWorks] = useState(null);
   const [setup, setSetup] = useState(null);
   const tabsRef = useRef(null);
-  const dockRef = useRef(null);
   const scrollTo = useScrollTo();
   // One long page, a section per part. A tab button glides to its section; while scrolling,
   // the tab of the section under the bars lights up.
@@ -202,7 +201,7 @@ export default function Studio() {
   const toMax = plan === 'pro' || plan === 'studio';
 
   return (
-    <div className="pb-28 pt-28 md:pb-16 md:pt-32">
+    <div className="pb-16 pt-28 md:pt-32">
       <header className="container-x">
         {/* the page's name first, on top; copy link and log out on the right */}
         <div className="flex items-center justify-between gap-4">
@@ -326,7 +325,6 @@ export default function Studio() {
       </header>
 
       {/* phones: the sections in a bar at the bottom of the screen, always in reach */}
-      <TabDock tab={tab} onChange={pickTab} unread={unread} dockRef={dockRef} />
 
       <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
       <JoinInvite backend={backend} onJoined={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
@@ -547,35 +545,6 @@ const TAB_ICONS = {
   requests: <><path d="M3 13.5 5.5 5h13l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19v-5.5Z" /><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5" /></>,
 };
 
-/** Phones: the sections as a bar at the bottom of the screen; a tap glides to the section. */
-function TabDock({ tab, onChange, unread, dockRef }) {
-  const { t } = useI18n();
-  return (
-    <nav ref={dockRef} aria-label={t('nav.studio')} className="fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-30 md:hidden">
-      <div role="tablist" className="flex gap-1 rounded-full border border-line bg-surface/92 p-1.5 shadow-lift backdrop-blur-md">
-        {TABS.map(k => {
-          const on = k === tab;
-          return (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              aria-label={t(`studio.dock.${k}`)}
-              onClick={() => onChange(k)}
-              className={cn('relative flex h-12 min-w-0 basis-0 items-center justify-center gap-2 rounded-full transition-[flex-grow,color] duration-300', on ? 'grow-[3.4] px-3 text-canvas' : 'grow text-muted active:text-ink')}
-            >
-              {on && <motion.span layoutId="studio-dock" transition={{ type: 'spring', stiffness: 500, damping: 40 }} className="absolute inset-0 -z-10 rounded-full bg-ink" />}
-              <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{TAB_ICONS[k]}</svg>
-              {on && <span className="truncate text-[12.5px] font-medium">{t(`studio.dock.${k}`)}</span>}
-              {k === 'requests' && unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 font-mono text-[9.5px] text-on-accent">{unread}</span>}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
 
 /** The address as shown (the copied link stays as it is): no "https://" or "www.", words capitalised: Photohub.ge/Dito. */
 const prettyUrl = url => url.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('/');
