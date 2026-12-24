@@ -153,8 +153,7 @@ export default function Studio() {
           </motion.h1>
           <div className="flex shrink-0 items-center gap-2">
             {/* computers: the profile's address, copied in one click; the link button beside it everywhere */}
-            {profile.slug && <LinkCopy url={shareUrl(profile)} text={shareUrl(profile).replace(/^https?:\/\//, '')} className="hidden h-10 max-w-[22rem] md:inline-flex" />}
-            {profile.slug && <CopyIcon url={shareUrl(profile)} />}
+            {profile.slug && <span className="md:hidden"><CopyIcon url={shareUrl(profile)} /></span>}
             {/* computers only: on phones log out sits at the end of the page and in the menu */}
             <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="hidden h-10 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink md:block">
               {t('studio.logout')}
@@ -163,12 +162,14 @@ export default function Studio() {
         </div>
 
         {/* then the photo with the same ring as on the public page (orange for Pro, red for Max), the name and the badges */}
-        <div className="mt-5 flex min-w-0 items-center gap-4 md:gap-6">
-          <div className="flex min-w-0 flex-1 items-center gap-4 md:gap-5">
-          <AvatarZoom backend={backend} profile={profile} name={name} plan={plan} onSaved={onSaved} />
-          <div className="min-w-0">
-            <p className="truncate text-[18px] font-medium leading-tight md:text-[20px]">{name}</p>
-            <p className="meta mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+        {/* the photo on the left; beside it the name with the plan button on one line, the profile buttons right under */}
+        <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 md:gap-x-6 md:gap-y-3">
+          <div className="md:row-span-2">
+            <AvatarZoom backend={backend} profile={profile} name={name} plan={plan} onSaved={onSaved} />
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 md:self-end">
+            <p className="max-w-full truncate text-[19px] font-medium leading-tight md:text-[24px]">{name}</p>
+            <p className="meta flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
               <PlanBadge plan={plan} />
               {/* free plan: the tag, and right under it a button of the same size to move up */}
@@ -199,11 +200,7 @@ export default function Studio() {
               {!['draft', 'pending'].includes(profile.status) && <span className="inline-flex items-center gap-2 whitespace-nowrap"><StatusDot status={profile.status} />{t(`st.${profile.status}`)}</span>}
             </p>
           </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="container-x mt-5 grid gap-3 md:mt-6">
+          <div className="col-span-2 grid gap-3 md:col-span-1 md:col-start-2 md:self-start">
         <ProfileCard
           backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab}
           onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }}
@@ -223,13 +220,17 @@ export default function Studio() {
               <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
               {t('studio.editProfile')}
             </button>
+            {/* computers: the profile's address in one bubble, copied with a click, at the end of this row */}
+            {profile.slug && <span className="ml-auto hidden min-w-0 md:flex"><LinkCopy url={shareUrl(profile)} text={shareUrl(profile).replace(/^https?:\/\//, '')} trailing={<LinkGlyph />} className="max-w-[24rem] shadow-card" /></span>}
           </>}
         />
         {/* the profile editor, opened by the button beside "as a guest", as a window over the page */}
         <EditProfileModal open={editing} onClose={() => setEditing(false)}>
           <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />
         </EditProfileModal>
-      </div>
+          </div>
+        </div>
+      </header>
 
       {/* phones: the sections in a bar at the bottom of the screen, always in reach */}
       <TabDock tab={tab} onChange={pickTab} unread={unread} dockRef={dockRef} />
@@ -252,10 +253,10 @@ export default function Studio() {
         />
       </nav>
 
-      <div className="container-x mt-6 grid gap-10 md:mt-8 md:gap-14">
+      <div className="container-x mt-5 grid gap-8 md:mt-6 md:gap-10">
         {TABS.map((k, i) => (
-          <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn(i > 0 && 'border-t-[3px] border-surface pt-10 md:pt-14', k === TABS[TABS.length - 1] && 'min-h-[calc(100svh-190px)]')}>
-            <h2 id={`studio-h-${k}`} className="mb-5 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
+          <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn(i > 0 && 'border-t-[3px] border-surface pt-8 md:pt-10', k === TABS[TABS.length - 1] && 'min-h-[calc(100svh-190px)]')}>
+            <h2 id={`studio-h-${k}`} className="mb-3 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
               {t(`studio.tab.${k}`)}
               {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
               {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-on-accent">{unread}</span>}
@@ -657,5 +658,15 @@ function CancelSubscription({ backend, profile, until }) {
       )}
       {error && <p className="mt-1 text-danger">{errorText(error)}</p>}
     </div>
+  );
+}
+
+/** The chain-link mark, inside the profile-address bubble. */
+function LinkGlyph() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+      <path d="M8.5 11.5a3.2 3.2 0 0 0 4.5 0l2.6-2.6a3.2 3.2 0 0 0-4.5-4.5l-1 1" />
+      <path d="M11.5 8.5a3.2 3.2 0 0 0-4.5 0l-2.6 2.6a3.2 3.2 0 0 0 4.5 4.5l1-1" />
+    </svg>
   );
 }

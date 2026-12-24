@@ -20,7 +20,7 @@ export async function copyText(text) {
  * A link and a copy icon in one quiet pill. With `share`, phones open their own share sheet
  * (Messenger, Instagram, WhatsApp…); computers copy the link.
  */
-export default function LinkCopy({ url, text, share = false, title, className }) {
+export default function LinkCopy({ url, text, share = false, title, className, trailing }) {
   const { t } = useI18n();
   const [done, setDone] = useState(false);
   const timer = useRef(0);
@@ -64,6 +64,7 @@ export default function LinkCopy({ url, text, share = false, title, className })
           )}
         </AnimatePresence>
       </span>
+      {trailing && <span className="ml-0.5 flex h-5 shrink-0 items-center border-l border-line pl-2.5 text-ink/80 group-hover:text-ink" aria-hidden>{trailing}</span>}
       <span className="sr-only" aria-live="polite">{done ? t('profile.copied') : ''}</span>
     </button>
   );
