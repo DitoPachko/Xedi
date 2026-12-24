@@ -225,7 +225,7 @@ export default function Studio() {
               )}
             </p>
               {/* phones: the plan button, and under it the profile ring at the same size */}
-              <span className="basis-full md:hidden"><span className="inline-grid gap-1.5 ">
+              <span className="basis-full md:hidden"><span className="grid gap-1.5 [&>a]:h-9 [&>a]:text-[12.5px]">
             {!profile.is_admin && !planOf(profile).active && (
                   <a href="/pricing"
                     className="group relative inline-flex items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] h-8 px-3.5 text-[12px] font-medium text-white shadow-card transition-transform active:scale-[0.97]">
@@ -552,7 +552,7 @@ function ProfileRing({ profile, works, go, onSetup, small }) {
   useEffect(() => value.on('change', v => setShown(Math.round(v))), [value]);
   useEffect(() => { const c = animate(value, percent, { duration: 1.2, ease }); return () => c.stop(); }, [percent, value]);
   return (
-    <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className={cn('inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15', small ? 'h-8 w-full justify-center px-3 text-[12px]' : 'h-9 pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4')}>
+    <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className={cn('inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15', small ? 'h-9 w-full justify-center px-3 text-[12.5px]' : 'h-9 pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4')}>
       <svg viewBox="0 0 36 36" className={cn('-rotate-90', small ? 'size-5' : 'size-7')} aria-hidden>
         <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
         <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"
