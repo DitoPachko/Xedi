@@ -55,8 +55,20 @@ export default function Studio() {
   // One long page, a section per part. A tab button glides to its section; while scrolling,
   // the tab of the section under the bars lights up.
   const lock = useRef(0);
+  // Phones: each section folds and unfolds with a tap on its title (all but the portfolio start folded; remembered)
+  const [folded, setFolded] = useState(() => {
+    try { const v = JSON.parse(localStorage.getItem('photohub:folded') ?? 'null'); if (Array.isArray(v)) return v; } catch { /* default */ }
+    return TABS.filter(k => k !== 'portfolio');
+  });
+  const setFold = (k, fold) => setFolded(f => {
+    const next = fold ? [...new Set([...f, k])] : f.filter(x => x !== k);
+    try { localStorage.setItem('photohub:folded', JSON.stringify(next)); } catch { /* not kept */ }
+    return next;
+  });
+
   const pickTab = k => {
     if (k === 'profile') { setEditing(true); return; }
+    setFold(k, false);                                     // a tab opens its section
     if (albumOpen && k !== 'portfolio') {
       setCloseAlbum(n => n + 1);
       setTab(k);
@@ -144,7 +156,9 @@ export default function Studio() {
     <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`}
       style={{ '--sec': SECTION_COLOR[k], backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${SECTION_COLOR[k]} 9%, transparent), transparent 140px)` }}
       className={cn('-mx-3 rounded-t-[14px] border-t-2 border-[color-mix(in_srgb,var(--sec)_70%,transparent)] px-3 pt-6 md:-mx-4 md:px-4 md:pt-8', k === 'portfolio' && 'md:border-t-0 md:!bg-none md:pt-0', k === 'overview' && '!border-t-0 !bg-none !pt-0', k === 'requests' && 'lg:rounded-none lg:border-l-2 lg:border-t-0 lg:!bg-none lg:pl-5 lg:pt-0')}>
-      <h2 id={`studio-h-${k}`} className="mb-3 flex items-center gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
+      <h2 id={`studio-h-${k}`} className={cn('flex text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em] md:mb-3', folded.includes(k) ? 'max-md:mb-5' : 'mb-3')}>
+        <button type="button" onClick={() => setFold(k, !folded.includes(k))} aria-expanded={!folded.includes(k)} aria-controls={`studio-b-${k}`}
+          className="flex w-full min-w-0 items-center gap-3 text-left md:pointer-events-none">
         {/* each section has its own colour, so they are easy to tell apart */}
         <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--sec)_18%,transparent)] text-[var(--sec)] md:size-10">
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{TAB_ICONS[k]}</svg>
@@ -152,7 +166,12 @@ export default function Studio() {
         {t(`studio.tab.${k}`)}
         {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
         {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-on-accent">{unread}</span>}
+        {/* phones: the fold arrow */}
+        <svg viewBox="0 0 20 20" aria-hidden className={cn('ml-auto size-5 shrink-0 text-muted transition-transform duration-300 md:hidden', !folded.includes(k) && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l5 5 5-5" /></svg>
+        </button>
       </h2>
+      <div id={`studio-b-${k}`} className={cn('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.16,1,.3,1)] md:!grid-rows-[1fr]', folded.includes(k) ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}>
+      <div className={cn('min-w-0', folded.includes(k) && 'max-md:min-h-0 max-md:overflow-hidden')}>
       {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
       {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} onFocus={setAlbumOpen} closeKey={closeAlbum} />}
       {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
@@ -160,6 +179,8 @@ export default function Studio() {
       {k === 'stats' && <div className="pb-2"><Stats backend={backend} profile={profile} works={works.filter(w => !w.hidden).length} /></div>}
       {k === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
       {k === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} onSaved={onSaved} />}
+      </div>
+      </div>
     </section>
   );
 
@@ -325,11 +346,11 @@ export default function Studio() {
         />
       </nav>
 
-      <div className="container-x mt-5 grid gap-12 md:mt-6 md:gap-16">
+      <div className="container-x mt-5 grid gap-4 md:mt-6 md:gap-16">
         {/* plan and payments with requests beside it: one row on wide screens */}
         {TABS.filter(k => k !== 'requests').map((k, i) => k === 'overview' ? (
           <div key={k} style={{ '--sec': SECTION_COLOR.overview, backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${SECTION_COLOR.overview} 9%, transparent), transparent 140px)` }}
-            className="-mx-3 grid min-h-[calc(100svh-190px)] content-start gap-12 rounded-t-[14px] border-t-2 border-[color-mix(in_srgb,var(--sec)_70%,transparent)] px-3 pt-6 md:-mx-4 md:gap-10 md:px-4 md:pt-8 lg:grid-cols-2 lg:gap-5">
+            className="-mx-3 grid content-start gap-4 md:min-h-[calc(100svh-190px)] rounded-t-[14px] border-t-2 border-[color-mix(in_srgb,var(--sec)_70%,transparent)] px-3 pt-6 md:-mx-4 md:gap-10 md:px-4 md:pt-8 lg:grid-cols-2 lg:gap-5">
             {['overview', 'requests'].map((k, j) => section(k, j))}
           </div>
         ) : section(k, i))}
