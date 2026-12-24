@@ -12,7 +12,7 @@ import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
 
 // Facebook sign-in: switch on once the Facebook app is connected in Supabase (Authentication, Providers).
-const FACEBOOK = false;
+const FACEBOOK = true;
 import { Input, Notice, Segmented, Select, Spinner, useErrorText } from '../components/studio/ui';
 
 const ease = [0.16, 1, 0.3, 1];

@@ -158,7 +158,8 @@ export default function Studio() {
         </div>
 
         {/* then the photo with the same ring as on the public page (orange for Pro, red for Max), the name and the badges */}
-        <div className="mt-5 flex min-w-0 items-center gap-4 md:gap-5">
+        <div className="mt-5 flex min-w-0 items-center gap-4 md:gap-6">
+          <div className="flex min-w-0 flex-1 items-center gap-4 md:gap-5">
           <motion.span
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -178,33 +179,40 @@ export default function Studio() {
               <span className="inline-flex items-center gap-2 whitespace-nowrap"><StatusDot status={profile.status} />{t(`st.${profile.status}`)}</span>
             </p>
           </div>
+          </div>
+          {/* computers: the plan box beside the name; phones get it below */}
+          <div className="hidden w-[24rem] shrink-0 md:block">{!profile.is_admin && planOf(profile).id === 'free' && !planOf(profile).ended && <FreePlanBox />}</div>
         </div>
       </header>
 
       <div className="container-x mt-5 grid gap-3 md:mt-6">
-        {/* on the free plan: what it has and lacks, first thing in the dashboard */}
-        {!profile.is_admin && planOf(profile).id === 'free' && !planOf(profile).ended && <FreePlanBox />}
+        {/* on the free plan: what it has, first thing in the dashboard (phones; computers have it beside the name) */}
+        <div className="md:hidden">{!profile.is_admin && planOf(profile).id === 'free' && !planOf(profile).ended && <FreePlanBox />}</div>
         <ProfileCard
           backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab}
           onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }}
-          aside={profile.slug && (
-            <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 text-[12px] shadow-card transition-colors hover:border-ink/40">
-              <EyeIcon />{t('studio.asGuestShort2')}
-            </a>
-          )}
+          aside={<>
+            {profile.slug && (
+              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 text-[12px] shadow-card transition-colors hover:border-ink/40">
+                <EyeIcon />{t('studio.asGuestShort2')}
+              </a>
+            )}
+            {/* edit the profile itself (photo, name, description, contacts): opens below */}
+            <button
+              type="button"
+              aria-expanded={editing}
+              aria-controls="studio-edit"
+              onClick={() => setEditing(o => !o)}
+              className={cn('inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12px] shadow-card transition-colors', editing ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface hover:border-ink/40')}
+            >
+              <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
+              {t('studio.editProfile')}
+              <svg viewBox="0 0 12 12" className={cn('size-2.5 transition-transform', editing && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="m3 4.5 3 3 3-3" /></svg>
+            </button>
+          </>}
         />
-        {/* where the guest-view link was: edit the profile itself (photo, name, description, contacts) */}
+        {/* the profile editor, opened by the button beside "as a guest" */}
         <div id="studio-edit">
-          <button
-            type="button"
-            aria-expanded={editing}
-            onClick={() => setEditing(o => !o)}
-            className={cn('inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[13.5px] shadow-card transition-colors', editing ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface hover:border-ink/40')}
-          >
-            <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
-            {t('studio.editProfile')}
-            <svg viewBox="0 0 12 12" className={cn('size-3 transition-transform', editing && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="m3 4.5 3 3 3-3" /></svg>
-          </button>
           <AnimatePresence initial={false}>
             {editing && (
               <motion.div key="edit" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.4, ease }} className="-mx-1 overflow-hidden px-1">
@@ -361,12 +369,12 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
         </span>
         {aside}
         {list.length > 0 && (
-          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-muted">
-            <span>{t(required.length ? 'studio.pct.next' : 'studio.pct.extra')}:</span>
+          <p className="flex w-full min-w-0 flex-wrap items-center gap-x-1.5 text-muted">
+            {!required.length && <span>{t('studio.pct.extra')}:</span>}
             {list.map((i, k) => (
               <span key={i.key}>
                 <button type="button" onClick={() => go(i.tab)} className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent">
-                  {t(`studio.pct.${i.key}`, { n: MIN_WORKS })}
+                  <span aria-hidden className="mr-0.5 text-muted">+</span>{t(`studio.pct.${i.key}`, { n: MIN_WORKS })}
                 </button>
                 {k < list.length - 1 && <span aria-hidden className="ml-1.5 text-muted/60">·</span>}
               </span>
