@@ -460,6 +460,47 @@ function PaymentsCard({ backend, profile, works, go }) {
       )}
 
       <PaymentHistory backend={backend} version={`${profile.plan}-${profile.plan_until}`} />
+      {p.active && <CancelSubscription backend={backend} profile={profile} until={p.until} />}
     </Card>
+  );
+}
+
+/**
+ * Cancel the subscription: a quiet link at the very bottom of the payments card.
+ * The plan stays on until its last paid day; it only stops the next renewal.
+ */
+function CancelSubscription({ backend, profile, until }) {
+  const { t, lang } = useI18n();
+  const { setProfile } = useAuth();
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const errorText = useErrorText();
+  const off = profile.auto_renew === false;
+  const set = async on => {
+    setBusy(true); setError(null);
+    try { const next = await backend.updateProfile({ auto_renew: on }); if (next) setProfile(next); setAsk(false); }
+    catch (e) { setError(e); }
+    finally { setBusy(false); }
+  };
+  const date = fmtDay(until, lang);
+  return (
+    <div className="-mt-2 text-[12px] text-muted/80">
+      {off ? (
+        <p>
+          {t('sub.cancelled', { date })}{' '}
+          <button type="button" disabled={busy} onClick={() => set(true)} className="underline underline-offset-2 hover:text-ink">{t('sub.resume')}</button>
+        </p>
+      ) : ask ? (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>{t('sub.confirm', { date })}</span>
+          <button type="button" disabled={busy} onClick={() => set(false)} className="font-medium text-danger underline underline-offset-2">{busy ? <Spinner /> : t('sub.yes')}</button>
+          <button type="button" disabled={busy} onClick={() => setAsk(false)} className="underline underline-offset-2 hover:text-ink">{t('sub.no')}</button>
+        </p>
+      ) : (
+        <button type="button" onClick={() => setAsk(true)} className="underline decoration-muted/40 underline-offset-2 hover:text-ink">{t('sub.cancel')}</button>
+      )}
+      {error && <p className="mt-1 text-danger">{errorText(error)}</p>}
+    </div>
   );
 }

@@ -795,6 +795,12 @@ export const DICT = {
     'pricing.freeLacks': "რა არ შედის",
     'pricing.freeStats': "სტატისტიკა",
     'studio.plan.compare': "გეგმების ნახვა",
+    'sub.cancel': "გამოწერის გაუქმება",
+    'sub.confirm': "გავაუქმოთ? გეგმა {date}-მდე იმუშავებს და მეტი თანხა აღარ ჩამოიჭრება",
+    'sub.yes': "დიახ, გაუქმება",
+    'sub.no': "არა",
+    'sub.cancelled': "გამოწერა გაუქმებულია. გეგმა {date}-მდე მოქმედებს",
+    'sub.resume': "განახლების ჩართვა",
 
   },
 
@@ -1588,6 +1594,12 @@ export const DICT = {
     'pricing.freeLacks': "Not included",
     'pricing.freeStats': "Stats",
     'studio.plan.compare': "See plans",
+    'sub.cancel': "Cancel subscription",
+    'sub.confirm': "Cancel it? Your plan stays on until {date} and nothing more is charged",
+    'sub.yes': "Yes, cancel",
+    'sub.no': "No",
+    'sub.cancelled': "Subscription cancelled. Your plan stays on until {date}",
+    'sub.resume': "Turn renewal back on",
 
   },
 };

@@ -2,7 +2,7 @@
 // { h, p: [paragraphs] } in both languages. Plain text only.
 import { BRAND } from '../lib/brand';
 
-export const LEGAL_UPDATED = '2026-12-21';
+export const LEGAL_UPDATED = '2026-12-24';
 
 export const LEGAL = {
   about: {
@@ -117,7 +117,7 @@ export const LEGAL = {
             'ფასიანი გეგმა ავტომატურად განახლდება ყოველი პერიოდის (თვის ან წლის) ბოლოს, იმავე ბარათიდან, იმ დროს მოქმედი ფასით. ჩამოჭრამდე 3 დღით ადრე ელფოსტით შეგახსენებთ თანხასა და თარიღს. ავტომატური განახლება შეგიძლია ნებისმიერ დროს გააუქმო კაბინეტში: გეგმა გადახდილი პერიოდის ბოლომდე მოქმედებს და მეტი თანხა აღარ ჩამოიჭრება. თუ ჩამოჭრა ვერ მოხერხდა, ერთხელ კიდევ ვცდით, შემდეგ კი ელფოსტით გამოგიგზავნით ბმულს ხელით გადასახდელად. თუ არ გადაიხდი, ბოლო დღის შემდეგ პროფილი უფასო გეგმაზე გადადის. არაფერი იშლება: ჩანს პირველი 15 ფოტო, 1 პაკეტი და 1 ალბომი, დანარჩენი შენახულია და გეგმის განახლებისთანავე ისევ გამოჩნდება.',
             'პირველ 50 ფოტოგრაფს შეუძლია Pro-ს პირველი თვე ეკონომის ფასად, 10 ₾-ად აიღოს, ერთხელ, მხოლოდ ინდივიდუალურ Pro გეგმაზე. მომდევნო თვიდან გეგმა ავტომატურად გრძელდება მიმდინარე ფასად (20 ₾), თუ მანამდე არ გააუქმებ.',
             'გეგმა ცვლის ფოტოგრაფის ადგილს საიტზე: სიაში ჯერ Max-ის ფოტოგრაფები ჩანან, შემდეგ Pro, ეკონომი და ბოლოს უფასო პროფილები. Max-ის ფოტოგრაფების რამდენიმე ფოტო ნამუშევრების დასაწყისშიც ჩანს.',
-            'გადახდილი თანხა არ ბრუნდება, მათ შორის გეგმის ვადამდე გაუქმებისას ან პროფილის მოხსნისას წესების დარღვევის გამო. თუ ტექნიკური შეცდომის გამო გეგმა გადახდის შემდეგ არ ჩაირთო ან ერთი და იგივე პერიოდი ორჯერ გადაიხადე, მოგვწერე: გეგმას ჩავრთავთ, ზედმეტ გადახდას კი დამატებით პერიოდად დაგიმატებთ.',
+            'გამოწერის გაუქმებისა და თანხის დაბრუნების წესი აღწერილია მე-6 პუნქტში.',
             'ფასები შეიძლება შეიცვალოს. ცვლილება არ ეხება უკვე გადახდილ პერიოდს. ავტომატური განახლებისას ახალ ფასზე ელფოსტით წინასწარ შეგატყობინებთ, რომ თუ გინდა, განახლება მანამდე გააუქმო.',
           ],
           en: [
@@ -126,23 +126,61 @@ export const LEGAL = {
             'Paid plans renew automatically at the end of each period (month or year), from the same card, at the price in force at that time. We email you the amount and date 3 days before the charge. You can cancel automatic renewal in your dashboard at any time: the plan stays on until the end of the paid period and nothing more is charged. If a charge fails we try once more, then email you a link to pay by hand. If you don\'t pay, after the last day the profile moves to Free. Nothing is deleted: the first 15 photos, 1 package and 1 album stay visible, and the rest are kept and shown again as soon as the plan is renewed.',
             'The first 50 photographers can take their first month of Pro for the price of Economy, 10 ₾, once, on the individual Pro plan only. From the next month the plan renews automatically at the current price (20 ₾) unless you cancel before then.',
             'Your plan sets where you appear: Max photographers are listed first, then Pro, Economy and finally free pages. A few photos of Max photographers also lead the works feed.',
-            'Payments are not refunded, including when a plan is cancelled before its end or a profile is removed for breaking these terms. If, because of a technical error, a plan did not switch on after payment or you paid twice for the same period, write to us: we will switch the plan on and add the extra payment as additional time.',
+            'How to cancel a subscription and when money is refunded is set out in section 6.',
             'Prices may change. A change never affects a period already paid for. Before an automatic renewal at a new price we will email you in advance, so you can cancel first if you wish.',
           ],
         },
       },
       {
-        h: { ka: '6. პასუხისმგებლობა', en: '6. Liability' },
+        h: { ka: '6. გამოწერის გაუქმება და თანხის დაბრუნება', en: '6. Cancellation and refunds' },
+        p: {
+          ka: [
+            'გამოწერა შეგიძლია გააუქმო ნებისმიერ დროს: კაბინეტში, გადახდების ბლოკის ბოლოში, ღილაკით „გამოწერის გაუქმება“, ან მოგვწერე ელფოსტაზე (მე-9 პუნქტი). გაუქმება საფასურს არ მოითხოვს.',
+            'გაუქმების შემდეგ გეგმა გადახდილი პერიოდის ბოლო დღემდე მოქმედებს და მეტი თანხა აღარ ჩამოიჭრება. შემდეგ პროფილი უფასო გეგმაზე გადადის. არაფერი იშლება: ფოტოები, პაკეტები და ალბომები შენახულია და გეგმის განახლებისთანავე ისევ გამოჩნდება.',
+            'უკვე დაწყებული პერიოდის საფასური არ ბრუნდება, არც ნაწილობრივ, მათ შორის ვადამდე გაუქმებისას ან პროფილის მოხსნისას წესების დარღვევის გამო.',
+            'თანხას სრულად ვაბრუნებთ, თუ: ტექნიკური შეცდომის გამო გეგმა გადახდის შემდეგ არ ჩაირთო და ვერ ჩავრთეთ; ერთი და იგივე პერიოდი ორჯერ გადაიხადე; ან თანხა გამოწერის გაუქმების შემდეგ ჩამოიჭრა.',
+            'დაბრუნების მოთხოვნა გამოგვიგზავნე ელფოსტით გადახდიდან 14 დღის განმავლობაში, მიუთითე პროფილის ელფოსტა და გადახდის თარიღი. მოთხოვნას 5 სამუშაო დღეში განვიხილავთ. თანხა ბრუნდება იმავე ბარათზე საქართველოს ბანკის მეშვეობით; ანგარიშზე ასახვის დრო ბანკზეა დამოკიდებული და, როგორც წესი, 10 სამუშაო დღემდეა.',
+          ],
+          en: [
+            'You can cancel your subscription at any time: in your dashboard, at the bottom of the payments block, with the "Cancel subscription" button, or by writing to us by email (section 9). Cancelling is free.',
+            'After you cancel, the plan stays on until the last day of the paid period and nothing more is charged. Then the profile moves to Free. Nothing is deleted: photos, packages and albums are kept and shown again as soon as the plan is renewed.',
+            'The fee for a period that has already started is not refunded, in full or in part, including when you cancel early or a profile is removed for breaking these terms.',
+            'We refund in full if: because of a technical error the plan did not switch on after payment and we could not switch it on; you paid twice for the same period; or you were charged after cancelling your subscription.',
+            'Send a refund request by email within 14 days of the payment, with your profile email and the payment date. We review it within 5 working days. The money goes back to the same card through the Bank of Georgia; how long it takes to show depends on your bank and is usually up to 10 working days.',
+          ],
+        },
+      },
+      {
+        h: { ka: '7. პასუხისმგებლობა', en: '7. Liability' },
         p: {
           ka: ['ვცდილობთ, საიტი სწორად და შეუფერხებლად მუშაობდეს, მაგრამ ვერ ვიძლევით გარანტიას. ფოტოგრაფების მიერ მითითებული ფასები და ინფორმაცია მათი პასუხისმგებლობაა.'],
           en: ['We try to keep the site accurate and running, but we cannot guarantee it. Prices and details on a profile are the photographer\'s responsibility.'],
         },
       },
       {
-        h: { ka: '7. ცვლილებები', en: '7. Changes' },
+        h: { ka: '8. ცვლილებები', en: '8. Changes' },
         p: {
           ka: ['წესები შეიძლება განახლდეს. მნიშვნელოვან ცვლილებებზე ფოტოგრაფებს ელფოსტით შევატყობინებთ. ეს წესები რეგულირდება საქართველოს კანონმდებლობით.'],
           en: ['These terms may change. We will email photographers about significant changes. These terms are governed by the laws of Georgia.'],
+        },
+      },
+      {
+        h: { ka: '9. მომსახურების მიმწოდებელი და კონტაქტი', en: '9. Service provider and contact' },
+        p: {
+          ka: [
+            `${BRAND.ka}-ის მომსახურებას აწვდის ინდივიდუალური მეწარმე ნიკოლოზ ძანძავა.`,
+            'საიდენტიფიკაციო კოდი: 62001043962',
+            'მისამართი: ალექსანდრე ყაზბეგის გამზირი 32ა, თბილისი, საქართველო',
+            'ტელეფონი: +995 577 22 09 33',
+            'ელფოსტა: dzandzavanikoloz@gmail.com',
+          ],
+          en: [
+            `${BRAND.en} is provided by Individual Entrepreneur Nikoloz Dzandzava.`,
+            'Identification code: 62001043962',
+            'Address: 32a Alexander Kazbegi Avenue, Tbilisi, Georgia',
+            'Phone: +995 577 22 09 33',
+            'Email: dzandzavanikoloz@gmail.com',
+          ],
         },
       },
     ],
