@@ -10,10 +10,10 @@ import CreatorCard from '../components/CreatorCard';
 import WorkCard from '../components/WorkCard';
 import NotFound from '../components/NotFound';
 import SpecularButton from '../components/motion/SpecularButton';
+import { inGenre } from '../lib/role';
 import { cn } from '../lib/util';
 
 /** A photographer belongs to a genre by speciality or by any of their photos. */
-export const inGenre = (c, cat) => c.role === cat || c.works.some(w => w.categories.includes(cat));
 
 /**
  * Photographers of one genre, optionally in one city: /photographers/wedding/tbilisi.

@@ -2,19 +2,20 @@ import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { CITIES } from '../../data/catalog';
-import { ROLES, ROLE_CUSTOM_MAX, cleanRoleCustom } from '../../lib/role';
+import { GENRES_MAX, ROLES, ROLE_CUSTOM_MAX, cleanGenres, cleanRoleCustom } from '../../lib/role';
+import { CATEGORIES } from '../../data/catalog';
 import UsernameField from './UsernameField';
 import { LANGS, THIS_YEAR, cleanInstagram, normalizePhone, validPhone } from '../../lib/backend/shape';
 import { initials } from '../../lib/util';
 import { Card, CardTitle, Chip, Input, SaveBar, Segmented, Select, Spinner, TextArea, useDraft, useErrorText } from './ui';
 
-const FIELDS = ['name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'since', 'rate', 'response_hours', 'languages', 'phone', 'instagram', 'contact_email', 'slug'];
+const FIELDS = ['name_ka', 'name_en', 'role', 'role_custom', 'genres', 'city', 'bio_ka', 'bio_en', 'since', 'rate', 'response_hours', 'languages', 'phone', 'instagram', 'contact_email', 'slug'];
 const BIO_MAX = 600;
 
 export default function ProfileForm({ backend, profile, onSaved }) {
   const { t } = useI18n();
   const errorText = useErrorText();
-  const source = Object.fromEntries(FIELDS.map(k => [k, profile[k]]));
+  const source = { ...Object.fromEntries(FIELDS.map(k => [k, profile[k]])), genres: cleanGenres(profile.genres, profile.role) };
   const [phoneError, setPhoneError] = useState(null);
 
   const form = useDraft(source, async d => {
@@ -23,6 +24,7 @@ export default function ProfileForm({ backend, profile, onSaved }) {
     for (const k of FIELDS) if (JSON.stringify(d[k]) !== JSON.stringify(source[k])) patch[k] = d[k];
     if (d.role === 'other' && !cleanRoleCustom(d.role_custom)) throw Object.assign(new Error('roleCustom'), { code: 'roleCustom' });
     if ('role_custom' in patch || 'role' in patch) patch.role_custom = d.role === 'other' ? cleanRoleCustom(d.role_custom) : '';
+    if ('genres' in patch || 'role' in patch) patch.genres = cleanGenres(d.genres, d.role);
     if ('phone' in patch) patch.phone = normalizePhone(patch.phone);
     if ('instagram' in patch) patch.instagram = cleanInstagram(patch.instagram);
     for (const k of ['since', 'rate', 'response_hours']) if (k in patch) patch[k] = Math.max(0, Math.round(Number(patch[k]) || 0));
@@ -45,6 +47,21 @@ export default function ProfileForm({ backend, profile, onSaved }) {
             {d.role === 'other' && (
               <Input aria-label={t('auth.roleCustom')} placeholder={t('auth.roleCustomPh')} maxLength={ROLE_CUSTOM_MAX} value={d.role_custom ?? ''} onChange={e => set('role_custom', e.target.value)} error={!cleanRoleCustom(d.role_custom) ? t('err.roleCustom') : null} />
             )}
+          </div>
+          <div className="grid gap-2 md:col-span-2">
+            <span className="text-[13px] font-medium text-ink/90">{t('studio.f.genres')}</span>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.filter(g => g !== d.role).map(g => {
+                const on = (d.genres ?? []).includes(g);
+                const full = !on && cleanGenres(d.genres, d.role).length >= GENRES_MAX;
+                return (
+                  <Chip key={g} active={on} disabled={full} onClick={() => set('genres', on ? d.genres.filter(x => x !== g) : [...cleanGenres(d.genres, d.role), g])}>
+                    {t(`cat.${g}`)}
+                  </Chip>
+                );
+              })}
+            </div>
+            <span className="text-[12px] text-muted">{t('studio.f.genresHint', { n: GENRES_MAX })}</span>
           </div>
           <Select label={t('studio.f.city')} value={d.city} onChange={e => set('city', e.target.value)} options={CITIES.map(c => [c, t(`city.${c}`)])} />
           <BioField label={t('studio.f.bioKa')} value={d.bio_ka} onChange={v => set('bio_ka', v)} lang="ka" />

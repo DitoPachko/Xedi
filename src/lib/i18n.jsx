@@ -325,7 +325,6 @@ export const DICT = {
     'share.copy': "ბმულის კოპირება",
     'share.close': "დახურვა",
     'legal.updated': "განახლდა: {date}",
-    'legal.draft': "ეს ტექსტი სამუშაო ვერსიაა. გაშვებამდე სასურველია იურისტმა გადახედოს.",
     'legal.contact': "კითხვები? მოგვწერე:",
     'share.native': "გაზიარება…",
     'share.save': "სურათის შენახვა",
@@ -801,6 +800,8 @@ export const DICT = {
     'sub.no': "არა",
     'sub.cancelled': "გამოწერა გაუქმებულია. გეგმა {date}-მდე მოქმედებს",
     'sub.resume': "განახლების ჩართვა",
+    'studio.f.genres': "სხვა ჟანრებიც, რასაც იღებ",
+    'studio.f.genresHint': "აირჩიე {n}-მდე. ამ ჟანრების ძებნაშიც გამოჩნდები",
 
   },
 
@@ -1124,7 +1125,6 @@ export const DICT = {
     'share.copy': "Copy link",
     'share.close': "Close",
     'legal.updated': "Last updated: {date}",
-    'legal.draft': "This is a working draft. Have a lawyer review it before launch.",
     'legal.contact': "Questions? Write to us:",
     'share.native': "Share…",
     'share.save': "Save image",
@@ -1600,6 +1600,8 @@ export const DICT = {
     'sub.no': "No",
     'sub.cancelled': "Subscription cancelled. Your plan stays on until {date}",
     'sub.resume': "Turn renewal back on",
+    'studio.f.genres': "Other genres you shoot",
+    'studio.f.genresHint': "Pick up to {n}. You will also show up when people look for these",
 
   },
 };

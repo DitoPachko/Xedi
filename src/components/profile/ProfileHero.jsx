@@ -94,7 +94,7 @@ export default function ProfileHero({ creator: c, onBack, backLabel }) {
             <motion.p className="meta mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
               {c.verified && <span className="inline-flex items-center gap-1.5 text-ink"><VerifiedMark on className="size-4" />{t('badge.verified')}</span>}
               <PlanBadge plan={c.plan} />
-              <span>{roleLabel(t, c)} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}</span>
+              <span>{roleLabel(t, c)}{c.genres?.length ? `, ${c.genres.map(g => t(`cat.${g}`)).join(', ')}` : ''} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}</span>
             </motion.p>
             <SplitHeading
               key={lang}

@@ -102,14 +102,15 @@ export function Toggle({ checked, onChange, label }) {
   );
 }
 
-export function Chip({ active, onClick, children }) {
+export function Chip({ active, onClick, children, disabled }) {
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
+      disabled={disabled}
       className={cn(
-        'rounded-full border px-3.5 py-1.5 text-[13px] transition-[background-color,border-color,color] duration-200',
+        'rounded-full border disabled:opacity-40 disabled:pointer-events-none px-3.5 py-1.5 text-[13px] transition-[background-color,border-color,color] duration-200',
         active ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface text-ink/80 hover:border-line-2 hover:text-ink',
       )}
     >

@@ -178,7 +178,7 @@ const takenSlugs = selfId => new Set([
 
 /** The columns an owner may change. status, is_admin, counters: not. */
 const OWNER_FIELDS = new Set(['busy_dates', 'email_alerts', 'name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
-  'languages', 'phone', 'instagram', 'contact_email', 'cover_work_id', 'packages', 'gear', 'slug', 'albums', 'auto_renew']);
+  'languages', 'phone', 'instagram', 'contact_email', 'cover_work_id', 'packages', 'gear', 'slug', 'albums', 'auto_renew', 'genres']);
 const WORK_FIELDS = new Set(['title_ka', 'title_en', 'categories', 'city', 'album_id']);
 
 const PLAN_FIELDS = ['plan', 'plan_until', 'intro_offer', 'studio_lead'];

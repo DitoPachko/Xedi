@@ -9,8 +9,11 @@ const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;
 async function profiles() {
   if (!SB_URL || !SB_KEY) return [];
   try {
-    const r = await fetch(`${SB_URL}/rest/v1/profiles?status=eq.approved&is_admin=eq.false&select=slug,updated_at,role,city,works(categories,hidden)&order=updated_at.desc&limit=5000`,
+    const get = cols => fetch(`${SB_URL}/rest/v1/profiles?status=eq.approved&is_admin=eq.false&select=${cols},works(categories,hidden)&order=updated_at.desc&limit=5000`,
       { headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+    // genres may not exist yet in an older database: ask again without it.
+    let r = await get('slug,updated_at,role,genres,city');
+    if (!r.ok) r = await get('slug,updated_at,role,city');
     return r.ok ? await r.json() : [];
   } catch { return []; }
 }
@@ -19,7 +22,7 @@ const GENRES = ['wedding', 'portrait', 'family', 'commercial', 'fashion', 'food'
 function genrePages(rows) {
   const out = new Set();
   for (const r of rows) {
-    const cats = new Set([r.role, ...(r.works ?? []).filter(w => !w.hidden).flatMap(w => w.categories ?? [])]);
+    const cats = new Set([r.role, ...(r.genres ?? []), ...(r.works ?? []).filter(w => !w.hidden).flatMap(w => w.categories ?? [])]);
     for (const c of cats) {
       if (!GENRES.includes(c)) continue;
       out.add(`/photographers/${c}`);

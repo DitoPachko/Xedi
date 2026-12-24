@@ -102,6 +102,11 @@ alter table public.profiles add column if not exists plan_reminded_for date;
 alter table public.profiles add column if not exists intro_offer boolean not null default false;
 -- The owner can switch off automatic renewal ("Cancel subscription"); the plan still runs to plan_until.
 alter table public.profiles add column if not exists auto_renew boolean not null default true;
+-- More genres than the main one (role): a wedding photographer who also shoots portraits.
+alter table public.profiles add column if not exists genres text[] not null default '{}';
+alter table public.profiles drop constraint if exists profiles_genres_check;
+alter table public.profiles add constraint profiles_genres_check check (
+  cardinality(genres) <= 3 and genres <@ array['wedding', 'portrait', 'family', 'commercial', 'fashion', 'food', 'architecture', 'street', 'drone']);
 alter table public.profiles add column if not exists studio_lead uuid references public.profiles (id) on delete set null;
 alter table public.profiles drop constraint if exists profiles_plan_check;
 alter table public.profiles add constraint profiles_plan_check check (plan in ('free', 'standard', 'pro', 'max', 'studio'));

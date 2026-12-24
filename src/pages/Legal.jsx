@@ -56,7 +56,6 @@ export default function Legal({ page }) {
         <header className="lg:sticky lg:top-32 lg:self-start">
           <p className="max-w-[38ch] text-[17px] leading-relaxed text-muted">{L(doc.lede)}</p>
           <p className="meta mt-8">{t('legal.updated', { date: fmtDate(LEGAL_UPDATED, lang) })}</p>
-          {page !== 'about' && <p className="mt-3 max-w-[40ch] text-[12.5px] leading-relaxed text-muted/80">{t('legal.draft')}</p>}
         </header>
 
         <div className="grid gap-12">

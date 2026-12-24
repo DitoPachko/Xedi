@@ -35,12 +35,13 @@ async function sb(path) {
     return rows[0] ?? null;
   } catch { return null; }
 }
-async function sbAll(path) {
-  if (!SB_URL || !SB_KEY) return [];
+async function sbAll(path, nullOnError = false) {
+  const none = nullOnError ? null : [];
+  if (!SB_URL || !SB_KEY) return none;
   try {
     const r = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
-    return r.ok ? await r.json() : [];
-  } catch { return []; }
+    return r.ok ? await r.json() : none;
+  } catch { return none; }
 }
 
 // /photographers/<genre>[/<city>]: the same words the page shows, for search engines.
@@ -55,8 +56,10 @@ const IN = {
 };
 async function browseMeta(cat, city, origin) {
   if (!WHO[cat] || (city && !IN[city])) return null;
-  const rows = await sbAll('profiles?status=eq.approved&is_admin=eq.false&select=slug,name_ka,name_en,role,city,works(categories,hidden)&limit=1000');
-  const list = rows.filter(r => (r.role === cat || (r.works ?? []).some(w => !w.hidden && (w.categories ?? []).includes(cat))) && (!city || r.city === city));
+  const q = 'profiles?status=eq.approved&is_admin=eq.false&select=slug,name_ka,name_en,role,city,works(categories,hidden)&limit=1000';
+  // genres: extra genres (supabase/schema.sql); asked for separately in case the column isn't there yet.
+  const rows = (await sbAll(q.replace('role,city', 'role,genres,city'), true)) ?? await sbAll(q);
+  const list = rows.filter(r => (r.role === cat || (r.genres ?? []).includes(cat) || (r.works ?? []).some(w => !w.hidden && (w.categories ?? []).includes(cat))) && (!city || r.city === city));
   const title = `${WHO[cat]} ${city ? IN[city] : 'საქართველოში'}`;
   const path = `/photographers/${cat}${city ? `/${city}` : ''}`;
   return {

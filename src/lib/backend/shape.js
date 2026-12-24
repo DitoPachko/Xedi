@@ -1,4 +1,4 @@
-import { cleanRoleCustom } from '../role';
+import { cleanGenres, cleanRoleCustom } from '../role';
 import { limitsOf, planOf } from '../plans';
 
 /**
@@ -50,6 +50,7 @@ export function newProfile({ id, email, name = '', role = 'portrait', roleCustom
     name_en: en,
     role,
     role_custom: role === 'other' ? cleanRoleCustom(roleCustom) : '',
+    genres: [],
     city: 'tbilisi',
     bio_ka: '',
     bio_en: '',
@@ -148,6 +149,7 @@ export function toCreator(p, works) {
     name,
     role: p.role,
     roleCustom: p.role === 'other' ? (p.role_custom ?? '') : '',
+    genres: cleanGenres(p.genres, p.role),
     city: p.city,
     available: p.available,
     rate: p.rate,

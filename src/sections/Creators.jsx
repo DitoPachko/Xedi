@@ -9,9 +9,9 @@ import { SectionHead } from '../components/Reveal';
 import { MONTHS, todayIso } from '../components/Calendar';
 import { cn } from '../lib/util';
 import { CATEGORIES } from '../data/catalog';
+import { inGenre } from '../lib/role';
 
 // A photographer's genre: the one they chose, or any genre among their photos.
-const inGenre = (c, cat) => c.role === cat || (c.works ?? []).some(w => (w.categories ?? []).includes(cat));
 
 const ease = [0.16, 1, 0.3, 1];
 

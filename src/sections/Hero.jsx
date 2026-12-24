@@ -17,7 +17,7 @@ export default function Hero() {
   const { scrollY } = useScroll();
   const fade = useTransform(scrollY, [0, 520], [1, 0]);
   const lift = useTransform(scrollY, [0, 520], [0, -90]);
-  const { creators: CREATORS, total } = useCatalog();
+  const { creators: CREATORS, total, loaded } = useCatalog();
   const available = CREATORS.filter(c => c.available).length;
 
   const stats = [
@@ -86,7 +86,10 @@ export default function Hero() {
           >
             {stats.map(([n, key]) => (
               <div key={key}>
-                <dd className="font-mono text-[clamp(1.35rem,1rem+1.4vw,2.6rem)] leading-none tracking-[-0.04em]">{n}</dd>
+                <dd className="font-mono text-[clamp(1.35rem,1rem+1.4vw,2.6rem)] leading-none tracking-[-0.04em]">
+                  {/* Until the list arrives: a soft placeholder, not a 0 that then jumps. */}
+                  {loaded || key === 'stats.cities' ? n : <span className="inline-block h-[0.82em] w-[1.5em] animate-pulse rounded-[4px] bg-ink/10 align-[-0.05em]" aria-hidden />}
+                </dd>
                 <dt className="meta mt-1.5 md:mt-2">{t(key)}</dt>
               </div>
             ))}
