@@ -918,6 +918,8 @@ export const DICT = {
     'admin.active': "ფოტოგრაფები",
     'studio.liveTag': "გვერდი საიტზე ჩანს",
     'studio.hiddenTag': "გვერდი დამალულია",
+    'studio.drop.busy': "იტვირთება… {n} / {total}",
+    'studio.drop.busySub': "არ დახურო, ფოტოები ქვემოთ გამოჩნდება",
 
   },
 
@@ -1834,6 +1836,8 @@ export const DICT = {
     'admin.active': "Photographers",
     'studio.liveTag': "Your page is on the site",
     'studio.hiddenTag': "Your page is hidden",
+    'studio.drop.busy': "Uploading… {n} / {total}",
+    'studio.drop.busySub': "Keep this open, the photos appear below",
 
   },
 };

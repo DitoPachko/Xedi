@@ -194,6 +194,8 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
     } finally { setBulkBusy(false); endPick(); onChanged(); }
   };
 
+  const upDone = queue.filter(q => ['done', 'review', 'error'].includes(q.stage)).length;
+  const upBusy = queue.length > upDone;
   const body = (
     <div ref={album ? undefined : top} className={cn('grid grid-cols-[minmax(0,1fr)] gap-5', album ? 'pb-10' : 'pb-24')}>
       {inReview > 0 && (
@@ -224,22 +226,34 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
         <LimitCard limit={limit} free={free} />
       ) : (
       <motion.label
+        aria-busy={upBusy}
         onDragOver={e => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={e => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]); }}
         animate={{ scale: over ? 1.01 : 1 }}
         transition={{ type: 'spring', stiffness: 400, damping: 30 }}
         className={cn(
-          'relative grid cursor-pointer place-content-center justify-items-center overflow-hidden rounded-[18px] border border-dashed px-6 py-14 text-center lg:py-8 transition-colors duration-300',
+          'relative grid cursor-pointer place-content-center justify-items-center overflow-hidden rounded-[18px] border border-dashed px-5 py-5 text-center md:py-7 transition-colors duration-300',
           over ? 'border-accent bg-accent/5' : 'border-line-2 bg-surface hover:border-ink/40',
         )}
       >
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" onChange={e => { add([...e.target.files]); e.target.value = ''; }} />
-        <UploadGlyph active={over} />
-        <p className="mt-5 text-[clamp(1.15rem,1rem+0.6vw,1.5rem)] font-medium tracking-[-0.02em]">{t('studio.drop.title')}</p>
-        <p className="mt-2 text-[13px] text-muted">{t('album.uploadInto', { name: albums.find(a => a.id === album)?.title })}</p>
-        <span className="mt-6 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn">{t('studio.drop.choose')}</span>
-        <Usage n={works.length} max={limit} className="mt-6 w-48" />
+        {/* while photos go up, the box itself says so: a spinner and how many are ready */}
+        {upBusy ? (
+          <>
+            <Spinner className="size-7 text-accent" />
+            <p className="mt-3 text-[16px] font-medium tracking-[-0.01em] md:text-[18px]">{t('studio.drop.busy', { n: upDone, total: queue.length })}</p>
+            <p className="mt-1 text-[12.5px] text-muted">{t('studio.drop.busySub')}</p>
+          </>
+        ) : (
+          <>
+            <UploadGlyph active={over} />
+            <p className="mt-3 text-[16px] font-medium tracking-[-0.01em] md:text-[18px]">{t('studio.drop.title')}</p>
+            <p className="mt-1 text-[12.5px] text-muted">{t('album.uploadInto', { name: albums.find(a => a.id === album)?.title })}</p>
+            <span className="mt-4 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[13.5px] font-medium text-canvas shadow-btn">{t('studio.drop.choose')}</span>
+            <Usage n={works.length} max={limit} className="mt-4 w-40" />
+          </>
+        )}
       </motion.label>
       )} />
       )}
@@ -729,8 +743,8 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
       <div className="grid gap-3 lg:grid-cols-2 lg:items-stretch">
         {current && <AlbumDetails key={current.id} album={current} albums={albums} canHide={canHide} slug={slug} hasPhotos={count > 0}
           onSave={patch => onSave(albums.map(a => (a.id === current.id ? { ...a, ...patch } : a)))} />}
-        {/* phones: the upload area comes first, it is what the album is opened for */}
-        {upload && <div className="order-first grid lg:order-none">{upload}</div>}
+        {/* the details first, then the upload area right above the photos */}
+        {upload}
       </div>
     </motion.div>
   );
@@ -1007,8 +1021,8 @@ function StageIcon({ stage }) {
 
 function UploadGlyph({ active }) {
   return (
-    <motion.span animate={{ y: active ? -4 : 0 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }} className="grid size-14 place-items-center rounded-full border border-line bg-surface-2 shadow-card">
-      <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
+    <motion.span animate={{ y: active ? -4 : 0 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }} className="grid size-11 place-items-center rounded-full border border-line bg-surface-2 shadow-card">
+      <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
         <path d="M12 16V4m0 0l-4.5 4.5M12 4l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
