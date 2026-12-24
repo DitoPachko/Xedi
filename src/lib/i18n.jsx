@@ -924,6 +924,8 @@ export const DICT = {
     'studio.editShort': "რედაქტირება",
     'studio.tab.gear': "ტექნიკა",
     'studio.tab.stats': "სტატისტიკა",
+    'studio.dock.gear': "ტექნიკა",
+    'studio.dock.stats': "სტატისტიკა",
 
   },
 
@@ -1846,6 +1848,8 @@ export const DICT = {
     'studio.editShort': "Edit",
     'studio.tab.gear': "Gear",
     'studio.tab.stats': "Stats",
+    'studio.dock.gear': "Gear",
+    'studio.dock.stats': "Stats",
 
   },
 };
