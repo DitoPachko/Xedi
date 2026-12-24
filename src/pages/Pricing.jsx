@@ -181,7 +181,7 @@ export default function Pricing() {
       </AnimatePresence>
 
       <LayoutGroup>
-        <div className={cn('grid lg:grid-cols-3 lg:items-start lg:gap-4', C ? 'mx-auto mt-10 max-w-[420px] gap-5 lg:max-w-none' : 'mt-12 gap-7')}>
+        <div className={cn('grid lg:grid-cols-3 lg:items-stretch lg:gap-4', C ? 'mx-auto mt-10 max-w-[420px] gap-5 lg:max-w-none' : 'mt-12 gap-7')}>
           {cards.map((c, i) => (
             <PlanCard key={c.id} {...c} period={period} index={i} current={mine?.id === c.id} paid={!!have} lang={lang} />
           ))}
