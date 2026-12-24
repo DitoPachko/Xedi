@@ -702,7 +702,7 @@ create or replace function public.plan_price(p_plan text, p_period text) returns
 language sql immutable as $$
   select case p_plan || '/' || p_period
     when 'standard/month' then 10 when 'standard/year' then 100
-    when 'pro/month' then 20 when 'pro/year' then 200
+    when 'pro/month' then 39 when 'pro/year' then 390
     when 'max/month' then 149 when 'max/year' then 1490 end::numeric;
 $$;
 
@@ -846,3 +846,148 @@ do $$ begin
   perform cron.schedule('photohub-plan-reminders', '5 6 * * *', 'select private.plan_reminders()');
 exception when others then raise notice 'pg_cron not available: plan reminders are off (%)', sqlerrm;
 end $$;
+
+-- ───────────────────────────────────────────── automatic renewals (BOG saved card)
+-- When a photographer pays by hand, the bank is asked to keep the card for automatic
+-- charges (api/pay/create.js). Once a day the database wakes api/pay/renew, which
+-- charges the card of every plan that ends today or tomorrow. BOG charges the same
+-- amount, plan and period as the payment the card was saved on. Two tries per
+-- period; after the second failure an email asks to pay by hand. Cancelling in the
+-- dashboard (auto_renew = false) stops it.
+alter table public.payments add column if not exists card_saved boolean not null default false;
+alter table public.payments add column if not exists auto boolean not null default false;
+alter table public.payments add column if not exists parent_order text;
+alter table public.payments add column if not exists for_until date;
+
+-- The server: the bank keeps this payment's card for automatic charges.
+create or replace function public.pay_saved(p_secret text, p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not private.server_ok(p_secret) then raise exception 'forbidden' using errcode = '42501'; end if;
+  update payments set card_saved = true where id = p_id and status = 'created' and not auto;
+end $$;
+
+-- The payment a profile's plan renews from: its latest payment made by hand, if the
+-- card was kept on it, it wasn't the 10 ₾ first month, and it is for the plan running now.
+create or replace function private.renewal_source(p_profile uuid) returns payments
+language sql stable security definer set search_path = public as $$
+  select r.* from payments r join profiles p on p.id = r.profile_id
+  where r.id = (select id from payments where profile_id = p_profile and status = 'completed' and not auto
+                order by paid_at desc nulls last, created_at desc limit 1)
+    and r.card_saved and not r.intro and r.plan = p.plan and r.bog_order_id is not null;
+$$;
+revoke all on function private.renewal_source(uuid) from public, anon, authenticated;
+
+-- The server, once a day: start the charges that are due. Returns [{ id, parent_order }].
+create or replace function public.pay_due(p_secret text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare p record; src payments; v_id uuid; v_out jsonb := '[]';
+begin
+  if not private.server_ok(p_secret) then raise exception 'forbidden' using errcode = '42501'; end if;
+  for p in
+    select id, plan_until from profiles
+    where auto_renew and plan in ('standard', 'pro', 'max') and studio_lead is null
+      and plan_until between current_date and current_date + 1
+  loop
+    src := private.renewal_source(p.id);
+    continue when src.id is null;
+    -- once per period: not after a charge went through, not while one is still waiting, not after two tries
+    continue when exists (select 1 from payments where profile_id = p.id and auto and for_until = p.plan_until and status = 'completed');
+    continue when exists (select 1 from payments where profile_id = p.id and auto and for_until = p.plan_until and status = 'created' and created_at > now() - interval '20 hours');
+    continue when (select count(*) from payments where profile_id = p.id and auto and for_until = p.plan_until) >= 2;
+    insert into payments (profile_id, plan, period, amount, intro, auto, parent_order, for_until)
+    values (p.id, src.plan, src.period, src.amount, false, true, src.bog_order_id, p.plan_until)
+    returning id into v_id;
+    v_out := v_out || jsonb_build_array(jsonb_build_object('id', v_id, 'parent_order', src.bog_order_id));
+  end loop;
+  return v_out;
+end $$;
+
+-- The server: the bank refused an automatic charge before making an order (e.g. an expired card).
+create or replace function public.pay_fail(p_secret text, p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not private.server_ok(p_secret) then raise exception 'forbidden' using errcode = '42501'; end if;
+  update payments set status = 'rejected' where id = p_id and auto and status = 'created';
+end $$;
+revoke all on function public.pay_saved(text, uuid) from public;
+revoke all on function public.pay_due(text) from public;
+revoke all on function public.pay_fail(text, uuid) from public;
+grant execute on function public.pay_saved(text, uuid) to anon, authenticated;
+grant execute on function public.pay_due(text) to anon, authenticated;
+grant execute on function public.pay_fail(text, uuid) to anon, authenticated;
+
+-- After the second failed try: an email with a link to pay by hand.
+create or replace function private.on_payment_rejected() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.auto and new.status = 'rejected' and old.status = 'created'
+     and (select count(*) from payments where profile_id = new.profile_id and auto and for_until = new.for_until) >= 2 then
+    perform private.notify(jsonb_build_object('kind', 'renew_failed',
+      'to', (select jsonb_build_array(email) from auth.users where id = new.profile_id),
+      'photographer', (select coalesce(nullif(name_ka, ''), name_en) from profiles where id = new.profile_id),
+      'plan', new.plan, 'period', new.period, 'amount', new.amount, 'until', new.for_until));
+  end if;
+  return null;
+end $$;
+drop trigger if exists notify_payment_rejected on public.payments;
+create trigger notify_payment_rejected after update of status on public.payments
+  for each row execute function private.on_payment_rejected();
+
+-- The reminder email: for a plan that renews by itself it says so, with the amount,
+-- 3 days before the charge (the day before the plan's last day).
+create or replace function private.plan_reminders() returns integer
+language plpgsql security definer set search_path = public as $$
+declare r record; src payments; v_auto boolean; n integer := 0;
+begin
+  for r in
+    select p.id, p.slug, p.plan, p.plan_until, p.auto_renew, coalesce(nullif(p.name_ka, ''), p.name_en) as who, u.email
+    from profiles p join auth.users u on u.id = p.id
+    where p.plan in ('standard', 'pro', 'max', 'studio') and p.studio_lead is null
+      and p.plan_until between current_date and current_date + 4
+      and p.plan_reminded_for is distinct from p.plan_until
+      and u.email is not null
+  loop
+    src := private.renewal_source(r.id);
+    v_auto := r.auto_renew and src.id is not null;
+    continue when not v_auto and r.plan_until > current_date + 3;
+    if v_auto then
+      perform private.notify(jsonb_build_object('kind', 'renew_soon', 'to', jsonb_build_array(r.email),
+        'photographer', r.who, 'plan', src.plan, 'period', src.period, 'amount', src.amount,
+        'date', greatest(r.plan_until - 1, current_date), 'until', r.plan_until));
+    else
+      perform private.notify(jsonb_build_object('kind', 'plan_ending', 'to', jsonb_build_array(r.email),
+        'photographer', r.who, 'plan', r.plan, 'until', r.plan_until, 'days', r.plan_until - current_date, 'slug', r.slug));
+    end if;
+    update profiles set plan_reminded_for = r.plan_until where id = r.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function private.plan_reminders() from public, anon, authenticated;
+
+-- Wakes api/pay/renew (same address as the emails, same secret).
+create or replace function private.renew_tick() returns void
+language plpgsql security definer set search_path = public as $$
+declare v_url text; v_secret text;
+begin
+  select replace(value, '/api/notify', '/api/pay/renew') into v_url from private.settings where key = 'notify_url';
+  select value into v_secret from private.settings where key = 'notify_secret';
+  if v_url is null or v_secret is null then return; end if;
+  execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 60000)'
+    using v_url, '{}'::jsonb, jsonb_build_object('Content-Type', 'application/json', 'x-notify-secret', v_secret);
+end $$;
+revoke all on function private.renew_tick() from public, anon, authenticated;
+
+do $$ begin
+  perform cron.unschedule(jobid) from cron.job where jobname = 'photohub-renewals';
+  -- 05:15 UTC = 09:15 in Tbilisi.
+  perform cron.schedule('photohub-renewals', '15 5 * * *', 'select private.renew_tick()');
+exception when others then raise notice 'pg_cron not available: automatic renewals are off (%)', sqlerrm;
+end $$;
+
+-- The 10 ₾ first month of Pro is closed: nobody gets it any more.
+create or replace function public.intro_offers_left() returns integer
+language sql stable security definer set search_path = public as $$
+  select 0;
+$$;

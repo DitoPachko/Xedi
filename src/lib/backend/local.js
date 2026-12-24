@@ -430,7 +430,7 @@ export const local = {
     const p = db.profiles[u.id];
     const price = ['standard', 'pro', 'max'].includes(plan) ? PLANS[plan].price[period] : null;
     if (!price) throw new AuthError('payment');
-    const intro = plan === 'pro' && period === 'month' && !p.intro_offer && !db.payments.some(x => x.profile_id === u.id && x.status === 'completed');
+    const intro = INTRO.slots > 0 && plan === 'pro' && period === 'month' && !p.intro_offer && !db.payments.some(x => x.profile_id === u.id && x.status === 'completed');
     const day = new Date().toISOString().slice(0, 10);
     if (p.plan_until >= day && rankOf(plan) < rankOf(p.plan)) throw new AuthError('downgrade');
     if (plan === 'max' && !(p.plan === 'max' && p.plan_until >= day) && seatsLeft(p.role, u.id) <= 0) throw new AuthError('maxFull');
@@ -442,7 +442,7 @@ export const local = {
     const d = new Date(`${from}T12:00:00Z`);
     if (period === 'year') d.setUTCFullYear(d.getUTCFullYear() + 1); else d.setUTCMonth(d.getUTCMonth() + 1);
     const until = d.toISOString().slice(0, 10);
-    const pay = { id: uid(), profile_id: u.id, plan, period, amount: intro ? INTRO.price : price, intro, status: 'completed', plan_until: until, created_at: now(), paid_at: now() };
+    const pay = { id: uid(), profile_id: u.id, plan, period, amount: intro ? INTRO.price : price, intro, card_saved: !intro, auto: false, status: 'completed', plan_until: until, created_at: now(), paid_at: now() };
     db.payments.push(pay);
     Object.assign(p, { plan, plan_until: until, intro_offer: p.intro_offer || intro });
     save();
@@ -453,6 +453,12 @@ export const local = {
     const u = requireUser();
     const x = db.payments.find(r => r.id === id && r.profile_id === u.id);
     return x ? { id: x.id, plan: x.plan, period: x.period, amount: x.amount, status: x.status, plan_until: x.plan_until } : null;
+  },
+
+  async renewal() {
+    const u = requireUser();
+    return db.payments.filter(r => r.profile_id === u.id && r.status === 'completed' && !r.auto)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
   },
 
   async listPayments() {

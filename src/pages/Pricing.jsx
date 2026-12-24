@@ -210,7 +210,7 @@ export default function Pricing() {
       <section className="mt-24 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
         <h2 className="text-[clamp(1.6rem,1.2rem+1.4vw,2.4rem)] font-medium leading-[1.05]">{t('pricing.faq')}</h2>
         <div className="border-b border-line">
-          {[1, 2, 3, 4, 5].map(n => <Faq key={n} q={t(`pricing.q${n}`)} a={t(`pricing.a${n}`)} />)}
+          {[1, 2, 3, 5].map(n => <Faq key={n} q={t(`pricing.q${n}`)} a={t(`pricing.a${n}`)} />)}
         </div>
       </section>
 

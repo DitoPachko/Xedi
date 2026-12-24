@@ -93,7 +93,7 @@ export default function Admin() {
 
       <p className="meta mt-4 flex flex-wrap gap-x-4 gap-y-1">
         <span>{t('admin.paidFirst')}</span>
-        {introLeft != null && <span className="text-accent">{t('admin.intro')}: {t('admin.introLeft', { n: introLeft })}</span>}
+        {introLeft > 0 && <span className="text-accent">{t('admin.intro')}: {t('admin.introLeft', { n: introLeft })}</span>}
       </p>
 
       <div className="mt-6 grid gap-3">

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 // Shared by api/pay/*: BOG Payments API and our database's payment functions.
 // Vercel settings: BOG_CLIENT_ID, BOG_CLIENT_SECRET, NOTIFY_SECRET (shared with
 // the database), plus the Supabase URL and anon key the site already uses.
@@ -89,6 +90,35 @@ export async function createOrder(pay) {
   const url = j?._links?.redirect?.href;
   if (!j?.id || !url) throw new Error('bog order: no id or redirect');
   return { orderId: String(j.id), url };
+}
+
+/**
+ * Ask BOG to keep the card of this order for automatic charges (before the photographer
+ * reaches the payment page). True when BOG agreed; false never stops the payment.
+ */
+export async function saveCard(orderId) {
+  const r = await fetch(`${BOG_API}/orders/${encodeURIComponent(orderId)}/subscriptions`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${await token()}`, 'Idempotency-Key': randomUUID() },
+  });
+  if (!r.ok) console.error('bog save card', r.status, (await r.text()).slice(0, 200));
+  return r.ok;
+}
+
+/**
+ * Charge a kept card again, without the photographer. BOG takes the amount, plan and
+ * period from the order the card was kept on (parent_order). Returns the new order's id.
+ */
+export async function charge({ id, parent_order }) {
+  const r = await fetch(`${BOG_API}/ecommerce/orders/${encodeURIComponent(parent_order)}/subscribe`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json', 'Idempotency-Key': id },
+    body: JSON.stringify({ callback_url: `${SITE}/api/pay/callback`, external_order_id: id }),
+  });
+  if (!r.ok) throw new Error(`bog subscribe ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const j = await r.json();
+  if (!j?.id) throw new Error('bog subscribe: no id');
+  return String(j.id);
 }
 
 /** BOG's own record of an order: never trust what a callback says without asking. */

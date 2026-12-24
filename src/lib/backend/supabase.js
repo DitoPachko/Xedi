@@ -400,6 +400,15 @@ export function createSupabaseBackend(url, key) {
       return data;
     },
 
+    /** The payment the plan renews from (latest one paid by hand), or null. */
+    async renewal() {
+      const u = await requireUser();
+      const { data, error } = await sb.from('payments').select('plan, period, amount, intro, card_saved')
+        .eq('profile_id', u.id).eq('status', 'completed').eq('auto', false)
+        .order('paid_at', { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
+      return error ? null : data;   // (an error: the renewal SQL hasn't been run yet)
+    },
+
     async listPayments() {
       const { data, error } = await sb.from('payments').select('id, plan, period, amount, intro, status, plan_until, created_at, paid_at')
         .neq('status', 'created').order('created_at', { ascending: false }).limit(50);

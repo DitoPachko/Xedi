@@ -603,6 +603,13 @@ function CancelSubscription({ backend, profile, until }) {
   const [error, setError] = useState(null);
   const errorText = useErrorText();
   const off = profile.auto_renew === false;
+  // Only a plan whose card the bank keeps renews by itself (not the 10 ₾ first month).
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    let live = true;
+    backend?.renewal?.().then(r => live && setSrc(r)).catch(() => {});
+    return () => { live = false; };
+  }, [backend, profile.plan, profile.plan_until]);
   const set = async on => {
     setBusy(true); setError(null);
     try { const next = await backend.updateProfile({ auto_renew: on }); if (next) setProfile(next); setAsk(false); }
@@ -610,8 +617,10 @@ function CancelSubscription({ backend, profile, until }) {
     finally { setBusy(false); }
   };
   const date = fmtDay(until, lang);
+  if (!src || !src.card_saved || src.intro || src.plan !== profile.plan) return null;
   return (
     <div className="-mt-2 text-[12px] text-muted/80">
+      {!off && <p className="mb-1">{t('sub.renews', { date, amount: Number(src.amount) })}</p>}
       {off ? (
         <p>
           {t('sub.cancelled', { date })}{' '}
