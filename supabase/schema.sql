@@ -144,7 +144,7 @@ $$;
 create or replace function public.plan_albums_limit(p_plan text, p_until date) returns integer
 language sql stable as $$
   select case when p_until >= current_date then
-    case p_plan when 'max' then 100 when 'pro' then 30 when 'studio' then 30 when 'standard' then 5 else 1 end
+    case p_plan when 'max' then 100 when 'pro' then 30 when 'studio' then 30 when 'standard' then 3 else 1 end
   else 1 end;
 $$;
 -- Higher plans first (list order, and no stepping down while a bigger plan runs).
