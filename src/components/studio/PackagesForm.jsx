@@ -110,15 +110,14 @@ export default function PackagesForm({ backend, profile, onSaved, aside }) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.35, ease }}
-                className="group grid min-h-[220px] place-items-center rounded-[18px] border border-dashed border-line-2 text-muted transition-colors hover:border-ink hover:text-ink"
+                className="group col-span-full inline-flex w-fit items-center gap-3 rounded-full py-1 pr-3 text-ink/85 transition-colors hover:text-ink"
               >
-                <span className="grid justify-items-center gap-3">
-                  <span className="grid size-12 place-items-center rounded-full bg-surface-2 transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:rotate-90 group-hover:scale-110">
-                    <svg viewBox="0 0 16 16" className="size-4" aria-hidden><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-                  </span>
-                  <span className="text-[14px]">{t('studio.p.add')}</span>
-                  <span className="meta">{draft.packages.length} / {max}</span>
+                {/* compact: a plus, the words and the count, no big empty card */}
+                <span className="grid size-9 place-items-center rounded-full bg-[#E5A823] text-[#1a1406] transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:rotate-90">
+                  <svg viewBox="0 0 16 16" className="size-4" aria-hidden><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
                 </span>
+                <span className="text-[14px] font-medium">{t('studio.p.add')}</span>
+                <span className="meta">{draft.packages.length} / {max}</span>
               </motion.button>
             ) : free && (
               <motion.a
@@ -129,9 +128,9 @@ export default function PackagesForm({ backend, profile, onSaved, aside }) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.35, ease }}
-                className="group grid min-h-[220px] place-items-center rounded-[18px] border border-dashed border-line-2 px-6 text-center text-muted transition-colors hover:border-ink hover:text-ink"
+                className="group col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-line-2 px-4 py-3 text-muted transition-colors hover:border-ink hover:text-ink"
               >
-                <span className="grid justify-items-center gap-3">
+                <span className="contents">
                   <span className="text-[14px] leading-relaxed">{t('studio.plan.pkgFull')}</span>
                   <span className="meta transition-transform duration-300 group-hover:translate-x-0.5">{t('studio.plan.see')} →</span>
                 </span>

@@ -141,8 +141,14 @@ export default function Studio() {
   const onSaved = p => { if (p) setProfile(p); reload(); };
   // one dashboard section, a white line above each (computers: the tab bar's line above the first, a line beside requests)
   const section = (k, i) => (
-    <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn('border-t-2 border-ink/40 pt-6 md:pt-8', k === 'portfolio' && 'md:border-t-0 md:pt-0', k === 'overview' && '!border-t-0 !pt-0', k === 'requests' && 'lg:border-l-2 lg:border-t-0 lg:pl-5 lg:pt-0')}>
-      <h2 id={`studio-h-${k}`} className="mb-3 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
+    <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`}
+      style={{ '--sec': SECTION_COLOR[k], backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${SECTION_COLOR[k]} 9%, transparent), transparent 140px)` }}
+      className={cn('-mx-3 rounded-t-[14px] border-t-2 border-[color-mix(in_srgb,var(--sec)_70%,transparent)] px-3 pt-6 md:-mx-4 md:px-4 md:pt-8', k === 'portfolio' && 'md:border-t-0 md:!bg-none md:pt-0', k === 'overview' && '!border-t-0 !bg-none !pt-0', k === 'requests' && 'lg:rounded-none lg:border-l-2 lg:border-t-0 lg:!bg-none lg:pl-5 lg:pt-0')}>
+      <h2 id={`studio-h-${k}`} className="mb-3 flex items-center gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
+        {/* each section has its own colour, so they are easy to tell apart */}
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--sec)_18%,transparent)] text-[var(--sec)] md:size-10">
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{TAB_ICONS[k]}</svg>
+        </span>
         {t(`studio.tab.${k}`)}
         {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
         {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-on-accent">{unread}</span>}
@@ -321,10 +327,11 @@ export default function Studio() {
         />
       </nav>
 
-      <div className="container-x mt-5 grid gap-8 md:mt-6 md:gap-10">
+      <div className="container-x mt-5 grid gap-12 md:mt-6 md:gap-16">
         {/* plan and payments with requests beside it: one row on wide screens */}
         {TABS.filter(k => k !== 'requests').map((k, i) => k === 'overview' ? (
-          <div key={k} className="grid min-h-[calc(100svh-190px)] content-start gap-8 border-t-2 border-ink/40 pt-8 md:gap-10 md:pt-10 lg:grid-cols-2 lg:gap-5">
+          <div key={k} style={{ '--sec': SECTION_COLOR.overview, backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${SECTION_COLOR.overview} 9%, transparent), transparent 140px)` }}
+            className="-mx-3 grid min-h-[calc(100svh-190px)] content-start gap-12 rounded-t-[14px] border-t-2 border-[color-mix(in_srgb,var(--sec)_70%,transparent)] px-3 pt-6 md:-mx-4 md:gap-10 md:px-4 md:pt-8 lg:grid-cols-2 lg:gap-5">
             {['overview', 'requests'].map((k, j) => section(k, j))}
           </div>
         ) : section(k, i))}
@@ -475,6 +482,9 @@ function AvatarZoom({ backend, profile, name, plan, onSaved }) {
 function EyeIcon() {
   return <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>;
 }
+
+/** One colour per dashboard section: its line, its icon and a soft glow at its top. */
+const SECTION_COLOR = { portfolio: '#5B8CFF', packages: '#E5A823', calendar: '#3FB984', overview: '#A07CFF', requests: '#F0796A' };
 
 const TAB_ICONS = {
   overview: <><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h4" /></>,
