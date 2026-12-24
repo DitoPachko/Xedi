@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /pages/
+Disallow: /app.html
 
 Sitemap: https://www.photohub.ge/sitemap.xml

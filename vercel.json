@@ -6,8 +6,24 @@
       "destination": "/api/sitemap"
     },
     {
-      "source": "/:page(studio|pricing|login|signup|reset|new-password|admin|shortlist|about|terms|privacy)",
-      "destination": "/index.html"
+      "source": "/:page(studio|login|signup|reset|new-password|admin|shortlist)",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/pages/about.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/pages/terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/pages/privacy.html"
+    },
+    {
+      "source": "/pricing",
+      "destination": "/pages/pricing.html"
     },
     {
       "source": "/p/:slug",

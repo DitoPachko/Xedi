@@ -1,0 +1,20 @@
+# photohub.ge
+
+> photohub.ge is a catalogue of photographers in Georgia (the country). Clients browse portfolios, prices and free dates, then contact a photographer directly: by phone, Instagram or a request form. There is no commission and no middleman; clients never pay photohub.ge. The site is in Georgian, with an English version.
+
+## What you can find
+
+- Photographers by genre: weddings, portraits, family, commercial, fashion, food, architecture, street, drone. Genre pages: https://www.photohub.ge/photographers/wedding (and /portrait, /family, /commercial, /fashion, /food, /architecture, /street, /drone). Add a city to narrow it, e.g. https://www.photohub.ge/photographers/wedding/tbilisi
+- Cities: Tbilisi, Batumi, Kutaisi, Telavi, Mestia, Stepantsminda, Borjomi.
+- Each photographer has a page at https://www.photohub.ge/<username> with their photos, albums, packages with prices in GEL, free dates and contact details.
+- Full list of photographers and pages: https://www.photohub.ge/sitemap.xml
+
+## For photographers
+
+- A photographer creates a free page; paid plans (Economy, Pro, Max) add more photos, a calendar, statistics and a higher place in the list: https://www.photohub.ge/pricing
+
+## About and rules
+
+- About: https://www.photohub.ge/about
+- Terms of use: https://www.photohub.ge/terms
+- Privacy: https://www.photohub.ge/privacy

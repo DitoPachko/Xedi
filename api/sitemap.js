@@ -1,4 +1,4 @@
-// /sitemap.xml: the home page, genre pages and every approved photographer, for search engines.
+// /sitemap.xml: the home page, pricing and info pages, genre pages and every approved photographer, for search engines.
 // Sample photographers are left out: they are placeholders, not people to be found.
 const SB_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
 const SB_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
@@ -33,6 +33,7 @@ export default async function handler(req, res) {
   const rows = (await profiles()).filter(p => p.slug);
   const urls = [
     `<url><loc>${SITE}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+    ...['/pricing', '/about', '/terms', '/privacy'].map(path => `<url><loc>${SITE}${path}</loc><changefreq>monthly</changefreq><priority>${path === '/pricing' ? '0.6' : '0.3'}</priority></url>`),
     // Genre pages, and genre-in-city pages, wherever at least one photographer is.
     ...genrePages(rows).map(path => `<url><loc>${SITE}${path}</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>`),
     ...rows.map(p => `<url><loc>${SITE}/${esc(p.slug)}</loc>${p.updated_at ? `<lastmod>${esc(p.updated_at.slice(0, 10))}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>0.8</priority></url>`),

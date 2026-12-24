@@ -67,6 +67,13 @@ async function browseMeta(cat, city, origin) {
     image: `${origin}/og.jpg`,
     path,
     empty: !list.length,
+    body: [
+      `<h1>${esc(title)}</h1>`,
+      list.length
+        ? `<ul>${list.slice(0, 200).map(r => `<li><a href="/${esc(r.slug)}">${esc(pick(r.name_ka, r.name_en))}</a>, ${esc(roleOf(r))}${CITY[r.city] ? `, ${esc(CITY[r.city])}` : ''}</li>`).join('')}</ul>`
+        : '<p>ამ კატეგორიაში ფოტოგრაფები ჯერ არ არიან.</p>',
+      `<p><a href="/">photohub.ge</a></p>`,
+    ].join('\n'),
     person: {
       '@context': 'https://schema.org', '@type': 'ItemList', name: title, url: `${origin}${path}`,
       itemListElement: list.slice(0, 50).map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: `${origin}/${r.slug}`, name: pick(r.name_ka, r.name_en) })),
@@ -78,7 +85,7 @@ const fileUrl = p => (p ? `${SB_URL}/storage/v1/object/public/media/${p.split('/
 const firstWork = ws => (ws ?? []).filter(w => !w.hidden).sort((a, b) => a.position - b.position)[0];
 
 async function profileMeta(slug, origin, albumId) {
-  const row = await sb(`profiles?slug=eq.${encodeURIComponent(slug)}&status=eq.approved&select=slug,name_ka,name_en,role,role_custom,city,bio_ka,bio_en,avatar_path,instagram,cover_work_id,albums,works(id,full_path,position,hidden,album_id)`);
+  const row = await sb(`profiles?slug=eq.${encodeURIComponent(slug)}&status=eq.approved&select=slug,name_ka,name_en,role,role_custom,city,bio_ka,bio_en,avatar_path,instagram,cover_work_id,albums,packages,works(id,full_path,thumb_path,title_ka,title_en,position,hidden,album_id)`);
   if (row) {
     const w = row.works?.find(x => x.id === row.cover_work_id && !x.hidden) ?? firstWork(row.works);
     const name = pick(row.name_ka, row.name_en);
@@ -92,9 +99,23 @@ async function profileMeta(slug, origin, albumId) {
         image: fileUrl(albumWork.full_path),
         to: `/${row.slug}?album=${encodeURIComponent(album.id)}`,
         canonical: `${origin}/${row.slug}?album=${encodeURIComponent(album.id)}`,
+        body: `<h1>${esc(String(album.title ?? ''))}</h1><p><a href="/${esc(row.slug)}">${esc(name)}</a>, ${esc(roleOf(row))}</p>`,
       };
     }
+    const shown = (row.works ?? []).filter(x => !x.hidden).sort((a, b) => a.position - b.position).slice(0, 24);
+    const pkgs = (Array.isArray(row.packages) ? row.packages : []).filter(k => k && k.price > 0).slice(0, 6);
+    const pkgName = n => (typeof n === 'string' ? n : pick(n?.ka, n?.en));
+    const body = [
+      `<h1>${esc(name)}</h1>`,
+      `<p>${esc(roleOf(row))}${CITY[row.city] ? `, ${esc(CITY[row.city])}` : ''}</p>`,
+      pick(row.bio_ka, row.bio_en) && `<p>${esc(pick(row.bio_ka, row.bio_en))}</p>`,
+      pkgs.length && `<h2>პაკეტები</h2><ul>${pkgs.map(k => `<li>${esc(pkgName(k.name))}: ${esc(k.price)} ₾</li>`).join('')}</ul>`,
+      shown.length && `<h2>ნამუშევრები</h2>${shown.map(x => `<img src="${esc(fileUrl(x.thumb_path || x.full_path))}" alt="${esc(pick(x.title_ka, x.title_en) || `${name}, ${roleOf(row)}`)}" loading="lazy" width="240">`).join('')}`,
+      row.instagram && `<p>Instagram: <a href="https://www.instagram.com/${esc(row.instagram)}" rel="nofollow">@${esc(row.instagram)}</a></p>`,
+      `<p><a href="/photographers/${esc(row.role)}">${esc(roleOf(row))}</a> · <a href="/">photohub.ge</a></p>`,
+    ].filter(Boolean).join('\n');
     return {
+      body,
       title: `${name} · ${roleOf(row)}${CITY[row.city] ? `, ${CITY[row.city]}` : ''}`,
       description: clip(pick(row.bio_ka, row.bio_en) || `${roleOf(row)} · ${CITY[row.city] ?? ''}`, 200),
       image: fileUrl(w?.full_path),
@@ -116,8 +137,11 @@ let shell = null;
 async function appShell(origin) {
   if (shell) return shell;
   try {
-    const r = await fetch(`${origin}/index.html`);
-    if (r.ok) shell = await r.text();
+    // app.html: the empty app (index.html carries the home page's text, see scripts/prerender.mjs).
+    for (const file of ['/app.html', '/index.html']) {
+      const r = await fetch(`${origin}${file}`);
+      if (r.ok) { shell = await r.text(); break; }
+    }
   } catch { /* fall through */ }
   return shell;
 }
@@ -145,7 +169,9 @@ function withMeta(html, meta, url) {
     .replace(/<meta (name="description"|property="og:[^"]*"|name="twitter:[^"]*")[^>]*>\s*/gi, '')
     .replace(/<link rel="canonical"[^>]*>\s*/gi, '')
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/gi, '')
-    .replace(/<head>/i, `<head>\n  ${tags}`);
+    .replace(/<head>/i, `<head>\n  ${tags}`)
+    // The page's words, for crawlers that don't run JavaScript (hidden once it runs).
+    .replace(/<div id="root">[\s\S]*?<\/div><\/div>|<div id="root"><\/div>/, meta.body ? `<div id="root"><div data-ssr>\n${meta.body}\n</div></div>` : '<div id="root"></div>');
 }
 
 export default async function handler(req, res) {

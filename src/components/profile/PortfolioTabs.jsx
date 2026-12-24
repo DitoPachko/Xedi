@@ -80,7 +80,7 @@ export function PhotosPanel({ creator }) {
     <button key={a.id} type="button" role="tab" aria-selected={on} onClick={() => pick(a.id)}
       className={cn('group min-w-0 text-left', !small && 'w-[124px] shrink-0 md:w-[150px]')}>
       <span className={cn('relative block aspect-[4/5] overflow-hidden ring-offset-2 ring-offset-canvas transition-shadow duration-300', small ? 'rounded-[10px]' : 'rounded-[12px]', on ? 'ring-2 ring-ink' : 'ring-0')} style={{ backgroundColor: a.photos[0]?.tone }}>
-        <FadeImage src={a.photos[0].thumb} className={cn('transition-[transform,opacity] duration-700 ease-out group-hover:scale-[1.04]', !on && !small && 'opacity-80 group-hover:opacity-100')} />
+        <FadeImage src={a.photos[0].thumb} alt={name(a)} className={cn('transition-[transform,opacity] duration-700 ease-out group-hover:scale-[1.04]', !on && !small && 'opacity-80 group-hover:opacity-100')} />
       </span>
       <span className={cn('mt-1.5 block truncate', small ? 'text-[12.5px] font-medium' : 'mt-2 text-[13.5px]', !small && (on ? 'font-medium' : 'text-muted'))}>{name(a)}</span>
       <span className="block truncate font-mono text-[10.5px] text-muted">{a.cat ? `${t(`cat.${a.cat}`)} · ` : ''}{t('album.count', { n: a.photos.length })}</span>
@@ -155,7 +155,7 @@ function AlbumPhoto({ w, label, onOpen, className, eager }) {
       style={{ borderRadius: 8, backgroundColor: w.tone }}
       className={cn('group relative block w-full cursor-zoom-in overflow-hidden bg-surface-2', className)}
     >
-      <FadeImage src={eager ? w.src : w.thumb} className="transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />
+      <FadeImage src={eager ? w.src : w.thumb} alt={label} className="transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />
     </motion.button>
   );
 }

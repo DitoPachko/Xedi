@@ -6,4 +6,16 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries in their own files: they rarely change, so returning visitors keep them cached.
+        manualChunks(id) {
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+          if (id.includes('node_modules/framer-motion') || id.includes('node_modules/motion-')) return 'motion';
+          if (id.includes('/src/lib/i18n')) return 'i18n';
+        },
+      },
+    },
+  },
 });

@@ -31,7 +31,7 @@ const WorkCard = forwardRef(function WorkCard({ work: w, onOpen, showCreator = t
         style={{ aspectRatio: grid ? '4 / 3' : `${w.w} / ${w.h}`, borderRadius: 8, backgroundColor: w.tone }}
         className={cn('group relative block w-full overflow-hidden bg-surface-2 shadow-card', more ? 'cursor-pointer' : 'cursor-zoom-in')}
       >
-        <FadeImage src={w.thumb} className={cn('transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.045]', more && 'scale-[1.06] blur-[3px]')} />
+        <FadeImage src={w.thumb} alt={more ? '' : L(w.title)} className={cn('transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.045]', more && 'scale-[1.06] blur-[3px]')} />
         {more > 0 && (
           <span className="absolute inset-0 grid place-content-center justify-items-center gap-1.5 bg-black/55 text-white transition-colors duration-300 group-hover:bg-black/65">
             <span className="font-display text-[clamp(1.1rem,0.9rem+0.8vw,1.6rem)] font-medium tracking-[-0.02em]">{t('feed.seeMore')}</span>
