@@ -64,81 +64,85 @@ export default function ProfileHero({ creator: c, onBack, backLabel }) {
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.2, ease }}
-          className="mb-6 inline-flex items-center gap-2 rounded-full md:mb-8 border border-line bg-surface/90 px-4 py-2 text-[13px] text-ink shadow-card backdrop-blur transition-colors hover:border-accent"
+          className="mb-5 inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface/90 px-3.5 text-[12.5px] text-ink shadow-card backdrop-blur transition-colors hover:border-accent md:mb-8 md:h-10 md:px-4 md:text-[13px]"
         >
           <ArrowLeftIcon className="size-3.5" />
           {backLabel ?? t('profile.back')}
         </motion.button>
 
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-5">
-          <div className="flex w-full items-center justify-between md:w-auto">
-            <motion.span
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.25 }}
-              className={cn('grid shrink-0 place-items-center rounded-full shadow-lift', RING[c.plan] ? `p-[2px] ${RING[c.plan]}` : 'p-px bg-line')}
-              title={RING[c.plan] ? t(c.plan === 'max' ? 'badge.max' : 'badge.pro') : undefined}
+        {/* photo and name side by side; on computers the quick actions sit at the far right */}
+        <div className="flex items-center gap-4 md:items-end md:gap-6">
+          <motion.span
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.25 }}
+            className={cn('grid shrink-0 place-items-center rounded-full shadow-lift', RING[c.plan] ? `p-[2px] ${RING[c.plan]}` : 'p-px bg-line')}
+            title={RING[c.plan] ? t(c.plan === 'max' ? 'badge.max' : 'badge.pro') : undefined}
+          >
+            {/* a thin gap of paper between the coloured ring and the photo */}
+            <span
+              className="grid size-[76px] place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[24px] font-medium tracking-[-0.03em] md:size-28 md:text-[28px]"
+              data-flight-target={c.avatar ? '' : undefined}
+              aria-hidden
             >
-              {/* a thin gap of paper between the coloured ring and the photo */}
-              <span
-                className="grid size-24 place-items-center overflow-hidden rounded-full border-[3px] border-canvas bg-surface text-[28px] font-medium tracking-[-0.03em] md:size-28"
-                data-flight-target={c.avatar ? '' : undefined}
-                aria-hidden
-              >
-                {c.avatar ? <img src={c.avatar} alt="" className="size-full object-cover" /> : initials(L(c.name))}
-              </span>
-            </motion.span>
-            {!c.preview && <IconRail c={c} className="md:hidden" />}
-          </div>
-          <div className="min-w-0">
-            <motion.p className="meta mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
-              {c.verified && <span className="inline-flex items-center gap-1.5 text-ink"><VerifiedMark on className="size-4" />{t('badge.verified')}</span>}
-              <PlanBadge plan={c.plan} />
-              <span>{roleLabel(t, c)}{c.genres?.length ? `, ${c.genres.map(g => t(`cat.${g}`)).join(', ')}` : ''} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}</span>
-            </motion.p>
+              {c.avatar ? <img src={c.avatar} alt="" className="size-full object-cover" /> : initials(L(c.name))}
+            </span>
+          </motion.span>
+          <div className="min-w-0 flex-1">
             <SplitHeading
               key={lang}
               as="h1"
               text={L(c.name)}
               delay={0.3}
-              className="text-[clamp(2.4rem,1.2rem+5vw,6rem)] font-medium leading-[0.98] tracking-[-0.045em]"
+              className="text-[clamp(2rem,1.2rem+5vw,6rem)] font-medium leading-[0.98] tracking-[-0.045em]"
             />
-            {/* the quickest way to reach them, right by the name; the full contact card follows the photos */}
-            {phone && (
-              <motion.a
-                initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.6, ease }}
-                href={`tel:+${phone.replace(/\D/g, '')}`}
-                onClick={() => track(c, 'phone')}
-                className="mt-5 inline-flex h-11 items-center gap-3 rounded-full border border-line bg-surface/80 pl-1.5 pr-5 shadow-card backdrop-blur transition-colors hover:border-ink/40"
-              >
-                <span className="grid size-8 place-items-center rounded-full bg-ink text-canvas"><PhoneIcon className="size-[15px]" /></span>
-                <span className="font-mono text-[15px] tracking-[-0.01em]">{phone}</span>
-              </motion.a>
-            )}
           </div>
-          {!c.preview && <IconRail c={c} className="ml-auto hidden self-start md:flex" />}
+          {!c.preview && <IconRail c={c} className="hidden self-start md:flex" />}
         </div>
 
+        <motion.p className="meta mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 !text-[11px] md:mt-4 md:!text-[12px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
+          {c.verified && <span className="inline-flex items-center gap-1.5 text-ink"><VerifiedMark on className="size-4" />{t('badge.verified')}</span>}
+          <PlanBadge plan={c.plan} />
+          <span>{roleLabel(t, c)}{c.genres?.length ? `, ${c.genres.map(g => t(`cat.${g}`)).join(', ')}` : ''} · {t(`city.${c.city}`)} · {t('spot.since', { n: c.since })}</span>
+        </motion.p>
+
+        {/* one row of actions: the phone number, free or busy, and on phones copy link and save */}
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.55, ease }}
-          className="mt-6 max-w-3xl md:mt-8"
+          initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.6, ease }}
+          className="mt-4 flex flex-wrap items-center gap-2"
         >
-          {c.preview && <Availability available={c.available} />}
-          <p className="mt-1 text-[clamp(1.05rem,0.95rem+0.4vw,1.3rem)] leading-relaxed tracking-[-0.01em]">{L(c.bio)}</p>
+          {phone && (
+            <a
+              href={`tel:+${phone.replace(/\D/g, '')}`}
+              onClick={() => track(c, 'phone')}
+              className="inline-flex h-10 items-center gap-2.5 rounded-full border border-line bg-surface/80 pl-1 pr-4 shadow-card backdrop-blur transition-colors hover:border-ink/40"
+            >
+              <span className="grid size-8 place-items-center rounded-full bg-ink text-canvas"><PhoneIcon className="size-[14px]" /></span>
+              <span className="font-mono text-[14px] tracking-[-0.01em]">{phone}</span>
+            </a>
+          )}
+          {c.preview ? <Availability available={c.available} compact /> : <IconRail c={c} row className="md:hidden" />}
         </motion.div>
+
+        {L(c.bio) && (
+          <motion.p
+            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.55, ease }}
+            className="mt-5 max-w-3xl text-[clamp(1rem,0.95rem+0.4vw,1.3rem)] leading-relaxed tracking-[-0.01em] md:mt-7"
+          >
+            {L(c.bio)}
+          </motion.p>
+        )}
 
         <motion.dl
           initial="hidden"
           animate="show"
           transition={{ staggerChildren: 0.06, delayChildren: 0.7 }}
-          className="mt-7 grid grid-cols-3 gap-x-4 gap-y-3.5 border-y border-line py-4 md:mt-10 md:grid-cols-5 md:gap-x-6 md:py-5"
+          className="mt-5 grid grid-cols-3 gap-x-3 gap-y-3 rounded-[18px] border border-line bg-surface/50 p-3.5 md:mt-10 md:grid-cols-5 md:gap-x-6 md:rounded-none md:border-x-0 md:bg-transparent md:px-0 md:py-5"
         >
           {facts.map(([label, value]) => (
-            <motion.div key={label} className="min-w-0" variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}>
+            <motion.div key={label} className={cn('min-w-0', label === t('profile.langs') && 'col-span-2 md:col-span-1')} variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}>
               <dt className="meta truncate !text-[10px] md:!text-[11px]">{label}</dt>
-              <dd className="mt-1 text-[13.5px] font-medium leading-snug md:text-[15px]">{value}</dd>
+              <dd className="mt-0.5 truncate text-[13.5px] font-medium leading-snug md:mt-1 md:whitespace-normal md:text-[15px]">{value}</dd>
             </motion.div>
           ))}
         </motion.dl>
@@ -192,11 +196,11 @@ export function CopyIcon({ url, className }) {
 }
 
 /** The three quick actions beside the photo, one above the other: copy the link, free or busy, save. */
-function IconRail({ c, className }) {
+function IconRail({ c, row = false, className }) {
   const { t } = useI18n();
   const label = t(c.available ? 'profile.availableLong' : 'profile.busyLong');
   return (
-    <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45, duration: 0.6, ease }} className={cn('flex flex-col items-center gap-2', className)}>
+    <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45, duration: 0.6, ease }} className={cn('flex items-center gap-2', row ? 'flex-row' : 'flex-col', className)}>
       <CopyIcon url={shareUrl(c)} />
       <span role="img" aria-label={label} title={label} className="grid size-10 place-items-center rounded-full border border-line bg-surface/80 shadow-card backdrop-blur">
         <span className="relative grid size-3 place-items-center" aria-hidden>

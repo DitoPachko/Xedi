@@ -94,10 +94,10 @@ export default function CreatorProfile({ slug, onHome }) {
     <>
       {(creator.preview || mine) && (
         <div className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-3">
-          <p className="flex items-center gap-3 rounded-full border border-line bg-surface/95 py-2 pl-4 pr-2 text-[13px] shadow-lift backdrop-blur-md">
+          <p className="flex max-w-full items-center gap-2.5 rounded-full border border-line bg-surface/95 py-1.5 pl-3.5 pr-1.5 text-[12px] leading-tight shadow-lift backdrop-blur-md md:gap-3 md:py-2 md:pl-4 md:pr-2 md:text-[13px]">
             <span className="rec-dot" aria-hidden />
             {t(creator.preview ? 'studio.previewBanner' : 'profile.ownerBar')}
-            <SpecularButton size="sm" variant="ghost" onClick={() => navigate('/studio')}>{t('studio.backToStudio')}</SpecularButton>
+            <SpecularButton size="sm" variant="ghost" className="shrink-0" onClick={() => navigate('/studio')}>{t('studio.backToStudio')}</SpecularButton>
           </p>
         </div>
       )}
