@@ -68,7 +68,7 @@ export default function Pricing() {
       const url = await backend.startPayment(plan, period, { save: !noSave });
       window.location.assign(url);
     } catch (e) {
-      setPayError({ text: errorText(e), detail: e?.detail });
+      setPayError({ plan, text: errorText(e), detail: e?.detail });
       setPaying(null);
     }
   };
@@ -183,7 +183,7 @@ export default function Pricing() {
 
       {noSave && user && <Notice className="mt-8">{t('pricing.noSave')}</Notice>}
       <AnimatePresence>
-        {payError && (
+        {payError && payError.plan !== 'studio' && (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-8">
             <Notice tone="error">{payError.text}{payError.detail && <span className="mt-1 block font-mono text-[11.5px] opacity-70">{payError.detail}</span>}</Notice>
           </motion.div>
@@ -198,7 +198,7 @@ export default function Pricing() {
         </div>
       </LayoutGroup>
 
-      <StudioAddon period={period} lang={lang} cta={studioCta} current={mine?.active && mine.id === 'studio'} />
+      <StudioAddon period={period} lang={lang} cta={studioCta} current={mine?.active && mine.id === 'studio'} error={payError?.plan === 'studio' ? payError : null} />
 
       <section className="mt-24 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
         <h2 className="text-[clamp(1.6rem,1.2rem+1.4vw,2.4rem)] font-medium leading-[1.05]">{t('pricing.how')}</h2>
@@ -440,7 +440,7 @@ function Cross({ delay = 0 }) {
  * Studio is not a third plan to compare but an add-on: Pro for a team of up to three,
  * each keeping their own page, on one payment.
  */
-function StudioAddon({ period, lang, cta, current }) {
+function StudioAddon({ period, lang, cta, current, error }) {
   const { t } = useI18n();
   const price = PLANS.studio.price[period];
   const each = Math.round(price / PLANS.studio.seats);
@@ -490,6 +490,10 @@ function StudioAddon({ period, lang, cta, current }) {
           </button>
         )}
       </div>
+      {/* A refused payment shows here, beside the button that was pressed. */}
+      {error && (
+        <Notice tone="error" className="lg:col-span-3">{error.text}{error.detail && <span className="mt-1 block font-mono text-[11.5px] opacity-70">{error.detail}</span>}</Notice>
+      )}
     </motion.section>
   );
 }

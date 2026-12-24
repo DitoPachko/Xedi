@@ -698,7 +698,7 @@ create trigger notify_profile_status after update of status on public.profiles f
 create table if not exists public.payments (
   id           uuid primary key default gen_random_uuid(),
   profile_id   uuid references public.profiles (id) on delete set null,
-  plan         text not null check (plan in ('standard', 'pro', 'max')),
+  plan         text not null check (plan in ('standard', 'pro', 'max', 'studio')),
   period       text not null check (period in ('month', 'year')),
   amount       numeric(10, 2) not null check (amount > 0),
   intro        boolean not null default false,
@@ -710,7 +710,7 @@ create table if not exists public.payments (
 );
 -- The table may predate Standard: widen its plan check.
 alter table public.payments drop constraint if exists payments_plan_check;
-alter table public.payments add constraint payments_plan_check check (plan in ('standard', 'pro', 'max'));
+alter table public.payments add constraint payments_plan_check check (plan in ('standard', 'pro', 'max', 'studio'));
 create index if not exists payments_profile_idx on public.payments (profile_id, created_at desc);
 alter table public.payments enable row level security;
 drop policy if exists "payments: owner reads" on public.payments;

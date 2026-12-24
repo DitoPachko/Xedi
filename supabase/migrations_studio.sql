@@ -1,3 +1,7 @@
+-- Studio payments: let the payments table hold them.
+alter table public.payments drop constraint if exists payments_plan_check;
+alter table public.payments add constraint payments_plan_check check (plan in ('standard', 'pro', 'max', 'studio'));
+
 -- Studio without asking: run once in Supabase → SQL Editor (also part of schema.sql).
 alter table public.profiles add column if not exists studio_code text unique;
 
