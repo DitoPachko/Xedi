@@ -50,21 +50,26 @@ export function PaymentReturn({ backend, onDone }) {
     <AnimatePresence>
       {state && (
         <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.5, ease }} className="container-x mt-6">
-          <div role="status" className={cn('flex flex-wrap items-center gap-3 rounded-[16px] border px-5 py-4 text-[14.5px]',
+          <div role="status" className={cn('grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 rounded-[16px] border px-4 py-3.5 text-[14px] leading-snug md:flex md:items-center md:px-5 md:py-4 md:text-[14.5px]',
             state.kind === 'done' ? 'border-ink/25 bg-surface shadow-card' : state.kind === 'failed' ? 'border-accent/40 bg-accent/8' : 'border-line bg-surface')}>
-            {state.kind === 'checking' && <Spinner className="size-4 text-muted" />}
-            {state.kind === 'done' && <span className="grid size-6 place-items-center rounded-full bg-ink text-canvas"><CheckIcon className="size-3" /></span>}
-            <span className="min-w-0 flex-1">
+            <span className="mt-0.5 md:mt-0">
+              {state.kind === 'checking' && <Spinner className="size-4 text-muted" />}
+              {state.kind === 'done' && <span className="grid size-6 place-items-center rounded-full bg-ink text-canvas"><CheckIcon className="size-3" /></span>}
+              {state.kind === 'failed' && <span className="grid size-6 place-items-center rounded-full bg-accent text-[13px] font-semibold text-white">!</span>}
+            </span>
+            <span className="min-w-0 self-center md:flex-1">
               {state.kind === 'checking' && t('pay.checking')}
               {state.kind === 'done' && t('pay.done', { plan: t(`plan.${state.p.plan}`), date: fmtDay(state.p.plan_until, lang) })}
               {state.kind === 'failed' && t('pay.failed')}
               {state.kind === 'pending' && t('pay.pending')}
             </span>
-            {state.kind === 'failed' && <a href="/pricing" className="rounded-full bg-ink px-4 py-2 text-[13px] text-canvas">{t('pay.retry')}</a>}
-            {state.kind !== 'checking' && (
-              <button type="button" onClick={() => setState(null)} aria-label={t('share.close')} className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink">
+            {state.kind !== 'checking' ? (
+              <button type="button" onClick={() => setState(null)} aria-label={t('share.close')} className="-mr-1 -mt-1 grid size-8 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink md:order-last md:m-0">
                 <svg viewBox="0 0 14 14" className="size-3" aria-hidden><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" strokeWidth="1.5" /></svg>
               </button>
+            ) : <span />}
+            {state.kind === 'failed' && (
+              <a href="/pricing" className="col-span-3 grid h-10 place-items-center rounded-full bg-ink px-5 text-[13.5px] text-canvas md:col-auto md:inline-grid">{t('pay.retry')}</a>
             )}
           </div>
         </motion.div>
