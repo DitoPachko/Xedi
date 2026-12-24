@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useScrollTo } from '../lib/smooth';
 import { shareUrl } from '../lib/shareCard';
 import LinkCopy from '../components/LinkCopy';
-import { RING } from '../components/profile/ProfileHero';
+import { CopyIcon, RING } from '../components/profile/ProfileHero';
 import PlanBadge, { VerifiedMark } from '../components/PlanBadge';
 import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
@@ -179,7 +179,8 @@ export default function Studio() {
             {t('studio.title')}
           </motion.h1>
           <div className="flex shrink-0 items-center gap-2">
-            {/* computers: the profile's address, copied in one click; the link button beside it everywhere */}
+            {/* phones: the profile's link as a round button up here (computers have the address bubble below) */}
+            {profile.slug && <span className="md:hidden"><CopyIcon url={shareUrl(profile)} /></span>}
             {/* computers only: on phones log out sits at the end of the page and in the menu */}
             <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="hidden h-10 rounded-full px-4 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink md:block">
               {t('studio.logout')}
@@ -208,6 +209,26 @@ export default function Studio() {
                   </a>
                 </span>
               )}
+              <span className="contents md:hidden">
+            {/* phones: the plan button beside the name */}
+            {!profile.is_admin && !planOf(profile).active && (
+                  <a href="/pricing"
+                    className="group relative inline-flex items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] h-8 px-3.5 text-[12px] font-medium text-white shadow-card transition-transform active:scale-[0.97]">
+                    <span aria-hidden className="buy-plan-shine pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-white/25 blur-[6px]" />
+                    <svg viewBox="0 0 20 20" className="size-3.5" fill="currentColor" aria-hidden><path d="M10 1.5l1.9 5.1 5.1 1.9-5.1 1.9L10 15.5l-1.9-5.1L3 8.5l5.1-1.9L10 1.5Zm6 11l.8 2.2 2.2.8-2.2.8L16 19.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" /></svg>
+                    {t(planOf(profile).ended ? 'studio.plan.renewBtn' : 'studio.plan.buyPack')}
+                  </a>
+            )}
+              {/* a bought plan: the same button, to move up (Economy, Pro) or to see the plan (Max) */}
+              {!profile.is_admin && planOf(profile).active && ['standard', 'pro', 'max'].includes(planOf(profile).id) && (
+                <a href="/pricing"
+                  className="group relative inline-flex items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] h-8 px-3.5 text-[12px] font-medium text-white shadow-card transition-transform active:scale-[0.97]">
+                  <span aria-hidden className="buy-plan-shine pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-white/25 blur-[6px]" />
+                  <svg viewBox="0 0 20 20" className="size-3.5" fill="currentColor" aria-hidden><path d="M10 1.5l1.9 5.1 5.1 1.9-5.1 1.9L10 15.5l-1.9-5.1L3 8.5l5.1-1.9L10 1.5Zm6 11l.8 2.2 2.2.8-2.2.8L16 19.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" /></svg>
+                  {t(planOf(profile).id === 'max' ? 'studio.plan.managePack' : 'studio.plan.upgradePack')}
+                </a>
+              )}
+              </span>
             </p>
           </div>
               {/* under the name: live or not ("filling in" / "sending" say nothing useful, pages go live by themselves) */}
@@ -223,6 +244,8 @@ export default function Studio() {
           backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab}
           onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }}
           aside={<>
+            {/* computers: the plan button leads the row (phones have it beside the name) */}
+            <span className="hidden md:contents">
             {/* free plan: buy a plan (same colours and shine as before, at this row's size) */}
             {!profile.is_admin && !planOf(profile).active && (
                   <a href="/pricing"
@@ -241,6 +264,7 @@ export default function Studio() {
                   {t(planOf(profile).id === 'max' ? 'studio.plan.managePack' : 'studio.plan.upgradePack')}
                 </a>
               )}
+            </span>
             {profile.slug && (
               <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] md:h-10 md:gap-2 md:px-4 md:text-[14px] border-accent/35 bg-accent/10 shadow-card transition-colors hover:border-accent/70 hover:bg-accent/15">
                 <EyeIcon />{t('studio.asGuestShort2')}
@@ -257,7 +281,7 @@ export default function Studio() {
               {t('studio.editProfile')}
             </button>
             {/* computers: the profile's address in one bubble, copied with a click, at the end of this row */}
-            {profile.slug && <span className="flex min-w-0 md:min-w-[11rem] md:flex-1 md:justify-end"><LinkCopy url={shareUrl(profile)} text={prettyUrl(shareUrl(profile))} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 !border-accent/35 !bg-accent/10 !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] shadow-card hover:!border-accent/70" /></span>}
+            {profile.slug && <span className="hidden min-w-0 md:flex md:min-w-[11rem] md:flex-1 md:justify-end"><LinkCopy url={shareUrl(profile)} text={prettyUrl(shareUrl(profile))} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 !border-accent/35 !bg-accent/10 !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] shadow-card hover:!border-accent/70" /></span>}
           </>}
         />
         {/* the profile editor, opened by the button beside "as a guest", as a window over the page */}
