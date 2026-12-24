@@ -234,7 +234,7 @@ export default function Studio() {
             )}
               {/* a bought plan: the same button, to move up (Economy, Pro) or to see the plan (Max) */}
               {!profile.is_admin && planOf(profile).active && ['standard', 'pro', 'studio', 'max'].includes(planOf(profile).id) && (
-                <a href="/pricing"
+                <a href={toMax ? '/pricing?to=max' : '/pricing'}
                   className={cn('group relative inline-flex items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border h-8 px-3.5 text-[12px] font-medium shadow-card transition-transform active:scale-[0.97]', toMax ? 'border-ink bg-ink text-canvas' : 'border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] text-white')}>
                   <span aria-hidden className={cn('buy-plan-shine pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 blur-[6px]', toMax ? 'bg-canvas/20' : 'bg-white/25')} />
                   <svg viewBox="0 0 20 20" className={cn('size-3.5', toMax && 'text-accent')} fill="currentColor" aria-hidden><path d="M10 1.5l1.9 5.1 5.1 1.9-5.1 1.9L10 15.5l-1.9-5.1L3 8.5l5.1-1.9L10 1.5Zm6 11l.8 2.2 2.2.8-2.2.8L16 19.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" /></svg>
@@ -270,7 +270,7 @@ export default function Studio() {
             )}
               {/* a bought plan: the same button, to move up (Economy, Pro) or to see the plan (Max) */}
               {!profile.is_admin && planOf(profile).active && ['standard', 'pro', 'studio', 'max'].includes(planOf(profile).id) && (
-                <a href="/pricing"
+                <a href={toMax ? '/pricing?to=max' : '/pricing'}
                   className={cn('group relative inline-flex items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border h-9 px-3 text-[12.5px] font-medium md:h-10 md:px-4 md:text-[14px] shadow-card transition-transform active:scale-[0.97]', toMax ? 'border-ink bg-ink text-canvas' : 'border-[rgba(120,150,255,0.35)] bg-[linear-gradient(165deg,#2A55C0_0%,#14224F_100%)] text-white')}>
                   <span aria-hidden className={cn('buy-plan-shine pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 blur-[6px]', toMax ? 'bg-canvas/20' : 'bg-white/25')} />
                   <svg viewBox="0 0 20 20" className={cn('size-3.5', toMax && 'text-accent')} fill="currentColor" aria-hidden><path d="M10 1.5l1.9 5.1 5.1 1.9-5.1 1.9L10 15.5l-1.9-5.1L3 8.5l5.1-1.9L10 1.5Zm6 11l.8 2.2 2.2.8-2.2.8L16 19.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" /></svg>

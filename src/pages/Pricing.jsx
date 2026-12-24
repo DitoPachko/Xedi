@@ -8,6 +8,7 @@ import { cn, fmtDay, money } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
 import { Notice, Spinner, useErrorText } from '../components/studio/ui';
+import { useScrollTo } from '../lib/smooth';
 
 const ease = [0.16, 1, 0.3, 1];
 const spring = { type: 'spring', stiffness: 420, damping: 36 };
@@ -43,6 +44,14 @@ export default function Pricing() {
   const errorText = useErrorText();
   // Back from a card the bank refused: this time pay without keeping the card (renewal by hand).
   const [noSave] = useState(() => new URLSearchParams(window.location.search).get('nosave') === '1');
+  // "Move to Max" from the dashboard (?to=max): glide down to that plan's card
+  const scrollTo = useScrollTo();
+  useEffect(() => {
+    const to = new URLSearchParams(window.location.search).get('to');
+    if (!/^[a-z]+$/.test(to ?? '')) return undefined;
+    const id = setTimeout(() => scrollTo(`#plan-${to}`, -96), 700);
+    return () => clearTimeout(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Wake the payment server while the photographer reads, so "Buy" answers quickly.
   useEffect(() => { if (user && backend?.startPayment) fetch('/api/pay/create', { method: 'HEAD' }).catch(() => {}); }, [user, backend]);
 
@@ -272,6 +281,7 @@ function PlanCard({ id, rows, cta, note, featured, popular, badge, muted, paid, 
   const external = cta.href?.startsWith('mailto:');
   return (
     <motion.article
+      id={`plan-${id}`}
       style={featured && LOOK.navyPro ? NAVY : id === 'max' && LOOK.maxShine ? IVORY : undefined}
       initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1 + index * 0.08, ease }}
       className={cn(

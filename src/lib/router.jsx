@@ -117,11 +117,16 @@ export function RouterProvider({ children }) {
     target = target || '';
     if (CLEAN_URLS) {
       const r = routeOf(target);
-      const path = pathOf(r);
+      // a page's own options ride along ("/pricing?to=max"); a shared list already has its own
+      const q = target.startsWith('/') && r.name !== 'sharedList' ? target.split('?')[1] : '';
+      const path = pathOf(r) && pathOf(r) + (q ? `?${q}` : '');
       if (path && path !== location.pathname + location.search) history.pushState(null, '', path);
       setRoute(r);
       return;
     }
+    // hash addresses: options go before the hash (?to=max#pricing)
+    const [bare, opts] = target.startsWith('/') ? target.split('?') : [target];
+    if (opts) { history.pushState(null, '', `${location.pathname}?${opts}#${bare.slice(1)}`); setRoute(parse()); return; }
     const hash = target.startsWith('/') ? `#${target.slice(1)}` : target;
     if (hash === location.hash || (hash === '' && !location.hash)) { setRoute(parse()); return; }
     location.hash = hash;
