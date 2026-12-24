@@ -19,7 +19,7 @@ export default function BusyDates({ backend, profile, onSaved }) {
 
   const open = !!PLANS[planOf(profile).id]?.calendar;
   return (
-    <div className="grid gap-5 pb-24 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+    <div className="grid gap-5 pb-2 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
       {!open && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2/50 px-5 py-4 text-[14px] lg:col-span-2">
           <span className="text-muted">{t('cal.locked')}</span>

@@ -41,7 +41,7 @@ export default function PackagesForm({ backend, profile, onSaved, aside }) {
   const remove = i => form.setDraft(d => ({ ...d, packages: d.packages.filter((_, j) => j !== i) }));
 
   return (
-    <div className="grid gap-5 pb-24">
+    <div className="grid gap-5 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-[14px] text-muted">{t('studio.p.intro')}</p>
         <div className="flex items-center gap-3">

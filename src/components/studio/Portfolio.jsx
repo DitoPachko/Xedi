@@ -197,7 +197,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const upDone = queue.filter(q => ['done', 'review', 'error'].includes(q.stage)).length;
   const upBusy = queue.length > upDone;
   const body = (
-    <div ref={album ? undefined : top} className={cn('grid grid-cols-[minmax(0,1fr)] gap-5', album ? 'pb-10' : 'pb-24')}>
+    <div ref={album ? undefined : top} className={cn('grid grid-cols-[minmax(0,1fr)] gap-5', album ? 'pb-10' : 'pb-2')}>
       {inReview > 0 && (
         <div className="flex items-start gap-3 rounded-[16px] border border-accent/30 bg-accent/8 px-4 py-3.5 text-[13.5px] leading-relaxed">
           <ClockIcon className="mt-0.5 size-4 shrink-0 text-accent" />

@@ -141,7 +141,7 @@ export default function Studio() {
   const onSaved = p => { if (p) setProfile(p); reload(); };
   // one dashboard section; `i` is its place in its row (a line above all but the first)
   const section = (k, i) => (
-    <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn(i > 0 && k !== 'requests' && 'border-t-[3px] border-surface pt-8 md:pt-10', k === 'requests' && 'border-t-[3px] border-surface pt-8 md:pt-10 lg:border-t-0 lg:pt-0', k === 'overview' && '!border-t-0 !pt-0')}>
+    <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn(i > 0 && k !== 'requests' && 'border-t-2 border-ink/25 pt-6 md:pt-8', k === 'requests' && 'border-t-2 border-ink/25 pt-6 md:pt-8 lg:border-t-0 lg:pt-0', k === 'overview' && '!border-t-0 !pt-0')}>
       <h2 id={`studio-h-${k}`} className="mb-3 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
         {t(`studio.tab.${k}`)}
         {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
@@ -318,7 +318,7 @@ export default function Studio() {
       <div className="container-x mt-5 grid gap-8 md:mt-6 md:gap-10">
         {/* plan and payments with requests beside it: one row on wide screens */}
         {TABS.filter(k => k !== 'requests').map((k, i) => k === 'overview' ? (
-          <div key={k} className="grid min-h-[calc(100svh-190px)] content-start gap-8 border-t-[3px] border-surface pt-8 md:gap-10 md:pt-10 lg:grid-cols-2 lg:gap-5">
+          <div key={k} className="grid min-h-[calc(100svh-190px)] content-start gap-8 border-t-2 border-ink/25 pt-8 md:gap-10 md:pt-10 lg:grid-cols-2 lg:gap-5">
             {['overview', 'requests'].map((k, j) => section(k, j))}
           </div>
         ) : section(k, i))}

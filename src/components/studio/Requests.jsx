@@ -62,7 +62,7 @@ export default function Requests({ backend, profile, items, setItems, onSaved })
   const time = iso => `${fmtDay(iso, lang)}, ${new Date(iso).toLocaleTimeString(lang === 'ka' ? 'ka-GE' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
 
   return (
-    <div className="grid gap-4 pb-24">
+    <div className="grid gap-4 pb-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1 rounded-full border border-line bg-surface-2/60 p-1">
           {['open', 'done'].map(f => (
