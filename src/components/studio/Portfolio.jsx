@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { looksSexual } from '../../lib/check/nsfw';
 import LinkCopy from '../LinkCopy';
 import { albumUrl } from '../../lib/shareCard';
@@ -57,16 +58,28 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const [albumPick, setAlbum] = useState(null);
   const album = albumIds.has(albumPick) || (albumPick === 'none' && loose.length) ? albumPick : null;
   const inAlbum = albumIds.has(album);
-  // An open album fills the page on its own: the dashboard hides its other sections meanwhile.
+  // Tells the dashboard whether an album is open (a tab tap closes it first).
   useEffect(() => { onFocus?.(!!album); }, [album]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (closeKey) setAlbum(null); }, [closeKey]);
   const shown = album === 'none' ? loose : works.filter(w => w.album_id === album);
   const top = useRef(null);
   const openAlbum = id => {
     setAlbum(id);
-    // keep the album's top in view when it opens or closes further down the page
-    requestAnimationFrame(() => { const el = top.current; if (el && el.getBoundingClientRect().top < 120) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 160 }); });
+    // closing: keep the album grid's top in view (opening is a pop-up of its own, the page stays put)
+    if (!id) requestAnimationFrame(() => { const el = top.current; if (el && el.getBoundingClientRect().top < 120) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 160 }); });
   };
+  // The open album is a pop-up over the blurred page: nothing else to look at while adding photos.
+  // The page underneath holds still, Escape closes it.
+  const sheet = useRef(null);
+  useEffect(() => {
+    if (!album) return;
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    const onKey = e => { if (e.key === 'Escape' && !document.activeElement?.matches('input, textarea, select')) setAlbum(null); };
+    addEventListener('keydown', onKey);
+    sheet.current?.scrollTo(0, 0);
+    return () => { document.documentElement.style.overflow = prev; removeEventListener('keydown', onKey); };
+  }, [album]);
   // "+" makes an album at once ("Album 2"); its name field opens focused, to rename or leave.
   const [fresh, setFresh] = useState(null);
   const createAlbum = async () => {
@@ -181,8 +194,8 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
     } finally { setBulkBusy(false); endPick(); onChanged(); }
   };
 
-  return (
-    <div ref={top} className="grid grid-cols-[minmax(0,1fr)] gap-5 pb-24">
+  const body = (
+    <div ref={album ? undefined : top} className={cn('grid grid-cols-[minmax(0,1fr)] gap-5', album ? 'pb-10' : 'pb-24')}>
       {inReview > 0 && (
         <div className="flex items-start gap-3 rounded-[16px] border border-accent/30 bg-accent/8 px-4 py-3.5 text-[13.5px] leading-relaxed">
           <ClockIcon className="mt-0.5 size-4 shrink-0 text-accent" />
@@ -337,6 +350,28 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       </Card>
       )}
     </div>
+  );
+  if (!album) return <div ref={top}>{body}</div>;
+  return (
+    <>
+      <div ref={top} />
+      {createPortal(
+        <motion.div
+          ref={sheet}
+          data-lenis-prevent
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}
+          className="fixed inset-0 z-[85] overflow-y-auto overscroll-contain bg-canvas/60 backdrop-blur-xl"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 18, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.4, ease }}
+            className="container-x mx-auto max-w-[1180px] py-4 md:py-8"
+          >
+            {body}
+          </motion.div>
+        </motion.div>,
+        document.body,
+      )}
+    </>
   );
 }
 
@@ -694,7 +729,8 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
       <div className="grid gap-3 lg:grid-cols-2 lg:items-stretch">
         {current && <AlbumDetails key={current.id} album={current} albums={albums} canHide={canHide} slug={slug} hasPhotos={count > 0}
           onSave={patch => onSave(albums.map(a => (a.id === current.id ? { ...a, ...patch } : a)))} />}
-        {upload}
+        {/* phones: the upload area comes first, it is what the album is opened for */}
+        {upload && <div className="order-first grid lg:order-none">{upload}</div>}
       </div>
     </motion.div>
   );

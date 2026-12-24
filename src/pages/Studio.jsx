@@ -139,6 +139,22 @@ export default function Studio() {
   }
 
   const onSaved = p => { if (p) setProfile(p); reload(); };
+  // one dashboard section; `i` is its place in its row (a line above all but the first)
+  const section = (k, i) => (
+    <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn(i > 0 && k !== 'requests' && 'border-t-[3px] border-surface pt-8 md:pt-10', k === 'requests' && 'border-t-[3px] border-surface pt-8 md:pt-10 lg:border-t-0 lg:pt-0', k === 'overview' && '!border-t-0 !pt-0')}>
+      <h2 id={`studio-h-${k}`} className="mb-3 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
+        {t(`studio.tab.${k}`)}
+        {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
+        {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-on-accent">{unread}</span>}
+      </h2>
+      {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
+      {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} onFocus={setAlbumOpen} closeKey={closeAlbum} />}
+      {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} aside={<Stats backend={backend} profile={profile} works={works.filter(w => !w.hidden).length} />} />}
+      {k === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
+      {k === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} onSaved={onSaved} />}
+    </section>
+  );
+
   // A fresh account sees the first-steps guide once: decided on the first full load and
   // kept, so filling it in (which makes the account no longer "fresh") doesn't close it.
   if (setup === null) {
@@ -264,20 +280,12 @@ export default function Studio() {
       </nav>
 
       <div className="container-x mt-5 grid gap-8 md:mt-6 md:gap-10">
-        {TABS.filter(k => !albumOpen || k === 'portfolio').map((k, i) => (
-          <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn(i > 0 && 'border-t-[3px] border-surface pt-8 md:pt-10', k === TABS[TABS.length - 1] && 'min-h-[calc(100svh-190px)]')}>
-            <h2 id={`studio-h-${k}`} className="mb-3 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
-              {t(`studio.tab.${k}`)}
-              {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
-              {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-on-accent">{unread}</span>}
-            </h2>
-            {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
-            {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} onFocus={setAlbumOpen} closeKey={closeAlbum} />}
-            {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} aside={<Stats backend={backend} profile={profile} works={works.filter(w => !w.hidden).length} />} />}
-            {k === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
-            {k === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} onSaved={onSaved} />}
-          </section>
-        ))}
+        {/* plan and payments with requests beside it: one row on wide screens */}
+        {TABS.filter(k => k !== 'requests').map((k, i) => k === 'overview' ? (
+          <div key={k} className="grid min-h-[calc(100svh-190px)] content-start gap-8 border-t-[3px] border-surface pt-8 md:gap-10 md:pt-10 lg:grid-cols-2 lg:gap-5">
+            {['overview', 'requests'].map((k, j) => section(k, j))}
+          </div>
+        ) : section(k, i))}
 
         {/* phones: log out at the end of the page */}
         <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="mx-auto mt-12 flex h-11 items-center gap-2 rounded-full border border-line px-6 text-[14px] text-muted transition-colors active:bg-surface-2 md:hidden">
