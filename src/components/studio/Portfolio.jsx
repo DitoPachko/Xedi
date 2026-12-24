@@ -9,7 +9,7 @@ import { CATEGORIES } from '../../data/catalog';
 import { ALBUMS_MAX, ALBUM_CAT_MAX, ALBUM_NOTE_MAX, ALBUM_PLACE_MAX, ALBUM_TITLE_MAX, albumCatPatches, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
 import { limitsOf, planOf } from '../../lib/plans';
 import { exifLine, sortByTaken } from '../../lib/backend/exif';
-import { cn, fmtMonth } from '../../lib/util';
+import { cn } from '../../lib/util';
 import { CheckIcon } from '../Icons';
 import { Card, Chip, Spinner, Toggle, useErrorText } from './ui';
 
@@ -362,6 +362,11 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
           )}
         </AnimatePresence>
       </Card>
+      )}
+      {/* last: the album's optional details */}
+      {albumInfo && (
+        <AlbumDetails key={albumInfo.id} album={albumInfo} albums={albums} canHide={!!limitsOf(profile).custom} slug={profile.slug} hasPhotos={shown.length > 0}
+          onSave={patch => saveAlbums(albums.map(a => (a.id === albumInfo.id ? { ...a, ...patch } : a)))} />
       )}
     </div>
   );
@@ -739,62 +744,40 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
       ) : (
         <p className="text-[17px] font-medium">{t('album.none')}</p>
       )}
-      {/* wide screens: the album's details and the upload area side by side */}
-      <div className="grid gap-3 lg:grid-cols-2 lg:items-stretch">
-        {current && <AlbumDetails key={current.id} album={current} albums={albums} canHide={canHide} slug={slug} hasPhotos={count > 0}
-          onSave={patch => onSave(albums.map(a => (a.id === current.id ? { ...a, ...patch } : a)))} />}
-        {/* the details first, then the upload area right above the photos */}
-        {upload}
-      </div>
+      {upload}
     </motion.div>
   );
 }
 
-const YEARS = (() => { const y = new Date().getFullYear(); return Array.from({ length: 16 }, (_, i) => String(y - i)); })();
 
 /** An album's optional line about the shoot (place, month, a few words) and its "link only" switch. */
 function AlbumDetails({ album, albums, canHide, slug, hasPhotos, onSave }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const [place, setPlace] = useState(album.place ?? '');
   const [note, setNote] = useState(album.note ?? '');
-  const [y, m] = String(album.date ?? '').split('-');
   const commit = (k, v, max) => { const c = v.replace(/\s+/g, ' ').trim().slice(0, max); if (c !== (album[k] ?? '')) onSave({ [k]: c || undefined }); };
-  // A month alone means this year: picking it first should not do nothing.
-  const setDate = (ny, nm) => { const yy = ny || (nm ? String(new Date().getFullYear()) : ''); onSave({ date: yy ? (nm ? `${yy}-${nm}` : yy) : undefined }); };
-  const field = 'h-10 rounded-xl border border-line bg-surface-2/50 px-3 text-base outline-none transition-colors placeholder:text-muted/70 focus:border-ink focus:bg-surface md:text-[14px]';
+  const field = 'h-9 rounded-xl border border-line bg-surface-2/50 px-3 text-base outline-none transition-colors placeholder:text-muted/70 focus:border-ink focus:bg-surface md:text-[13.5px]';
+  // small and last: place, a short description and "link only", all optional (a date goes in the title if wanted)
   return (
-    <div className="grid content-start gap-3 rounded-[16px] border border-line bg-surface p-3 shadow-card">
+    <div className="grid content-start gap-2 rounded-[16px] border border-line bg-surface p-3 shadow-card">
       {/* "(optional)" a touch brighter than the rest, so it is noticed */}
-      <p className="text-[12.5px] text-muted">{t('album.details').replace(/\s*\(.*\)\s*$/, '')} <span className="text-ink/85">{t('album.details').match(/\(.*\)/)?.[0]}</span></p>
-      <div className="grid gap-3">
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-          <input value={place} maxLength={ALBUM_PLACE_MAX} placeholder={t('album.placePh')} aria-label={t('album.place')}
-            onChange={e => setPlace(e.target.value)} onBlur={() => commit('place', place, ALBUM_PLACE_MAX)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} className={field} />
-          <div className="grid grid-cols-2 gap-2 sm:contents">
-            <select value={m ?? ''} onChange={e => setDate(y, e.target.value)} aria-label={t('album.month')} className={cn(field, !m && 'text-muted')}>
-              <option value="">{t('album.month')}</option>
-              {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map(mm => <option key={mm} value={mm}>{fmtMonth(`2000-${mm}`, lang).replace(' 2000', '')}</option>)}
-            </select>
-            <select value={y ?? ''} onChange={e => (e.target.value ? setDate(e.target.value, m) : onSave({ date: undefined }))} aria-label={t('album.year')} className={cn(field, !y && 'text-muted')}>
-              <option value="">{t('album.year')}</option>
-              {YEARS.map(yy => <option key={yy} value={yy}>{yy}</option>)}
-            </select>
-          </div>
-        </div>
-        <textarea value={note} maxLength={ALBUM_NOTE_MAX} rows={3} placeholder={t('album.notePh')} aria-label={t('album.note')}
-          onChange={e => setNote(e.target.value)} onBlur={() => commit('note', note, ALBUM_NOTE_MAX)}
-          className={cn(field, 'h-auto resize-none py-2.5 leading-relaxed')} />
-        <div className="grid content-start gap-2 border-t border-line pt-3">
-          {canHide ? (
-            <Toggle checked={!!album.hidden} onChange={v => onSave({ hidden: v || undefined })} label={<span className="grid"><span>{t('album.hidden')}</span><span className="text-[12.5px] leading-snug text-muted">{t('album.hiddenSub')}</span></span>} />
-          ) : (
-            <a href="/pricing" className="flex items-center gap-3 text-[14px] text-muted">
-              <span className="grid h-7 w-12 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[12px]">Pro</span>
-              <span className="grid"><span className="text-ink/80">{t('album.hidden')}</span><span className="text-[12.5px] leading-snug">{t('album.hiddenPro')}</span></span>
-            </a>
-          )}
-          {album.hidden && canHide && slug && hasPhotos && <LinkCopy url={albumUrl({ slug }, album.id, albums)} text={t('album.copyLink')} />}
-        </div>
+      <p className="text-[12px] text-muted">{t('album.details').replace(/\s*\(.*\)\s*$/, '')} <span className="text-ink/85">{t('album.details').match(/\(.*\)/)?.[0]}</span></p>
+      <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <input value={place} maxLength={ALBUM_PLACE_MAX} placeholder={t('album.placePh')} aria-label={t('album.place')}
+          onChange={e => setPlace(e.target.value)} onBlur={() => commit('place', place, ALBUM_PLACE_MAX)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} className={field} />
+        <input value={note} maxLength={ALBUM_NOTE_MAX} placeholder={t('album.notePh')} aria-label={t('album.note')}
+          onChange={e => setNote(e.target.value)} onBlur={() => commit('note', note, ALBUM_NOTE_MAX)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} className={field} />
+      </div>
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        {canHide ? (
+          <Toggle checked={!!album.hidden} onChange={v => onSave({ hidden: v || undefined })} label={<span className="grid text-[13px]"><span>{t('album.hidden')}</span><span className="text-[12px] leading-snug text-muted">{t('album.hiddenSub')}</span></span>} />
+        ) : (
+          <a href="/pricing" className="flex items-center gap-2.5 text-[13px] text-muted">
+            <span className="grid h-6 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[11px]">Pro</span>
+            <span className="grid"><span className="text-ink/80">{t('album.hidden')}</span><span className="text-[12px] leading-snug">{t('album.hiddenPro')}</span></span>
+          </a>
+        )}
+        {album.hidden && canHide && slug && hasPhotos && <LinkCopy url={albumUrl({ slug }, album.id, albums)} text={t('album.copyLink')} />}
       </div>
     </div>
   );
