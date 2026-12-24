@@ -532,8 +532,8 @@ function EyeIcon() {
 }
 
 /** One colour for every section: its line, its icon and a soft glow at its top. */
-// white on the dark theme, near-black on the light one
-const SECTION_INK = 'var(--ink)';
+// a very pale blue on the dark theme, a soft blue on the light one (index.css --section)
+const SECTION_INK = 'var(--section)';
 const SECTION_COLOR = Object.fromEntries(TABS.map(k => [k, SECTION_INK]));
 
 const TAB_ICONS = {

@@ -31,6 +31,7 @@
   --surface:   #FFFFFF;
   --surface-2: #EAE6DF;
   --ink:       #141413;
+  --section:   #4A6FD1;          /* dashboard section lines and icons: a soft blue */
   --muted:     #6E6A63;
   --line:      rgba(20, 20, 19, 0.10);
   --line-2:    rgba(20, 20, 19, 0.18);
@@ -70,6 +71,7 @@
   --surface:   #141619;
   --surface-2: #1D2024;
   --ink:       #F2F0EC;
+  --section:   #C4D4FF;          /* very pale blue on dark */
   --muted:     #8A8D93;
   --line:      rgba(255, 255, 255, 0.08);
   --line-2:    rgba(255, 255, 255, 0.14);
