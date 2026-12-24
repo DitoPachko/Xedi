@@ -67,6 +67,7 @@ export function PaymentReturn({ backend, onDone }) {
               {state.kind === 'done' && t('pay.done', { plan: t(`plan.${state.p.plan}`), date: fmtDay(state.p.plan_until, lang) })}
               {state.kind === 'failed' && t('pay.failed')}
               {state.kind === 'failed' && state.reason && <span className="mt-1.5 block font-mono text-[11.5px] opacity-70">{t('pay.bankSaid', { text: state.reason })}</span>}
+              {state.kind === 'failed' && <span className="mt-1.5 block text-[13px] opacity-80">{t('pay.otherCard')}</span>}
               {state.kind === 'pending' && t('pay.pending')}
             </span>
             {state.kind !== 'checking' ? (

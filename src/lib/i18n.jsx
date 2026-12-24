@@ -828,6 +828,7 @@ export const DICT = {
     'admin.newsletter': "გამომწერების ჩამოტვირთვა (CSV)",
     'admin.newsletterN': "სიახლეების გამომწერი: {n}",
     'pay.bankSaid': "ბანკის პასუხი: {text}",
+    'pay.otherCard': "თუ ბარათი არ დადასტურდა (ხშირად ასე ხდება საკრედიტო ბარათებზე), სცადე სხვა ბარათი, მაგალითად Visa ან Mastercard",
 
   },
 
@@ -1654,6 +1655,7 @@ export const DICT = {
     'admin.newsletter': "Download subscribers (CSV)",
     'admin.newsletterN': "Newsletter subscribers: {n}",
     'pay.bankSaid': "The bank said: {text}",
+    'pay.otherCard': "If your card wasn't accepted (this often happens with credit cards), try another card, such as Visa or Mastercard",
 
   },
 };
