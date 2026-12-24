@@ -47,8 +47,8 @@ export default function PackagesForm({ backend, profile, onSaved, aside, part = 
   if (part === 'gear') {
     return (
       <div className="grid gap-5 pb-6">
-        <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-0">
-          <Card className="lg:mr-5">
+        <div className="grid gap-5">
+          <Card className="w-full max-w-[760px]">
             <CardTitle sub={t('studio.g.intro')}>{t('gear.title')}</CardTitle>
             <TextArea
               label={t('studio.g.label')}

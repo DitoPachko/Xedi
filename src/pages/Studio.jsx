@@ -30,7 +30,7 @@ import Onboarding, { resetOnboarded, shouldOnboard } from '../components/studio/
 
 const ease = [0.16, 1, 0.3, 1];
 // packages (with gear and stats side by side), the calendar, then the plan and payments, then requests
-const TABS = ['portfolio', 'packages', 'gear', 'calendar', 'overview', 'requests'];
+const TABS = ['portfolio', 'packages', 'gear', 'calendar', 'stats', 'overview', 'requests'];
 // room taken at the top: the menu bar, plus the sticky section row on computers
 // (on phones the section bar sits at the bottom of the screen)
 const offsetTop = () => (typeof innerWidth !== 'undefined' && innerWidth >= 768 ? 150 : 96);
@@ -156,7 +156,8 @@ export default function Studio() {
       {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
       {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} onFocus={setAlbumOpen} closeKey={closeAlbum} />}
       {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
-      {k === 'gear' && <PackagesForm part="gear" backend={backend} profile={profile} onSaved={onSaved} aside={<Stats backend={backend} profile={profile} works={works.filter(w => !w.hidden).length} />} />}
+      {k === 'gear' && <PackagesForm part="gear" backend={backend} profile={profile} onSaved={onSaved} />}
+      {k === 'stats' && <div className="pb-2"><Stats backend={backend} profile={profile} works={works.filter(w => !w.hidden).length} /></div>}
       {k === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
       {k === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} onSaved={onSaved} />}
     </section>
@@ -486,9 +487,10 @@ function EyeIcon() {
 }
 
 /** One colour per dashboard section: its line, its icon and a soft glow at its top. */
-const SECTION_COLOR = { portfolio: '#5B8CFF', packages: '#E5A823', gear: '#E879C6', calendar: '#3FB984', overview: '#A07CFF', requests: '#F0796A' };
+const SECTION_COLOR = { portfolio: '#5B8CFF', packages: '#E5A823', gear: '#E879C6', stats: '#38C6D9', calendar: '#3FB984', overview: '#A07CFF', requests: '#F0796A' };
 
 const TAB_ICONS = {
+  stats: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
   gear: <><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.5-2h6l1.5 2h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-9Z" /><circle cx="12" cy="13" r="3.5" /></>,
   overview: <><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h4" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4.5 21c1.2-4 4-6 7.5-6s6.3 2 7.5 6" /></>,

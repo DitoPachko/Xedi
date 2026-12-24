@@ -922,7 +922,8 @@ export const DICT = {
     'studio.drop.busySub': "არ დახურო, ფოტოები ქვემოთ გამოჩნდება",
     'studio.plan.toMax': "გადადი Max-ზე",
     'studio.editShort': "რედაქტირება",
-    'studio.tab.gear': "ტექნიკა და სტატისტიკა",
+    'studio.tab.gear': "ტექნიკა",
+    'studio.tab.stats': "სტატისტიკა",
 
   },
 
@@ -1843,7 +1844,8 @@ export const DICT = {
     'studio.drop.busySub': "Keep this open, the photos appear below",
     'studio.plan.toMax': "Move up to Max",
     'studio.editShort': "Edit",
-    'studio.tab.gear': "Gear & stats",
+    'studio.tab.gear': "Gear",
+    'studio.tab.stats': "Stats",
 
   },
 };
