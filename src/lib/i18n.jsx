@@ -827,6 +827,7 @@ export const DICT = {
     'studio.f.newsletterSub': "ახალი შესაძლებლობები, რჩევები და შეთავაზებები, იშვიათად. გადახდისა და მოთხოვნების წერილები ამაზე არ არის დამოკიდებული",
     'admin.newsletter': "გამომწერების ჩამოტვირთვა (CSV)",
     'admin.newsletterN': "სიახლეების გამომწერი: {n}",
+    'pay.bankSaid': "ბანკის პასუხი: {text}",
 
   },
 
@@ -1652,6 +1653,7 @@ export const DICT = {
     'studio.f.newsletterSub': "New features, tips and offers, now and then. Emails about payments and requests do not depend on this",
     'admin.newsletter': "Download subscribers (CSV)",
     'admin.newsletterN': "Newsletter subscribers: {n}",
+    'pay.bankSaid': "The bank said: {text}",
 
   },
 };

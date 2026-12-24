@@ -393,11 +393,12 @@ export function createSupabaseBackend(url, key) {
 
     /** Back from the bank: make sure the outcome is recorded, then read it. */
     async paymentStatus(id) {
-      await fetch('/api/pay/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {});
+      const bank = await fetch('/api/pay/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+        .then(r => r.json()).catch(() => ({}));
       const { data, error } = await sb.from('payments').select('id, plan, period, amount, status, plan_until').eq('id', id).maybeSingle();
       if (error) fail(error);
       if (data?.status === 'completed') emit();
-      return data;
+      return data && { ...data, reason: bank.reason ?? null, card_saved: !!bank.card_saved };
     },
 
     /** The payment the plan renews from (latest one paid by hand), or null. */

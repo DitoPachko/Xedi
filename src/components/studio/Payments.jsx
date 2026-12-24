@@ -41,7 +41,7 @@ export function PaymentReturn({ backend, onDone }) {
         const p = await backend.paymentStatus(ret.id).catch(() => null);
         if (!live) return;
         if (p?.status === 'completed') { setState({ kind: 'done', p }); setWelcome(WELCOME[p.plan] ? p.plan : null); done.current?.(); return; }
-        if (p?.status === 'rejected' || (ret.failed && i >= 1)) { setState({ kind: 'failed' }); return; }
+        if (p?.status === 'rejected' || (ret.failed && i >= 1)) { setState({ kind: 'failed', reason: p?.reason, saved: p?.card_saved }); return; }
         await new Promise(r => setTimeout(r, 2500));
       }
       if (live) setState({ kind: ret.failed ? 'failed' : 'pending' });
@@ -66,6 +66,7 @@ export function PaymentReturn({ backend, onDone }) {
               {state.kind === 'checking' && t('pay.checking')}
               {state.kind === 'done' && t('pay.done', { plan: t(`plan.${state.p.plan}`), date: fmtDay(state.p.plan_until, lang) })}
               {state.kind === 'failed' && t('pay.failed')}
+              {state.kind === 'failed' && state.reason && <span className="mt-1.5 block font-mono text-[11.5px] opacity-70">{t('pay.bankSaid', { text: state.reason })}</span>}
               {state.kind === 'pending' && t('pay.pending')}
             </span>
             {state.kind !== 'checking' ? (
@@ -74,7 +75,7 @@ export function PaymentReturn({ backend, onDone }) {
               </button>
             ) : <span />}
             {state.kind === 'failed' && (
-              <a href="/pricing?nosave=1" className="col-span-3 grid h-10 place-items-center rounded-full bg-ink px-5 text-[13.5px] text-canvas md:col-auto md:inline-grid">{t('pay.retry')}</a>
+              <a href={state.saved === false ? '/pricing' : '/pricing?nosave=1'} className="col-span-3 grid h-10 place-items-center rounded-full bg-ink px-5 text-[13.5px] text-canvas md:col-auto md:inline-grid">{t('pay.retry')}</a>
             )}
           </div>
         </motion.div>

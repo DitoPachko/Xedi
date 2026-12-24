@@ -132,6 +132,13 @@ export async function receipt(orderId) {
   return r.json();
 }
 
+/** The bank's own words for a refused payment (its code and text; never card numbers). */
+export async function refusal(orderId) {
+  const d = (await receipt(orderId))?.payment_detail ?? {};
+  const text = [d.code, d.code_description].filter(Boolean).join(' · ');
+  return text ? text.slice(0, 160) : null;
+}
+
 const STATUS = { completed: 'completed', rejected: 'rejected', refunded: 'refunded', refunded_partially: 'refunded' };
 
 /** Ask BOG how an order stands and write the outcome to our database. */
