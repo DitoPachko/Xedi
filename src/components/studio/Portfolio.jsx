@@ -656,7 +656,7 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
         </button>
         {/* changes save by themselves; this button makes it plain: saves what is being typed and goes back to the albums */}
         <button type="button" disabled={savedNote} onClick={() => { document.activeElement?.blur?.(); setSavedNote(true); setTimeout(() => { setSavedNote(false); onBack(); }, 700); }}
-          className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium shadow-btn transition-colors', savedNote ? 'bg-available text-white' : 'bg-ink text-canvas')}>
+          className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] shadow-card transition-colors', savedNote ? 'border-available bg-available text-white' : 'border-line bg-surface hover:border-ink/40')}>
           {savedNote && <CheckIcon className="size-3.5" />}{t(savedNote ? 'album.saved' : 'album.save')}
         </button>
       </div>

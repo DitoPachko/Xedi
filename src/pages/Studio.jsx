@@ -172,12 +172,12 @@ export default function Studio() {
         </div>
 
         {/* then the photo with the same ring as on the public page (orange for Pro, red for Max), the name and the badges */}
-        {/* the photo on the left; beside it the name with the plan button on one line, the profile buttons right under */}
-        <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 md:gap-x-6 md:gap-y-3">
-          <div className="md:row-span-2">
+        {/* the photo on the left with the name and the plan button centred beside it; the profile buttons under both, as wide as the tabs */}
+        <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-5 md:gap-x-6">
+          <div>
             <AvatarZoom backend={backend} profile={profile} name={name} plan={plan} onSaved={onSaved} />
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 md:self-end">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             <p className="max-w-full truncate text-[19px] font-medium leading-tight md:text-[24px]">{name}</p>
             <p className="meta flex flex-wrap items-center gap-x-2 gap-y-1">
               {profile.verified && <VerifiedMark on className="size-4" />}
@@ -210,13 +210,13 @@ export default function Studio() {
               {!['draft', 'pending'].includes(profile.status) && <span className="inline-flex items-center gap-2 whitespace-nowrap"><StatusDot status={profile.status} />{t(`st.${profile.status}`)}</span>}
             </p>
           </div>
-          <div className="col-span-2 grid gap-3 md:col-span-1 md:col-start-2 md:self-start">
+          <div className="col-span-2 grid gap-3">
         <ProfileCard
           backend={backend} profile={profile} works={works} todo={todo} onSaved={onSaved} go={pickTab}
           onSetup={() => { resetOnboarded(user); setSetup(true); window.scrollTo(0, 0); }}
           aside={<>
             {profile.slug && (
-              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 text-[12px] shadow-card transition-colors hover:border-ink/40">
+              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-[12.5px] shadow-card md:h-10 md:gap-2 md:px-4 md:text-[14px] transition-colors hover:border-ink/40">
                 <EyeIcon />{t('studio.asGuestShort2')}
               </a>
             )}
@@ -225,13 +225,13 @@ export default function Studio() {
               type="button"
               aria-haspopup="dialog"
               onClick={() => setEditing(true)}
-              className={cn('inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12px] shadow-card transition-colors', editing ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface hover:border-ink/40')}
+              className={cn('inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] shadow-card transition-colors md:h-10 md:gap-2 md:px-4 md:text-[14px]', editing ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface hover:border-ink/40')}
             >
               <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
               {t('studio.editProfile')}
             </button>
             {/* computers: the profile's address in one bubble, copied with a click, at the end of this row */}
-            {profile.slug && <span className="ml-auto hidden min-w-0 md:flex"><LinkCopy url={shareUrl(profile)} text={shareUrl(profile).replace(/^https?:\/\//, '')} trailing={<LinkGlyph />} className="max-w-[24rem] shadow-card" /></span>}
+            {profile.slug && <span className="ml-auto hidden min-w-0 md:flex"><LinkCopy url={shareUrl(profile)} text={shareUrl(profile).replace(/^https?:\/\//, '')} trailing={<LinkGlyph />} className="!h-10 max-w-[26rem] !px-4 !text-[14px] shadow-card" /></span>}
           </>}
         />
         {/* the profile editor, opened by the button beside "as a guest", as a window over the page */}
@@ -510,9 +510,9 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
   return (
     <div className={className}>
       {/* a small ring with the percentage (opens the filling), then the buttons */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] md:text-[14px]">
         {/* the ring opens the step-by-step filling */}
-        <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5 shadow-card transition-colors hover:border-ink/40">
+        <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface pl-1 pr-3 shadow-card md:h-10 md:gap-2 md:pl-1.5 md:pr-4 transition-colors hover:border-ink/40">
           <svg viewBox="0 0 36 36" className="size-7 -rotate-90" aria-hidden>
             <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
             <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"
