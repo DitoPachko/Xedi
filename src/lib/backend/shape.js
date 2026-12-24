@@ -55,7 +55,7 @@ export function newProfile({ id, email, name = '', role = 'portrait', roleCustom
     bio_ka: '',
     bio_en: '',
     available: true,
-    rate: 800,
+    rate: 300,
     since: THIS_YEAR - 3,
     response_hours: 4,
     languages: ['ka', 'en'],

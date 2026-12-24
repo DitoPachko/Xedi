@@ -15,7 +15,7 @@ create table if not exists public.profiles (
   bio_ka          text not null default '' check (length(bio_ka) <= 600),
   bio_en          text not null default '' check (length(bio_en) <= 600),
   available       boolean not null default true,
-  rate            integer not null default 800 check (rate between 0 and 1000000),
+  rate            integer not null default 300 check (rate between 0 and 1000000),
   since           integer not null default 2023 check (since between 1950 and 2100),
   response_hours  integer not null default 4 check (response_hours between 1 and 168),
   languages       text[] not null default '{ka,en}',
@@ -991,3 +991,7 @@ create or replace function public.intro_offers_left() returns integer
 language sql stable security definer set search_path = public as $$
   select 0;
 $$;
+
+-- Starting price: 300 ₾ by default. Profiles still on the old 800 ₾ default move to 300.
+alter table public.profiles alter column rate set default 300;
+update public.profiles set rate = 300 where rate = 800;
