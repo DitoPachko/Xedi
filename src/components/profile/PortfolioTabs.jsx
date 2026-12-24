@@ -123,7 +123,7 @@ export function PhotosPanel({ creator }) {
           <div className="mb-8 mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line pb-6 md:mb-10 md:mt-8">
             <div className="min-w-0">
               <h3 className="font-display text-[clamp(1.9rem,1.2rem+2.6vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.035em]">{name(current)}</h3>
-              <p className="meta mt-2">{[L(creator.name), current.place, t('album.count', { n: current.photos.length })].filter(Boolean).join(' · ')}</p>
+              <p className="meta mt-2">{[L(creator.name), t('album.count', { n: current.photos.length })].filter(Boolean).join(' · ')}</p>
               {current.note && <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-ink/80">{current.note}</p>}
             </div>
             {!creator.preview && <span className="hidden md:block"><LinkCopy share url={albumUrl(creator, current.id)} title={`${name(current)} · ${L(creator.name)}`} text={t('album.share')} /></span>}

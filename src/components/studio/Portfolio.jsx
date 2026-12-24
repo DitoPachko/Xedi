@@ -6,7 +6,7 @@ import { albumUrl } from '../../lib/shareCard';
 import { AnimatePresence, Reorder, motion, useDragControls, useMotionValue, useSpring } from 'framer-motion';
 import { useI18n } from '../../lib/i18n';
 import { CATEGORIES } from '../../data/catalog';
-import { ALBUMS_MAX, ALBUM_CAT_MAX, ALBUM_NOTE_MAX, ALBUM_PLACE_MAX, ALBUM_TITLE_MAX, albumCatPatches, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
+import { ALBUMS_MAX, ALBUM_CAT_MAX, ALBUM_NOTE_MAX, ALBUM_TITLE_MAX, albumCatPatches, cleanAlbums, newAlbumId } from '../../lib/backend/shape';
 import { limitsOf, planOf } from '../../lib/plans';
 import { exifLine, sortByTaken } from '../../lib/backend/exif';
 import { cn } from '../../lib/util';
@@ -753,18 +753,15 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
 /** An album's optional line about the shoot (place, month, a few words) and its "link only" switch. */
 function AlbumDetails({ album, albums, canHide, slug, hasPhotos, onSave }) {
   const { t } = useI18n();
-  const [place, setPlace] = useState(album.place ?? '');
   const [note, setNote] = useState(album.note ?? '');
   const commit = (k, v, max) => { const c = v.replace(/\s+/g, ' ').trim().slice(0, max); if (c !== (album[k] ?? '')) onSave({ [k]: c || undefined }); };
   const field = 'h-9 rounded-xl border border-line bg-surface-2/50 px-3 text-base outline-none transition-colors placeholder:text-muted/70 focus:border-ink focus:bg-surface md:text-[13.5px]';
-  // small and last: place, a short description and "link only", all optional (a date goes in the title if wanted)
+  // small and last: a short description and "link only", both optional (a place or date goes in the title if wanted)
   return (
     <div className="grid content-start gap-2 rounded-[16px] border border-line bg-surface p-3 shadow-card">
       {/* "(optional)" a touch brighter than the rest, so it is noticed */}
       <p className="text-[12px] text-muted">{t('album.details').replace(/\s*\(.*\)\s*$/, '')} <span className="text-ink/85">{t('album.details').match(/\(.*\)/)?.[0]}</span></p>
-      <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <input value={place} maxLength={ALBUM_PLACE_MAX} placeholder={t('album.placePh')} aria-label={t('album.place')}
-          onChange={e => setPlace(e.target.value)} onBlur={() => commit('place', place, ALBUM_PLACE_MAX)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} className={field} />
+      <div className="grid">
         <input value={note} maxLength={ALBUM_NOTE_MAX} placeholder={t('album.notePh')} aria-label={t('album.note')}
           onChange={e => setNote(e.target.value)} onBlur={() => commit('note', note, ALBUM_NOTE_MAX)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} className={field} />
       </div>
@@ -774,7 +771,7 @@ function AlbumDetails({ album, albums, canHide, slug, hasPhotos, onSave }) {
         ) : (
           <a href="/pricing" className="flex items-center gap-2.5 text-[13px] text-muted">
             <span className="grid h-6 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[11px]">Pro</span>
-            <span className="grid"><span className="text-ink/80">{t('album.hidden')}</span><span className="text-[12px] leading-snug">{t('album.hiddenPro')}</span></span>
+            <span className="text-ink/80">{t('album.hidden')}</span>
           </a>
         )}
         {album.hidden && canHide && slug && hasPhotos && <LinkCopy url={albumUrl({ slug }, album.id, albums)} text={t('album.copyLink')} />}
