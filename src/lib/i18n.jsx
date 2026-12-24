@@ -911,6 +911,8 @@ export const DICT = {
     'pause.sure': "ვიცი, რომ ჩემი გვერდი საიტზე აღარავის გამოუჩნდება",
     'pause.yes': "კი, დამალე",
     'pause.banner': "შენი გვერდი დამალულია და საიტზე არავინ გხედავს",
+    'album.save': "შენახვა",
+    'album.saved': "შენახულია",
 
   },
 
@@ -1820,6 +1822,8 @@ export const DICT = {
     'pause.sure': "I understand no one will see my page on the site",
     'pause.yes': "Yes, hide it",
     'pause.banner': "Your page is hidden; no one sees it on the site",
+    'album.save': "Save",
+    'album.saved': "Saved",
 
   },
 };

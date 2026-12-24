@@ -41,6 +41,9 @@ export default function Studio() {
   const { navigate } = useRouter();
   const { reload } = useCatalog();
   const [tab, setTab] = useState('portfolio');
+  // while an album is open, only the portfolio shows (the other sections only got in the way)
+  const [albumOpen, setAlbumOpen] = useState(false);
+  const [closeAlbum, setCloseAlbum] = useState(0);
   // the profile editor (photo, name, description, contacts) opens under the buttons at the top
   const [editing, setEditing] = useState(false);
   const [works, setWorks] = useState(null);
@@ -53,6 +56,13 @@ export default function Studio() {
   const lock = useRef(0);
   const pickTab = k => {
     if (k === 'profile') { setEditing(true); return; }
+    if (albumOpen && k !== 'portfolio') {
+      setCloseAlbum(n => n + 1);
+      setTab(k);
+      lock.current = Date.now() + 1400;
+      setTimeout(() => scrollTo(`#studio-${k}`, -(offsetTop() - 8)), 60);
+      return;
+    }
     setTab(k);
     lock.current = Date.now() + 1400;          // don't let the passing sections take over mid-glide
     scrollTo(`#studio-${k}`, -(offsetTop() - 8));
@@ -254,7 +264,7 @@ export default function Studio() {
       </nav>
 
       <div className="container-x mt-5 grid gap-8 md:mt-6 md:gap-10">
-        {TABS.map((k, i) => (
+        {TABS.filter(k => !albumOpen || k === 'portfolio').map((k, i) => (
           <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`} className={cn(i > 0 && 'border-t-[3px] border-surface pt-8 md:pt-10', k === TABS[TABS.length - 1] && 'min-h-[calc(100svh-190px)]')}>
             <h2 id={`studio-h-${k}`} className="mb-3 flex items-baseline gap-3 text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]">
               {t(`studio.tab.${k}`)}
@@ -262,7 +272,7 @@ export default function Studio() {
               {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-on-accent">{unread}</span>}
             </h2>
             {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
-            {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} />}
+            {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} onFocus={setAlbumOpen} closeKey={closeAlbum} />}
             {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
             {k === 'calendar' && <BusyDates backend={backend} profile={profile} onSaved={onSaved} />}
             {k === 'requests' && <Requests backend={backend} profile={profile} items={requests} setItems={setRequests} onSaved={onSaved} />}

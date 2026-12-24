@@ -24,7 +24,7 @@ const useWide = () => useSyncExternalStore(subscribeWide, () => matchMedia(WIDE)
  * Upload + arrange. Files are processed one at a time (decode, resize,
  * measure tone) so a phone with 30 photos selected doesn't run out of memory.
  */
-export default function Portfolio({ backend, profile, works, setWorks, onChanged }) {
+export default function Portfolio({ backend, profile, works, setWorks, onChanged, onFocus, closeKey }) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const [queue, setQueue] = useState([]);           // { key, name, preview, stage, error }
@@ -57,6 +57,9 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
   const [albumPick, setAlbum] = useState(null);
   const album = albumIds.has(albumPick) || (albumPick === 'none' && loose.length) ? albumPick : null;
   const inAlbum = albumIds.has(album);
+  // An open album fills the page on its own: the dashboard hides its other sections meanwhile.
+  useEffect(() => { onFocus?.(!!album); }, [album]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (closeKey) setAlbum(null); }, [closeKey]);
   const shown = album === 'none' ? loose : works.filter(w => w.album_id === album);
   const top = useRef(null);
   const openAlbum = id => {
@@ -624,6 +627,7 @@ function IconBtn({ label, onClick, active, danger, className, children }) {
 /** An open album: back to all albums, its name (edit in place), its link and delete. */
 function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatText, onDelete, fresh, slug, canHide, upload }) {
   const { t } = useI18n();
+  const [savedNote, setSavedNote] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const current = albums.find(a => a.id === active);
   // A just-made album: its name is selected, so typing replaces "Album 2".
@@ -645,10 +649,17 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }} className="grid gap-3">
-      <button type="button" onClick={onBack} className="inline-flex h-9 w-fit items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[13px] shadow-card transition-colors hover:border-ink/40">
-        <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M10 3 5 8l5 5" /></svg>
-        {t('album.allAlbums')}
-      </button>
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" onClick={onBack} className="inline-flex h-9 w-fit items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[13px] shadow-card transition-colors hover:border-ink/40">
+          <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M10 3 5 8l5 5" /></svg>
+          {t('album.allAlbums')}
+        </button>
+        {/* changes save by themselves; this button makes it plain: saves what is being typed and goes back to the albums */}
+        <button type="button" disabled={savedNote} onClick={() => { document.activeElement?.blur?.(); setSavedNote(true); setTimeout(() => { setSavedNote(false); onBack(); }, 700); }}
+          className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium shadow-btn transition-colors', savedNote ? 'bg-available text-white' : 'bg-ink text-canvas')}>
+          {savedNote && <CheckIcon className="size-3.5" />}{t(savedNote ? 'album.saved' : 'album.save')}
+        </button>
+      </div>
       {current ? (
         <div className="flex flex-wrap items-center gap-2 rounded-[16px] border border-line bg-surface p-2.5 shadow-card">
           <label className="relative min-w-0 flex-1 basis-48">
