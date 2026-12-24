@@ -3,5 +3,5 @@ export const BRAND = {
   ka: 'photohub.ge',
   en: 'photohub.ge',
   domain: 'photohub.ge',
-  email: 'ditopachko@gmail.com',
+  email: 'photohubgeo@gmail.com',
 };
