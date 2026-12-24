@@ -50,7 +50,11 @@ function weeklyPick(creators, max) {
   return { photos: out, unique };
 }
 
-export default function HeroWall({ className }) {
+/**
+ * `photos`: a fixed set to show instead of the week's pick (a profile shows its own albums);
+ * `tileClass`: extra classes on each photo.
+ */
+export default function HeroWall({ className, photos: own, tileClass = '' }) {
   const { creators, loaded } = useCatalog();
   const wrap = useRef(null);
   const [shapeKey] = useState(() => (typeof innerWidth !== 'undefined' && innerWidth < 768 ? 'tall' : 'wide'));
@@ -80,8 +84,9 @@ export default function HeroWall({ className }) {
     return () => { io.disconnect(); removeEventListener('scroll', onScroll); clearTimeout(timer); };
   }, []);
 
-  const { photos, unique } = weeklyPick(creators, shape.max);
-  const enough = unique >= MIN_PHOTOS;
+  const picked = own ? { photos: own, unique: own.length } : weeklyPick(creators, shape.max);
+  const { photos, unique } = picked;
+  const enough = own ? unique > 0 : unique >= MIN_PHOTOS;
   // The week's photos go down the columns in turn order (photographer A, B, C…), so each column and
   // each row mixes photographers; every column starts a little further along, so neighbours differ.
   const columns = enough
@@ -109,7 +114,7 @@ export default function HeroWall({ className }) {
                   }}
                 >
                   {[...col, ...col].map((w, i) => (
-                    <img key={i} src={w.thumb} alt="" decoding="async" draggable="false" className="aspect-[4/5] w-full rounded-[6px] bg-[#8080801f] object-cover" />
+                    <img key={i} src={w.thumb} alt="" decoding="async" draggable="false" className={`aspect-[4/5] w-full rounded-[6px] bg-[#8080801f] object-cover ${tileClass}`} />
                   ))}
                 </div>
               </div>
@@ -117,7 +122,7 @@ export default function HeroWall({ className }) {
           </div>
         </div>
       )}
-      {loaded && !enough && (
+      {loaded && !enough && !own && (
         <img src={shape.fallback} alt="" decoding="async" className="absolute inset-[-5%] h-[110%] w-[110%] max-w-none animate-[wall-in_1.2s_ease-out,wall-sway_30s_ease-in-out_infinite_alternate] object-cover [animation-play-state:running,var(--wall-play,running)]" />
       )}
     </div>

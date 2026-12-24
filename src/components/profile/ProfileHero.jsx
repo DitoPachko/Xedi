@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import HeroWall from '../HeroWall';
 import { useI18n } from '../../lib/i18n';
 import { cn, glow, initials, money } from '../../lib/util';
 import { ArrowLeftIcon } from '../Icons';
@@ -23,8 +24,11 @@ const YEAR = 2026;
 export default function ProfileHero({ creator: c, onBack, backLabel }) {
   const { t, L, lang } = useI18n();
   const { works: feed, track } = useCatalog();
-  // Background: a still, deeply blurred wall of photos (this photographer's first, then the site's).
-  const wall = [...c.works.filter(w => w.kind === 'photo'), ...feed.filter(w => w.creator?.slug !== c.slug)].slice(0, 18);
+  // Background: the home page's moving wall, made of this photographer's first 2-3 albums, heavily blurred
+  // (any other photos of theirs, then the site's, fill in when the albums are small).
+  const photosOf = c.works.filter(w => w.kind === 'photo' && w.thumb);
+  const fromAlbums = (c.albums ?? []).slice(0, 3).flatMap(a => photosOf.filter(w => w.albumId === a.id));
+  const wall = [...new Set([...fromAlbums, ...photosOf, ...feed.filter(w => w.creator?.slug !== c.slug && w.thumb)])].slice(0, 24);
   const { phone = '' } = c.contacts ?? {};
 
   const facts = [
@@ -38,14 +42,11 @@ export default function ProfileHero({ creator: c, onBack, backLabel }) {
   return (
     <header className="relative isolate">
       {/* cover: a still, tilted wall of photos, deeply blurred and faded to paper. Drawn once, never moves. */}
-      <div aria-hidden className="relative h-[30svh] min-h-[244px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent_98%)] md:h-[56svh]">
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2, ease }} className="absolute inset-0 [perspective:1200px]">
-          <div className="absolute left-[-20%] top-[-60%] grid h-[220%] w-[140%] grid-cols-6 gap-3 blur-[22px] [transform:rotateX(22deg)_rotateZ(-12deg)]">
-            {wall.map((w, i) => (
-              <span key={`${w.id}-${i}`} className="rounded-[8px]" style={{ backgroundColor: w.tone, backgroundImage: `url("${w.thumb}")`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
-            ))}
-          </div>
-        </motion.div>
+      <div aria-hidden className="relative h-[24svh] min-h-[200px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent_98%)] md:h-[38svh]">
+        {/* the blur sits on the whole layer (one pass), not on each photo */}
+        <div className="absolute inset-0 blur-[28px] md:blur-[36px]">
+          <HeroWall photos={wall} />
+        </div>
         <div className="absolute inset-0 bg-canvas/70" />
         <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-canvas/70 to-transparent" />
       </div>
@@ -57,14 +58,14 @@ export default function ProfileHero({ creator: c, onBack, backLabel }) {
         style={{ background: `radial-gradient(50% 40% at 30% 55%, ${glow(c.cover?.tone ?? '#8a7f74', 0.35)}, transparent 70%)` }}
       />
 
-      <div className="container-x relative -mt-36 md:-mt-52">
+      <div className="container-x relative -mt-28 md:-mt-40">
         <motion.button
           type="button"
           onClick={onBack}
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.2, ease }}
-          className="mb-5 inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface/90 px-3.5 text-[12.5px] text-ink shadow-card backdrop-blur transition-colors hover:border-accent md:mb-8 md:h-10 md:px-4 md:text-[13px]"
+          className="mb-4 inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface/90 px-3.5 text-[12.5px] text-ink shadow-card backdrop-blur transition-colors hover:border-accent md:mb-5 md:h-10 md:px-4 md:text-[13px]"
         >
           <ArrowLeftIcon className="size-3.5" />
           {backLabel ?? t('profile.back')}
@@ -94,7 +95,7 @@ export default function ProfileHero({ creator: c, onBack, backLabel }) {
               as="h1"
               text={L(c.name)}
               delay={0.3}
-              className="text-[clamp(2rem,1.2rem+5vw,6rem)] font-medium leading-[0.98] tracking-[-0.045em]"
+              className="text-[clamp(2rem,1.2rem+4vw,4.5rem)] font-medium leading-[0.98] tracking-[-0.045em]"
             />
           </div>
           {!c.preview && <IconRail c={c} className="hidden self-start md:flex" />}
@@ -127,7 +128,7 @@ export default function ProfileHero({ creator: c, onBack, backLabel }) {
         {L(c.bio) && (
           <motion.p
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.55, ease }}
-            className="mt-5 max-w-3xl text-[clamp(1rem,0.95rem+0.4vw,1.3rem)] leading-relaxed tracking-[-0.01em] md:mt-7"
+            className="mt-4 max-w-3xl text-[clamp(1rem,0.95rem+0.4vw,1.3rem)] leading-relaxed tracking-[-0.01em] md:mt-5"
           >
             {L(c.bio)}
           </motion.p>
@@ -137,7 +138,7 @@ export default function ProfileHero({ creator: c, onBack, backLabel }) {
           initial="hidden"
           animate="show"
           transition={{ staggerChildren: 0.06, delayChildren: 0.7 }}
-          className="mt-5 grid grid-cols-3 gap-x-3 gap-y-3 rounded-[18px] border border-line bg-surface/50 p-3.5 md:mt-10 md:grid-cols-5 md:gap-x-6 md:rounded-none md:border-x-0 md:bg-transparent md:px-0 md:py-5"
+          className="mt-5 grid grid-cols-3 gap-x-3 gap-y-3 rounded-[18px] border border-line bg-surface/50 p-3.5 md:mt-6 md:grid-cols-5 md:gap-x-6 md:rounded-none md:border-x-0 md:bg-transparent md:px-0 md:py-4"
         >
           {facts.map(([label, value]) => (
             <motion.div key={label} className={cn('min-w-0', label === t('profile.langs') && 'col-span-2 md:col-span-1')} variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}>

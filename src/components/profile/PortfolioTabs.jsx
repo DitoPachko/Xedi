@@ -104,7 +104,7 @@ export function PhotosPanel({ creator }) {
       )}
       {/* Computers: the covers in a row above the open album. */}
       {!covers && albums.length > 1 && (
-        <div className="no-scrollbar -mx-[clamp(16px,3.2vw,48px)] mb-8 hidden gap-3 overflow-x-auto px-[clamp(16px,3.2vw,48px)] pb-1 md:mb-10 md:flex" role="tablist" aria-label={t('album.title')}>
+        <div className="no-scrollbar -mx-[clamp(16px,3.2vw,48px)] mb-8 hidden gap-3 overflow-x-auto px-[clamp(16px,3.2vw,48px)] py-1.5 md:mb-10 md:flex" role="tablist" aria-label={t('album.title')}>
           {albums.map(a => tile(a, a.id === current.id, false))}
         </div>
       )}
