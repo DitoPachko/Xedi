@@ -174,6 +174,11 @@ export default async function handler(req, res) {
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: FROM, to, subject: m.subject, html: html(m), text: text(m), ...(m.replyTo ? { reply_to: m.replyTo } : {}) }),
   });
-  if (!r.ok) return res.status(502).json({ error: 'send failed', status: r.status });
+  if (!r.ok) {
+    // Resend's own reason (e.g. an unverified sending domain), so it shows in net._http_response.
+    const detail = (await r.text().catch(() => '')).slice(0, 300);
+    console.error('notify: resend refused', b.kind, r.status, detail);
+    return res.status(502).json({ error: 'send failed', status: r.status, detail });
+  }
   return res.status(200).json({ ok: true });
 }
