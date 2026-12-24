@@ -49,7 +49,7 @@ export default function Studio() {
   // the tab of the section under the bars lights up.
   const lock = useRef(0);
   const pickTab = k => {
-    if (k === 'profile') { setEditing(true); scrollTo('#studio-edit', -(offsetTop() - 8)); return; }
+    if (k === 'profile') { setEditing(true); return; }
     setTab(k);
     lock.current = Date.now() + 1400;          // don't let the passing sections take over mid-glide
     scrollTo(`#studio-${k}`, -(offsetTop() - 8));
@@ -202,27 +202,19 @@ export default function Studio() {
             {/* edit the profile itself (photo, name, description, contacts): opens below */}
             <button
               type="button"
-              aria-expanded={editing}
-              aria-controls="studio-edit"
-              onClick={() => setEditing(o => !o)}
+              aria-haspopup="dialog"
+              onClick={() => setEditing(true)}
               className={cn('inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12px] shadow-card transition-colors', editing ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface hover:border-ink/40')}
             >
               <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
               {t('studio.editProfile')}
-              <svg viewBox="0 0 12 12" className={cn('size-2.5 transition-transform', editing && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="m3 4.5 3 3 3-3" /></svg>
             </button>
           </>}
         />
-        {/* the profile editor, opened by the button beside "as a guest" */}
-        <div id="studio-edit">
-          <AnimatePresence initial={false}>
-            {editing && (
-              <motion.div key="edit" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.4, ease }} className="-mx-1 overflow-hidden px-1">
-                <div className="pb-2 pt-4"><ProfileForm backend={backend} profile={profile} onSaved={onSaved} /></div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        {/* the profile editor, opened by the button beside "as a guest", as a window over the page */}
+        <EditProfileModal open={editing} onClose={() => setEditing(false)}>
+          <ProfileForm backend={backend} profile={profile} onSaved={onSaved} />
+        </EditProfileModal>
       </div>
 
       {/* phones: the sections in a bar at the bottom of the screen, always in reach */}
@@ -266,6 +258,54 @@ export default function Studio() {
       </div>
 
     </div>
+  );
+}
+
+/** The profile editor in a window: a sheet from the bottom on phones, centred on computers. */
+function EditProfileModal({ open, onClose, children }) {
+  const { t } = useI18n();
+  const closeRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = e => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => { window.removeEventListener('keydown', onKey); document.documentElement.style.overflow = prev; };
+  }, [open, onClose]);
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        // (no blur or transform on anything around the form: either would pin the save bar to the window's content instead of the screen)
+        <motion.div
+          className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}
+          onClick={onClose}
+          data-lenis-prevent
+        >
+          <div aria-hidden className="fixed inset-0 bg-black/55 backdrop-blur-sm" />
+          <div className="relative flex min-h-full items-end justify-center pt-12 md:items-center md:p-8">
+            <motion.div
+              role="dialog" aria-modal="true" aria-label={t('studio.editProfile')}
+              initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1, transitionEnd: { transform: 'none' } }} exit={{ y: 30, opacity: 0 }} transition={{ duration: 0.4, ease }}
+              onClick={e => e.stopPropagation()}
+              className="w-full max-w-[880px] rounded-t-[24px] bg-canvas shadow-lift md:rounded-[24px]"
+            >
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-4 rounded-t-[24px] border-b border-line bg-canvas/95 px-5 py-4 backdrop-blur-md md:px-7">
+                <h2 className="text-[19px] font-medium tracking-[-0.02em] md:text-[22px]">{t('studio.editProfile')}</h2>
+                <button ref={closeRef} type="button" onClick={onClose} aria-label={t('share.close')}
+                  className="-mr-2 grid size-10 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink">
+                  <svg viewBox="0 0 14 14" className="size-3.5" aria-hidden><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" strokeWidth="1.5" /></svg>
+                </button>
+              </div>
+              <div className="px-3 pb-28 pt-4 md:px-6 md:pb-24">{children}</div>
+            </motion.div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
   );
 }
 
