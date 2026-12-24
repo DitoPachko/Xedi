@@ -915,6 +915,9 @@ export const DICT = {
     'album.saved': "შენახულია",
     'studio.w.makeCover': "გარეკნად",
     'studio.w.coverOn': "გარეკანი",
+    'admin.active': "ფოტოგრაფები",
+    'studio.liveTag': "გვერდი საიტზე ჩანს",
+    'studio.hiddenTag': "გვერდი დამალულია",
 
   },
 
@@ -1828,6 +1831,9 @@ export const DICT = {
     'album.saved': "Saved",
     'studio.w.makeCover': "Set as cover",
     'studio.w.coverOn': "Cover",
+    'admin.active': "Photographers",
+    'studio.liveTag': "Your page is on the site",
+    'studio.hiddenTag': "Your page is hidden",
 
   },
 };

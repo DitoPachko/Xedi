@@ -15,7 +15,8 @@ import { ALBUMS_MAX, ALBUM_TITLE_MAX, albumCatPatches, cleanAlbums, newAlbumId }
 import { AlbumCatSelect } from '../components/studio/Portfolio';
 
 const ease = [0.16, 1, 0.3, 1];
-const FILTERS = ['photos', 'pending', 'approved', 'rejected', 'draft', 'paid', 'reviews'];
+// 'active': photographers visitors can see right now (live, not hidden, with at least one shown photo)
+const FILTERS = ['active', 'photos', 'pending', 'approved', 'rejected', 'draft', 'paid', 'reviews'];
 // Paying photographers come first in the review queue.
 const paidFirst = (a, b) => Number(planOf(b.profile).active) - Number(planOf(a.profile).active);
 const KA_MONTHS = ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'];
@@ -50,7 +51,9 @@ export default function Admin() {
   }, [backend, profile, checkAlerts]);
   useEffect(() => { load(); }, [load]);
 
-  const inFilter = (r, f) => (f === 'paid' ? !!planOf(r.profile).paid : r.profile.status === f);
+  const inFilter = (r, f) => (f === 'paid' ? !!planOf(r.profile).paid
+    : f === 'active' ? r.profile.status === 'approved' && !r.profile.paused && (r.works ?? []).some(w => !w.hidden && !w.review)
+    : r.profile.status === f);
   // Photos the upload check flagged: off the site until published here.
   const flagged = useMemo(() => (rows ?? []).flatMap(r => (r.works ?? []).filter(w => w.review && !w.hidden).map(w => ({ ...w, owner: r.profile }))), [rows]);
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(f => [f, f === 'reviews' ? reviews.length : f === 'photos' ? flagged.length : rows?.filter(r => inFilter(r, f)).length ?? 0])), [rows, reviews, flagged]);
@@ -86,7 +89,7 @@ export default function Admin() {
             <button key={f} role="tab" type="button" aria-selected={filter === f} onClick={() => { setFilter(f); setOpen(null); }}
               className={cn('relative inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] transition-colors', filter === f ? 'text-canvas' : 'border border-line bg-surface text-ink/80 hover:text-ink')}>
               {filter === f && <motion.span layoutId="admin-filter" transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-full bg-ink" />}
-              <span className="relative">{f === 'paid' ? t('admin.plan') : f === 'reviews' ? t('rev.title') : f === 'photos' ? t('admin.photos') : t(`st.${f}`)}</span>
+              <span className="relative">{f === 'active' ? t('admin.active') : f === 'paid' ? t('admin.plan') : f === 'reviews' ? t('rev.title') : f === 'photos' ? t('admin.photos') : t(`st.${f}`)}</span>
               <span className={cn('relative font-mono text-[11px]', filter === f ? 'text-canvas/70' : 'text-muted')}>{counts[f]}</span>
             </button>
           ))}
