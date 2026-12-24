@@ -346,7 +346,6 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
   const { percent, items } = completeness(profile, works);
   const left = items.filter(i => !i.done);
   const required = left.filter(i => i.required);
-  const list = required.length ? required : left;
 
   const value = useMotionValue(0);
   const [shown, setShown] = useState(0);
@@ -366,9 +365,10 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
 
   return (
     <div className={className}>
-      {/* a small ring with the percentage, then what's left as links */}
+      {/* a small ring with the percentage (opens the filling), then the buttons */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px]">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5 shadow-card">
+        {/* the ring opens the step-by-step filling */}
+        <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5 shadow-card transition-colors hover:border-ink/40">
           <svg viewBox="0 0 36 36" className="size-7 -rotate-90" aria-hidden>
             <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
             <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"
@@ -377,21 +377,8 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
           </svg>
           <span className="text-muted">{t('studio.tab.profile')}</span>
           <span className="font-mono font-medium tabular-nums">{shown}%</span>
-        </span>
+        </button>
         {aside}
-        {list.length > 0 && (
-          <p className="flex w-full min-w-0 flex-wrap items-center gap-x-1.5 text-muted">
-            {!required.length && <span>{t('studio.pct.extra')}:</span>}
-            {list.map((i, k) => (
-              <span key={i.key}>
-                <button type="button" onClick={() => go(i.tab)} className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent">
-                  <span aria-hidden className="mr-0.5 text-muted">+</span>{t(`studio.pct.${i.key}`, { n: MIN_WORKS })}
-                </button>
-                {k < list.length - 1 && <span aria-hidden className="ml-1.5 text-muted/60">·</span>}
-              </span>
-            ))}
-          </p>
-        )}
         {s === 'rejected' && (
           <SpecularButton size="sm" dot disabled={!canSubmit || busy} onClick={submit} aria-disabled={!canSubmit}>
             {busy ? <Spinner /> : t('studio.resubmit')}
