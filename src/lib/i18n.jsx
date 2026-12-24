@@ -831,6 +831,7 @@ export const DICT = {
     'pay.otherCard': "თუ ბარათი არ დადასტურდა (ხშირად ასე ხდება საკრედიტო ბარათებზე), სცადე სხვა ბარათი, მაგალითად Visa ან Mastercard",
     'studio.plan.buyPack': "პაკეტის ყიდვა",
     'studio.plan.upgradePack': "პაკეტის გაუმჯობესება",
+    'studio.plan.managePack': "პაკეტის მართვა",
 
   },
 
@@ -1660,6 +1661,7 @@ export const DICT = {
     'pay.otherCard': "If your card wasn't accepted (this often happens with credit cards), try another card, such as Visa or Mastercard",
     'studio.plan.buyPack': "Buy a plan",
     'studio.plan.upgradePack': "Upgrade your plan",
+    'studio.plan.managePack': "Manage your plan",
 
   },
 };
