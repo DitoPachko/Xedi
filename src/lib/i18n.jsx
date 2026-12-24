@@ -856,6 +856,9 @@ export const DICT = {
     'album.moveLater': "უკან გადატანა",
     'studio.w.albumCover': "ალბომის გარეკანად დაყენება",
     'studio.w.isAlbumCover': "ალბომის გარეკანი",
+    'album.continue': "გააგრძელე ალბომის შევსება",
+    'album.continueSub': "დააჭირე და ატვირთე ფოტოები",
+    'album.deleteYes': "კი, წაშალე",
 
   },
 
@@ -1710,6 +1713,9 @@ export const DICT = {
     'album.moveLater': "Move later",
     'studio.w.albumCover': "Make album cover",
     'studio.w.isAlbumCover': "Album cover",
+    'album.continue': "Keep filling this album",
+    'album.continueSub': "Tap to upload photos",
+    'album.deleteYes': "Yes, delete",
 
   },
 };

@@ -67,6 +67,14 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
     setFresh(a.id);
   };
   const saveAlbums = async list => { await backend.updateProfile({ albums: list }); onChanged(); };
+  // An album takes its photos with it: a photo can't live outside an album.
+  const deleteAlbum = async id => {
+    const gone = works.filter(w => w.album_id === id);
+    for (const w of gone) await backend.deleteWork(w.id);
+    setWorks(ws => ws.filter(w => w.album_id !== id));
+    openAlbum(null);
+    await saveAlbums(albums.filter(a => a.id !== id));
+  };
   const reorderShown = sub => setWorks(ws => {
     const ids = new Set(sub.map(w => w.id));
     let i = 0;
@@ -158,7 +166,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
       {!albums.length && !loose.length ? (
         <FirstAlbum onCreate={createAlbum} />
       ) : !album ? (
-        <AlbumGrid albums={albums} works={works} loose={loose} max={limitsOf(profile).albums} total={works.length} onOpen={openAlbum} onCreate={createAlbum} onMove={moveAlbum} />
+        <AlbumGrid albums={albums} works={works} loose={loose} max={limitsOf(profile).albums} total={works.length} onOpen={openAlbum} onCreate={createAlbum} onMove={moveAlbum} onDelete={deleteAlbum} />
       ) : (
         <AlbumBar slug={profile.slug} albums={albums} works={works} loose={loose.length} active={album} onBack={() => openAlbum(null)} onSave={saveAlbums} fresh={fresh}
           canHide={!!limitsOf(profile).custom}
@@ -170,14 +178,7 @@ export default function Portfolio({ backend, profile, works, setWorks, onChanged
               if (nw) setWorks(ws => ws.map(x => (x.id === nw.id ? nw : x)));
             }
           }}
-          onDelete={async id => {
-            // An album takes its photos with it: a photo can't live outside an album.
-            const gone = works.filter(w => w.album_id === id);
-            for (const w of gone) await backend.deleteWork(w.id);
-            setWorks(ws => ws.filter(w => w.album_id !== id));
-            openAlbum(null);
-            await saveAlbums(albums.filter(a => a.id !== id));
-          }} />
+          onDelete={deleteAlbum} />
       )}
       {!album || !inAlbum ? null : full ? (
         <LimitCard limit={limit} free={free} />
@@ -570,9 +571,12 @@ function AlbumDetails({ album, canHide, slug, hasPhotos, onSave }) {
 }
 
 /** All albums as cover cards (first photo, name, count); one more card makes a new album. */
-function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove }) {
+function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove, onDelete }) {
   const { t } = useI18n();
   const [creating, setCreating] = useState(false);
+  // Deleting from the grid takes two taps: the bin asks first, on the card itself.
+  const [asking, setAsking] = useState(null);
+  const [deleting, setDeleting] = useState(null);
   // No photos anywhere yet: one empty album card next to "New album" says nothing. Show only
   // "New album", and let it open the empty album that is already there instead of making another.
   const blank = total === 0 && !loose.length && albums.length > 0 && albums.every(a => !works.some(w => w.album_id === a.id));
@@ -591,6 +595,14 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove 
               <motion.button type="button" onClick={() => onOpen(a.id)} whileTap={{ scale: 0.97 }} className="group grid w-full gap-2 text-left">
                 <span className="relative block aspect-[4/5] overflow-hidden rounded-[14px] border border-line bg-surface-2 shadow-card">
                   {cover && <img src={cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />}
+                  {/* An album with no photos yet: say what to do next. */}
+                  {!a.list.length && (
+                    <span className="absolute inset-0 grid place-content-center justify-items-center gap-2.5 p-3 text-center">
+                      <span className="grid size-10 place-items-center rounded-full bg-ink text-[20px] font-light leading-none text-canvas">+</span>
+                      <span className="text-[13px] font-medium leading-snug">{t('album.continue')}</span>
+                      <span className="text-[11.5px] leading-snug text-muted">{t('album.continueSub')}</span>
+                    </span>
+                  )}
                   <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white backdrop-blur">{a.list.length}</span>
                 </span>
                 <span className="min-w-0 px-0.5">
@@ -599,8 +611,26 @@ function AlbumGrid({ albums, works, loose, max, total, onOpen, onCreate, onMove 
                   {a.hidden && <span className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-accent"><svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>{t('album.hiddenTag')}</span>}
                 </span>
               </motion.button>
+              {/* Delete: the bin asks once more on the card before anything goes. */}
+              {pos >= 0 && (
+                asking === a.id ? (
+                  <span className="absolute inset-x-0 top-0 grid aspect-[4/5] place-content-center justify-items-center gap-2.5 rounded-[14px] bg-black/80 p-3 text-center text-white backdrop-blur-sm">
+                    <span className="text-[13px] font-medium leading-snug">{a.list.length ? t('album.deleteConfirmN', { n: a.list.length }) : t('album.deleteConfirm')}</span>
+                    <span className="flex flex-wrap justify-center gap-2">
+                      <button type="button" disabled={deleting === a.id} onClick={async () => { setDeleting(a.id); try { await onDelete(a.id); } finally { setDeleting(null); setAsking(null); } }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-danger px-4 text-[13px] font-medium text-white">{deleting === a.id && <Spinner className="size-3.5" />}{t('album.deleteYes')}</button>
+                      <button type="button" onClick={() => setAsking(null)} className="h-9 rounded-full border border-white/30 px-4 text-[13px]">{t('studio.w.no')}</button>
+                    </span>
+                  </span>
+                ) : (
+                  <button type="button" onClick={() => setAsking(a.id)} aria-label={t('album.delete')} title={t('album.delete')}
+                    className="absolute left-2 top-2 grid size-8 place-items-center rounded-full bg-black/55 text-white backdrop-blur transition-colors hover:bg-danger">
+                    <svg viewBox="0 0 20 20" className="size-4" aria-hidden><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" /></svg>
+                  </button>
+                )
+              )}
               {/* Order on the profile: move the album one place earlier or later. */}
-              {pos >= 0 && albums.length > 1 && (
+              {pos >= 0 && albums.length > 1 && asking !== a.id && (
                 <span className="absolute right-2 top-2 flex gap-1.5">
                   <button type="button" disabled={pos === 0} onClick={() => onMove(a.id, -1)} aria-label={t('album.moveEarlier')} title={t('album.moveEarlier')} className={arrow}>
                     <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M10 3 5 8l5 5" /></svg>
