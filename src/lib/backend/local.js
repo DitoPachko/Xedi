@@ -337,6 +337,7 @@ export const local = {
       exif: m.exif ?? null,
       position: worksOf(u.id).length,
       hidden: false,
+      review: !!(await meta.review),
       created_at: now(),
     };
     await putBlob(w.full_path, m.full);
@@ -578,6 +579,13 @@ export const local = {
   async introLeft() {
     await ready;
     return Math.max(0, INTRO.slots - introUsed());
+  },
+
+  async reviewWork(workId, ok) {
+    const u = requireUser();
+    if (!isAdmin(u.id)) throw new AuthError('forbidden');
+    Object.assign(db.works[workId], { review: false, hidden: !ok });
+    save();
   },
 
   async setWorkHidden(workId, hidden) {

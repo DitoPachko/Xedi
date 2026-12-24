@@ -62,6 +62,8 @@ create index if not exists works_creator_position on public.works (creator_id, p
 alter table public.works drop column if exists video_path;
 alter table public.works drop column if exists duration_s;
 alter table public.works add column if not exists exif jsonb;
+-- Flagged by the upload check (possibly sexual): saved, but off the site until an admin decides.
+alter table public.works add column if not exists review boolean not null default false;
 delete from public.works where kind <> 'photo';
 alter table public.works drop constraint if exists works_kind_check;
 alter table public.works add constraint works_kind_check check (kind = 'photo');
@@ -341,6 +343,7 @@ begin
   if current_user not in ('anon', 'authenticated') or public.is_admin() then return new; end if;
   new.creator_id := old.creator_id;
   new.hidden     := old.hidden;
+  new.review     := old.review;
   new.featured   := old.featured;
   new.full_path  := old.full_path;
   new.thumb_path := old.thumb_path;
@@ -494,7 +497,7 @@ create policy "works: public reads live" on public.works for select
   using (
     creator_id = auth.uid()
     or public.is_admin()
-    or (not hidden and exists (select 1 from public.profiles p where p.id = creator_id and p.status = 'approved'))
+    or (not hidden and not review and exists (select 1 from public.profiles p where p.id = creator_id and p.status = 'approved'))
   );
 
 drop policy if exists "works: owner inserts" on public.works;
@@ -629,6 +632,21 @@ begin
 end $$;
 drop trigger if exists notify_request on public.requests;
 create trigger notify_request after insert on public.requests for each row execute function private.on_request();
+
+-- A photo the upload check flagged → the admins, to publish or hide it.
+create or replace function private.on_flagged_work() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare p profiles;
+begin
+  if new.review then
+    select * into p from profiles where id = new.creator_id;
+    perform private.notify(jsonb_build_object('kind', 'photo_review', 'to', private.admin_emails(),
+      'photographer', coalesce(nullif(p.name_ka, ''), p.name_en), 'slug', p.slug));
+  end if;
+  return null;
+end $$;
+drop trigger if exists notify_flagged_work on public.works;
+create trigger notify_flagged_work after insert on public.works for each row execute function private.on_flagged_work();
 
 -- New review → the admins.
 create or replace function private.on_review() returns trigger

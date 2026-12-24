@@ -6,6 +6,8 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  // The photo check runs in a module worker (src/lib/check).
+  worker: { format: 'es' },
   build: {
     rollupOptions: {
       output: {

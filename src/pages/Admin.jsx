@@ -15,7 +15,7 @@ import { ALBUMS_MAX, ALBUM_TITLE_MAX, albumCatPatches, cleanAlbums, newAlbumId }
 import { AlbumCatSelect } from '../components/studio/Portfolio';
 
 const ease = [0.16, 1, 0.3, 1];
-const FILTERS = ['pending', 'approved', 'rejected', 'draft', 'paid', 'reviews'];
+const FILTERS = ['photos', 'pending', 'approved', 'rejected', 'draft', 'paid', 'reviews'];
 // Paying photographers come first in the review queue.
 const paidFirst = (a, b) => Number(planOf(b.profile).active) - Number(planOf(a.profile).active);
 const KA_MONTHS = ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'];
@@ -51,7 +51,9 @@ export default function Admin() {
   useEffect(() => { load(); }, [load]);
 
   const inFilter = (r, f) => (f === 'paid' ? !!planOf(r.profile).paid : r.profile.status === f);
-  const counts = useMemo(() => Object.fromEntries(FILTERS.map(f => [f, f === 'reviews' ? reviews.length : rows?.filter(r => inFilter(r, f)).length ?? 0])), [rows, reviews]);
+  // Photos the upload check flagged: off the site until published here.
+  const flagged = useMemo(() => (rows ?? []).flatMap(r => (r.works ?? []).filter(w => w.review && !w.hidden).map(w => ({ ...w, owner: r.profile }))), [rows]);
+  const counts = useMemo(() => Object.fromEntries(FILTERS.map(f => [f, f === 'reviews' ? reviews.length : f === 'photos' ? flagged.length : rows?.filter(r => inFilter(r, f)).length ?? 0])), [rows, reviews, flagged]);
   const visible = (rows?.filter(r => inFilter(r, filter)) ?? []).sort(
     filter === 'paid' ? (a, b) => (a.profile.plan_until ?? '').localeCompare(b.profile.plan_until ?? '') : paidFirst,
   );
@@ -84,7 +86,7 @@ export default function Admin() {
             <button key={f} role="tab" type="button" aria-selected={filter === f} onClick={() => { setFilter(f); setOpen(null); }}
               className={cn('relative inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] transition-colors', filter === f ? 'text-canvas' : 'border border-line bg-surface text-ink/80 hover:text-ink')}>
               {filter === f && <motion.span layoutId="admin-filter" transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-full bg-ink" />}
-              <span className="relative">{f === 'paid' ? t('admin.plan') : f === 'reviews' ? t('rev.title') : t(`st.${f}`)}</span>
+              <span className="relative">{f === 'paid' ? t('admin.plan') : f === 'reviews' ? t('rev.title') : f === 'photos' ? t('admin.photos') : t(`st.${f}`)}</span>
               <span className={cn('relative font-mono text-[11px]', filter === f ? 'text-canvas/70' : 'text-muted')}>{counts[f]}</span>
             </button>
           ))}
@@ -98,7 +100,9 @@ export default function Admin() {
       </p>
 
       <div className="mt-6 grid gap-3">
-        {filter === 'reviews' ? (
+        {filter === 'photos' ? (
+          <PhotoQueue items={flagged} onDecide={(id, ok) => act(() => backend.reviewWork(id, ok))} />
+        ) : filter === 'reviews' ? (
           <ReviewQueue items={reviews} lang={lang}
             onApprove={id => act(() => backend.approveReview(id))}
             onDelete={id => act(() => backend.deleteReview(id))} />
@@ -244,6 +248,38 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
 }
 
 /** Reviews from clients, waiting to be shown or thrown away. */
+/** Flagged photos: look, then publish or hide. Big enough to judge, one tap each. */
+function PhotoQueue({ items, onDecide }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(null);
+  if (!items.length) {
+    return <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-[18px] border border-dashed border-line-2 py-16 text-center text-muted">{t('admin.photosEmpty')}</motion.p>;
+  }
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <AnimatePresence initial={false}>
+        {items.map(w => (
+          <motion.li key={w.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3, ease }}
+            className="overflow-hidden rounded-[16px] border border-line bg-surface shadow-card">
+            <a href={w.full_url || w.thumb_url} target="_blank" rel="noreferrer" className="block aspect-square bg-surface-2">
+              <img src={w.thumb_url} alt="" className="size-full object-cover" />
+            </a>
+            <div className="grid gap-2 p-2.5">
+              <a href={profileHref(w.owner.slug)} className="truncate text-[13px] underline-offset-4 hover:underline">{w.owner.name_ka || w.owner.name_en || w.owner.slug}</a>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button type="button" disabled={!!busy} onClick={async () => { setBusy(w.id); try { await onDecide(w.id, true); } finally { setBusy(null); } }}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-ink text-[12.5px] font-medium text-canvas">{busy === w.id ? <Spinner className="size-3.5" /> : t('admin.photoOk')}</button>
+                <button type="button" disabled={!!busy} onClick={async () => { setBusy(w.id); try { await onDecide(w.id, false); } finally { setBusy(null); } }}
+                  className="h-9 rounded-full border border-danger/40 text-[12.5px] text-danger hover:bg-danger/10">{t('admin.photoNo')}</button>
+              </div>
+            </div>
+          </motion.li>
+        ))}
+      </AnimatePresence>
+    </ul>
+  );
+}
+
 function ReviewQueue({ items, lang, onApprove, onDelete }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(null);

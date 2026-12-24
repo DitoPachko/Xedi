@@ -144,18 +144,18 @@ export default function Pricing() {
   }));
 
   return (
-    <div className="container-x pb-28 pt-24 md:pt-40">
+    <div className="container-x pb-28 pt-24 md:pt-28">
       <header>
         <motion.h1
           initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }}
-          className="pb-[0.1em] text-[clamp(2rem,1.2rem+3.6vw,4.5rem)] font-medium leading-[1]"
+          className="pb-[0.1em] text-[clamp(2rem,1.2rem+2.6vw,3.4rem)] font-medium leading-[1]"
         >
           {t('pricing.title')}
         </motion.h1>
-        <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.08, ease }} className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted md:mt-5 md:text-[17px]">
+        <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.08, ease }} className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted md:mt-3 md:text-[17px]">
           {t('pricing.lede')}
         </motion.p>
-        <div className="mt-6 flex justify-center md:mt-10">
+        <div className="mt-6 flex justify-center md:mt-6">
           <PeriodToggle period={period} setPeriod={setPeriod} />
         </div>
       </header>
@@ -164,7 +164,7 @@ export default function Pricing() {
 
       {have && (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
-          className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-line bg-surface p-4 shadow-card md:mt-10 md:gap-5 md:rounded-[22px] md:p-6">
+          className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-line bg-surface p-4 shadow-card md:mt-6 md:gap-5 md:rounded-[22px] md:p-6">
           <div className="min-w-0 max-w-[60ch]">
             <p className="flex items-start gap-2.5 text-[15px] font-medium leading-snug md:items-center md:text-[16px]">
               <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-ink text-canvas md:mt-0"><CheckIcon className="size-3" /></span>

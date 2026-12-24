@@ -55,6 +55,14 @@ export function compose(b) {
         rows: [['ფოტოგრაფი', who], ['ვინ', b.client], ['შეფასება', '★'.repeat(Number(b.rating) || 0)], ['ტექსტი', b.message]],
         button: ['ადმინში გახსნა', `${SITE}/admin`],
       };
+    case 'photo_review':
+      return {
+        subject: `ფოტო განხილვაზეა: ${who}`,
+        title: 'ახალი ფოტო ელოდება განხილვას',
+        lead: 'ატვირთვისას ავტომატურმა შემოწმებამ შესაძლო მგრძნობიარე შინაარსი შენიშნა. ფოტო საიტზე არ ჩანს, სანამ არ გამოაქვეყნებ.',
+        rows: [['ფოტოგრაფი', who], ['პროფილი', b.slug ? `photohub.ge/${b.slug}` : '']],
+        button: ['ადმინში გახსნა', `${SITE}/admin`],
+      };
     case 'profile':
       return {
         subject: `ახალი პროფილი: ${who}`,

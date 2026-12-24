@@ -86,7 +86,7 @@ export function missing(profile, works) {
   if (!profile.bio_ka && !profile.bio_en) m.push('bio');
   if (!profile.phone && !profile.instagram) m.push('contact');
   if (!profile.avatar_path) m.push('avatar');
-  if (works.filter(w => !w.hidden).length < MIN_WORKS) m.push('works');
+  if (works.filter(w => !w.hidden && !w.review).length < MIN_WORKS) m.push('works');
   return m;
 }
 
@@ -95,7 +95,7 @@ export function missing(profile, works) {
  * requirements from missing() are marked `required`. Works count partially.
  */
 export function completeness(profile, works) {
-  const visible = works.filter(w => !w.hidden).length;
+  const visible = works.filter(w => !w.hidden && !w.review).length;
   const pkgs = Array.isArray(profile.packages) ? profile.packages : [];
   const items = [
     { key: 'name', weight: 10, tab: 'profile', required: true, progress: profile.name_ka || profile.name_en ? 1 : 0 },
@@ -123,7 +123,7 @@ export const normalizePhone = p => {
 };
 export const cleanInstagram = s => (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '');
 
-/** Albums: [{ id, title, cat?, cover?, place?, date?, note?, hidden? }] kept on the profile, in the
+/** Albums: [{ id, title, cat?, catText?, cover?, place?, date?, note?, hidden? }] kept on the profile, in the
  *  order the photographer set; each photo points at one with album_id. cat: the album's genre;
  *  cover: the id of the photo shown first; place / date ("2026-06") / note: a line about the shoot;
  *  hidden: not on the profile, only for whoever has the album's link. */
@@ -137,6 +137,8 @@ export const albumCatPatches = (works, albumId, cat) => (!cat ? [] : works
   .filter(w => w.album_id === albumId && !(w.categories ?? []).includes(cat))
   .map(w => ({ id: w.id, categories: [...(w.categories ?? []).filter(c => c !== 'other'), cat] })));
 export const ALBUM_PLACE_MAX = 60;
+/** A category the photographer writes themselves, when none of the site's fits. */
+export const ALBUM_CAT_MAX = 40;
 export const ALBUM_NOTE_MAX = 200;
 export const newAlbumId = () => `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -168,6 +170,7 @@ export function toCreator(p, works) {
     avatar: p.avatar_url ?? null,
     albums: cleanAlbums(p.albums).map(a => ({
       id: a.id, title: { ka: a.title, en: a.title }, cat: typeof a.cat === 'string' ? a.cat : null,
+      catText: typeof a.catText === 'string' ? a.catText.slice(0, ALBUM_CAT_MAX) : '',
       cover: typeof a.cover === 'string' ? a.cover : null,
       place: typeof a.place === 'string' ? a.place.slice(0, ALBUM_PLACE_MAX) : '',
       date: typeof a.date === 'string' && /^\d{4}(-\d{2})?$/.test(a.date) ? a.date : '',
@@ -179,7 +182,7 @@ export function toCreator(p, works) {
     verified: !!p.verified,
     busy: futureDates(p.busy_dates),
   };
-  creator.works = works.filter(w => !w.hidden).slice(0, limit.works).map((w, i) => ({
+  creator.works = works.filter(w => !w.hidden && !w.review).slice(0, limit.works).map((w, i) => ({
     id: w.id,
     no: String(200 + i).padStart(3, '0'),
     creator,

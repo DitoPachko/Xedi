@@ -272,6 +272,7 @@ export function createSupabaseBackend(url, key) {
           height: m.height,
           tone: m.tone,
           exif: m.exif ?? null,
+          review: !!(await meta.review),
           position: count ?? 0,
           ...paths,
         }).select().single();
@@ -491,6 +492,13 @@ export function createSupabaseBackend(url, key) {
       const { data, error } = await sb.rpc('intro_offers_left');
       if (error) return null;
       return data;
+    },
+
+    /** Admin: a photo waiting for review is shown (ok) or hidden. */
+    async reviewWork(workId, ok) {
+      const { error } = await sb.from('works').update({ review: false, hidden: !ok }).eq('id', workId);
+      if (error) fail(error);
+      emit();
     },
 
     async setWorkHidden(workId, hidden) {
