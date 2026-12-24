@@ -105,7 +105,7 @@ export default function ProfileForm({ backend, profile, onSaved }) {
             <div className="grid max-w-md gap-2">
               <Input label={t('auth.username')} prefix="photohub.ge/" value={profile.slug ?? ''} readOnly onFocus={e => e.currentTarget.select()}
                 suffix={<svg viewBox="0 0 16 16" className="size-3.5 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>} />
-              <p className="text-[13px] leading-relaxed text-muted">
+              <p data-pay className="text-[13px] leading-relaxed text-muted">
                 {t('studio.f.linkLocked')}{' '}
                 <a href="/pricing" className="font-medium text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-ink">{t('studio.f.linkUpgrade')}</a>
               </p>
@@ -115,6 +115,7 @@ export default function ProfileForm({ backend, profile, onSaved }) {
       </Card>
 
       <NewsletterCard backend={backend} profile={profile} onSaved={onSaved} />
+      <DeleteAccountCard backend={backend} />
 
       <SaveBar dirty={form.dirty} saving={form.saving} saved={form.saved} error={form.error && form.error.code !== 'phone' ? errorText(form.error) : null} onSave={form.save} onReset={form.reset} />
     </div>
@@ -133,6 +134,41 @@ function NewsletterCard({ backend, profile, onSaved }) {
     <Card>
       <CardTitle sub={t('studio.f.newsletterSub')}>{t('studio.f.newsletter')}</CardTitle>
       <Toggle checked={on} onChange={toggle} label={t('auth.newsletter')} />
+    </Card>
+  );
+}
+
+/** Deletes the account for good, after a second, clearly worded tap. */
+function DeleteAccountCard({ backend }) {
+  const { t } = useI18n();
+  const errorText = useErrorText();
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const go = async () => {
+    setBusy(true);
+    setError(null);
+    try { await backend.deleteAccount(); location.replace('/'); } catch (err) { setError(errorText(err)); setBusy(false); }
+  };
+  return (
+    <Card>
+      <CardTitle sub={t('studio.del.sub')}>{t('studio.del.title')}</CardTitle>
+      {!ask ? (
+        <button type="button" onClick={() => setAsk(true)} className="h-10 rounded-full border border-danger/40 px-5 text-[13.5px] font-medium text-danger transition-colors hover:border-danger hover:bg-danger/10">
+          {t('studio.del.btn')}
+        </button>
+      ) : (
+        <div className="grid gap-3 rounded-2xl border border-danger/40 bg-danger/[0.06] p-4">
+          <p className="text-[14px] leading-relaxed">{t('studio.del.sure')}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={go} disabled={busy} className="inline-flex h-10 items-center gap-2 rounded-full bg-danger px-5 text-[13.5px] font-medium text-white disabled:opacity-60">
+              {busy && <Spinner className="size-4" />}{t('studio.del.yes')}
+            </button>
+            <button type="button" onClick={() => setAsk(false)} disabled={busy} className="h-10 rounded-full border border-line bg-surface px-5 text-[13.5px] font-medium">{t('studio.del.no')}</button>
+          </div>
+          {error && <p className="text-[13px] text-danger" role="alert">{error}</p>}
+        </div>
+      )}
     </Card>
   );
 }

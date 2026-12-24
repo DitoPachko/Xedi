@@ -9,6 +9,7 @@ import { cn } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
 import { Input, Notice, Segmented, Select, Spinner, useErrorText } from '../components/studio/ui';
+import { IS_APP } from '../lib/native';
 
 const ease = [0.16, 1, 0.3, 1];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -167,7 +168,8 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
 
   return (
     <form onSubmit={submit} noValidate className="mt-6 grid gap-4">
-      {/* Google first: the quickest way in, ringed in Google's four colours */}
+      {/* Google first: the quickest way in, ringed in Google's four colours (website only for now: the app signs in by email) */}
+      {!IS_APP && <>
       <span className="block rounded-full bg-[linear-gradient(90deg,#4285F4_0%,#4285F4_22%,#EA4335_40%,#FBBC05_60%,#34A853_78%,#34A853_100%)] p-[2px] shadow-card">
         <button
           type="button"
@@ -182,6 +184,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
       <div className="flex items-center gap-4 text-[12px] text-muted" aria-hidden>
         <span className="h-px flex-1 bg-line" />{t('auth.orEmail')}<span className="h-px flex-1 bg-line" />
       </div>
+      </>}
 
       <AnimatePresence initial={false}>
         {signup && (

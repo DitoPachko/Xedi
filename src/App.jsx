@@ -12,6 +12,7 @@ import Footer from './sections/Footer';
 import { AuthProvider } from './lib/auth';
 import { CatalogProvider } from './data/store';
 import { ShortlistProvider } from './lib/shortlist';
+import { IS_APP } from './lib/native';
 
 // Account pages load on demand: visitors who only browse never download them.
 const loadProfile = () => import('./pages/CreatorProfile');
@@ -119,7 +120,7 @@ function Shell() {
     about: () => <Legal page="about" />,
     terms: () => <Legal page="terms" />,
     privacy: () => <Legal page="privacy" />,
-    pricing: () => <Pricing />,
+    pricing: () => (IS_APP ? <Home /> : <Pricing />),   // nothing is bought in the phone app
     browse: () => <Browse cat={route.cat} city={route.city} />,
     notFound: () => <NotFound />,
   }[route.name] ?? (() => <Home />);

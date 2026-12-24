@@ -98,6 +98,7 @@ export const LEGAL = {
         },
       },
       {
+        pay: true,                     // left out in the phone app (nothing is bought there)
         h: { ka: '5. ფასიანი გეგმები', en: '5. Paid plans' },
         p: {
           ka: [
@@ -121,6 +122,7 @@ export const LEGAL = {
         },
       },
       {
+        pay: true,                     // left out in the phone app (nothing is bought there)
         h: { ka: '6. გამოწერის გაუქმება და თანხის დაბრუნება', en: '6. Cancellation and refunds' },
         p: {
           ka: [

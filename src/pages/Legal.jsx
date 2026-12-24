@@ -3,6 +3,7 @@ import { useI18n } from '../lib/i18n';
 import { BRAND } from '../lib/brand';
 import { cn } from '../lib/util';
 import { LEGAL, LEGAL_UPDATED } from '../data/legal';
+import { IS_APP } from '../lib/native';
 
 const ease = [0.16, 1, 0.3, 1];
 const PAGES = ['about', 'terms', 'privacy'];
@@ -59,7 +60,7 @@ export default function Legal({ page }) {
         </header>
 
         <div className="grid gap-12">
-          {doc.sections.map((s, i) => (
+          {doc.sections.filter(s => !(IS_APP && s.pay)).map((s, i) => (
             <section key={i} id={`${page}-${i + 1}`} className="grid scroll-mt-28 gap-4 border-t border-line pt-6">
               <h2 className="text-[19px] font-medium tracking-[-0.015em]">{L(s.h)}</h2>
               {L(s.p).map((para, j) => <p key={j} className="max-w-[62ch] text-[15.5px] leading-[1.75] text-ink/85">{para}</p>)}

@@ -4,6 +4,7 @@ import { useI18n } from '../../lib/i18n';
 import { PLANS, lastDays, planOf } from '../../lib/plans';
 import { cn, fmtDay } from '../../lib/util';
 import { Card, Spinner } from './ui';
+import { IS_APP } from '../../lib/native';
 
 const DAYS = 30;
 const KINDS = ['view', 'phone', 'whatsapp', 'instagram', 'email', 'request'];
@@ -47,7 +48,7 @@ export default function Stats({ backend, profile, works = 0 }) {
         <p className="meta mb-4">{t('stats.title')}</p>
         {totals}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-[60ch] text-[13.5px] text-muted">{t('stats.locked')}</p>
+          {!IS_APP && <p className="max-w-[60ch] text-[13.5px] text-muted">{t('stats.locked')}</p>}
           <a href="/pricing" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-canvas shadow-btn transition-transform active:scale-[0.97]">
             {t('studio.plan.see')} <span aria-hidden>→</span>
           </a>

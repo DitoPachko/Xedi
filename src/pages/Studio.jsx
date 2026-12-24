@@ -27,10 +27,14 @@ import { JoinInvite, StudioTeam } from '../components/studio/Team';
 import { PausedBanner } from '../components/studio/PauseCard';
 import ScrollTabs from '../components/ScrollTabs';
 import Onboarding, { resetOnboarded, shouldOnboard } from '../components/studio/Onboarding';
+import { IS_APP } from '../lib/native';
 
 const ease = [0.16, 1, 0.3, 1];
 // packages (with gear and stats side by side), the calendar, then the plan and payments, then requests
 const TABS = ['portfolio', 'packages', 'calendar', 'overview', 'requests'];
+// The phone app has no plan and payments section, and shows requests only where the plan has them
+// (nothing is bought in the app).
+const tabsFor = profile => TABS.filter(k => !IS_APP || (k !== 'overview' && (k !== 'requests' || !!PLANS[planOf(profile).id]?.requests)));
 // room taken at the top: the menu bar, plus the sticky section row on computers
 // (on phones the section bar sits at the bottom of the screen)
 const offsetTop = () => (typeof innerWidth !== 'undefined' && innerWidth >= 768 ? 150 : 96);
@@ -41,6 +45,7 @@ export default function Studio() {
   const { backend, user, profile, setProfile, refresh, profileReady, profileError, checkAlerts, loading } = useAuth();
   const { navigate } = useRouter();
   const { reload } = useCatalog();
+  const tabs = tabsFor(profile);
   const [tab, setTab] = useState('portfolio');
   // while an album is open, only the portfolio shows (the other sections only got in the way)
   const [albumOpen, setAlbumOpen] = useState(false);
@@ -76,12 +81,12 @@ export default function Studio() {
       raf = 0;
       if (Date.now() < lock.current) return;
       const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      let current = TABS[0];
-      for (const k of TABS) {
+      let current = tabs[0];
+      for (const k of tabs) {
         const el = document.getElementById(`studio-${k}`);
         if (el && el.getBoundingClientRect().top <= offsetTop() + 40) current = k;
       }
-      setTab(atEnd ? TABS[TABS.length - 1] : current);
+      setTab(atEnd ? tabs[tabs.length - 1] : current);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(spy); };
     addEventListener('scroll', onScroll, { passive: true });
@@ -301,7 +306,7 @@ export default function Studio() {
       </header>
 
       {/* phones: the sections in a bar at the bottom of the screen, always in reach */}
-      <TabDock tab={tab} onChange={pickTab} unread={unread} dockRef={dockRef} />
+      <TabDock tabs={tabs} tab={tab} onChange={pickTab} unread={unread} dockRef={dockRef} />
 
       <PaymentReturn backend={backend} onDone={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
       <JoinInvite backend={backend} onJoined={() => { backend.getProfile().then(setProfile).catch(() => {}); reload(); }} />
@@ -317,17 +322,19 @@ export default function Studio() {
           layoutId="studio-tab"
           value={tab}
           onChange={pickTab}
-          items={TABS.map(k => ({ id: k, label: t(`studio.tab.${k}`), count: k === 'portfolio' ? works.length : undefined, badge: k === 'requests' ? unread : 0 }))}
+          items={tabs.map(k => ({ id: k, label: t(`studio.tab.${k}`), count: k === 'portfolio' ? works.length : undefined, badge: k === 'requests' ? unread : 0 }))}
         />
       </nav>
 
       <div className="container-x mt-5 grid gap-8 md:mt-6 md:gap-10">
         {/* plan and payments with requests beside it: one row on wide screens */}
-        {TABS.filter(k => k !== 'requests').map((k, i) => k === 'overview' ? (
-          <div key={k} className="grid min-h-[calc(100svh-190px)] content-start gap-8 border-t-2 border-ink/25 pt-8 md:gap-10 md:pt-10 lg:grid-cols-2 lg:gap-5">
+        {tabs.filter(k => k !== 'requests').map((k, i) => k === 'overview' ? (
+          <div key={k} className="grid min-h-[calc(100svh-190px)] content-start gap-6 border-t-2 border-ink/25 pt-6 md:gap-8 md:pt-8 lg:grid-cols-2 lg:gap-5">
             {['overview', 'requests'].map((k, j) => section(k, j))}
           </div>
         ) : section(k, i))}
+        {/* the phone app: requests (if the plan has them) on their own, as there is no plan section to sit beside */}
+        {IS_APP && tabs.includes('requests') && <div className="min-h-[calc(100svh-190px)]">{section('requests', 1)}</div>}
 
         {/* phones: log out at the end of the page */}
         <button type="button" onClick={() => backend.signOut().then(() => navigate(''))} className="mx-auto mt-12 flex h-11 items-center gap-2 rounded-full border border-line px-6 text-[14px] text-muted transition-colors active:bg-surface-2 md:hidden">
@@ -486,12 +493,12 @@ const TAB_ICONS = {
 };
 
 /** Phones: the sections as a bar at the bottom of the screen; a tap glides to the section. */
-function TabDock({ tab, onChange, unread, dockRef }) {
+function TabDock({ tabs, tab, onChange, unread, dockRef }) {
   const { t } = useI18n();
   return (
     <nav ref={dockRef} aria-label={t('nav.studio')} className="fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-30 md:hidden">
       <div role="tablist" className="flex gap-1 rounded-full border border-line bg-surface/92 p-1.5 shadow-lift backdrop-blur-md">
-        {TABS.map(k => {
+        {tabs.map(k => {
           const on = k === tab;
           return (
             <button
@@ -597,6 +604,7 @@ function ProfileCard({ backend, profile, works, todo, onSaved, go, onSetup, clas
 
 /** Reminder a week before a paid plan ends, and a calm note once it has. */
 function PlanBanner({ profile }) {
+  if (IS_APP) return null;                               // renewing happens on the website
   const { t, lang } = useI18n();
   const p = planOf(profile);
   if (!p.endingSoon && !p.ended) return null;

@@ -1,0 +1,12 @@
+{
+  "appId": "ge.photohub.app",
+  "appName": "Photohub",
+  "webDir": "dist",
+  "backgroundColor": "#141413",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never", "scheme": "Photohub" },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#141413", "showSpinner": false },
+    "Keyboard": { "resize": "native" }
+  }
+}
