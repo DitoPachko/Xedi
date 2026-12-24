@@ -851,8 +851,8 @@ end $$;
 -- When a photographer pays by hand, the bank is asked to keep the card for automatic
 -- charges (api/pay/create.js). Once a day the database wakes api/pay/renew, which
 -- charges the card of every plan that ends today or tomorrow. BOG charges the same
--- amount, plan and period as the payment the card was saved on. Two tries per
--- period; after the second failure an email asks to pay by hand. Cancelling in the
+-- amount, plan and period as the payment the card was saved on. Five tries per
+-- period, one a day; after the fifth failure an email asks to pay by hand. Cancelling in the
 -- dashboard (auto_renew = false) stops it.
 alter table public.payments add column if not exists card_saved boolean not null default false;
 alter table public.payments add column if not exists auto boolean not null default false;
@@ -887,14 +887,14 @@ begin
   for p in
     select id, plan_until from profiles
     where auto_renew and plan in ('standard', 'pro', 'max') and studio_lead is null
-      and plan_until between current_date and current_date + 1
+      and plan_until between current_date - 3 and current_date + 1
   loop
     src := private.renewal_source(p.id);
     continue when src.id is null;
-    -- once per period: not after a charge went through, not while one is still waiting, not after two tries
+    -- once per period: not after a charge went through, not while one is still waiting, not after five tries (one a day)
     continue when exists (select 1 from payments where profile_id = p.id and auto and for_until = p.plan_until and status = 'completed');
     continue when exists (select 1 from payments where profile_id = p.id and auto and for_until = p.plan_until and status = 'created' and created_at > now() - interval '20 hours');
-    continue when (select count(*) from payments where profile_id = p.id and auto and for_until = p.plan_until) >= 2;
+    continue when (select count(*) from payments where profile_id = p.id and auto and for_until = p.plan_until) >= 5;
     insert into payments (profile_id, plan, period, amount, intro, auto, parent_order, for_until)
     values (p.id, src.plan, src.period, src.amount, false, true, src.bog_order_id, p.plan_until)
     returning id into v_id;
@@ -921,10 +921,10 @@ grant execute on function public.pay_fail(text, uuid) to anon, authenticated;
 create or replace function private.on_payment_rejected() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  -- Every failed try gets an email: the first says we try again tomorrow, the second asks to pay by hand.
+  -- Every failed try gets an email: tries 1-4 say we try again tomorrow, the fifth asks to pay by hand.
   if new.auto and new.status = 'rejected' and old.status = 'created' then
     perform private.notify(jsonb_build_object('kind',
-      case when (select count(*) from payments where profile_id = new.profile_id and auto and for_until = new.for_until) >= 2 then 'renew_failed' else 'renew_retry' end,
+      case when (select count(*) from payments where profile_id = new.profile_id and auto and for_until = new.for_until) >= 5 then 'renew_failed' else 'renew_retry' end,
       'to', (select jsonb_build_array(email) from auth.users where id = new.profile_id),
       'photographer', (select coalesce(nullif(name_ka, ''), name_en) from profiles where id = new.profile_id),
       'plan', new.plan, 'period', new.period, 'amount', new.amount, 'until', new.for_until));
