@@ -29,10 +29,10 @@ export const LEGAL = {
         h: { ka: 'კლიენტებისთვის', en: 'For clients' },
         p: {
           ka: [
-            'ეძებ ფოტოგრაფს ქორწილისთვის, პორტრეტისთვის, ბიზნესისთვის თუ სხვა გადაღებისთვის? აქ ნახავ ნამუშევრებს ალბომებად, ფასებსა და პაკეტებს, თავისუფალ დღეებსა და სხვა კლიენტების შეფასებებს. ფოტოგრაფს პირდაპირ უკავშირდები. ეს შენთვის ყოველთვის უფასოა.',
+            'ეძებ ფოტოგრაფს ქორწილისთვის, პორტრეტისთვის, ბიზნესისთვის თუ სხვა გადაღებისთვის? აქ ნახავ ნამუშევრებს ალბომებად, ფასებსა და პაკეტებს, თავისუფალ დღეებსა და სხვა კლიენტების შეფასებებს. ფოტოგრაფს პირდაპირ უკავშირდები. ნამუშევრების ნახვა და ფოტოგრაფთან დაკავშირება უფასოა.',
           ],
           en: [
-            'Looking for a photographer for a wedding, a portrait, your business or any other shoot? Here you see their work in albums, rates and packages, free dates and other clients’ reviews. You contact the photographer directly. It is always free for you.',
+            'Looking for a photographer for a wedding, a portrait, your business or any other shoot? Here you see their work in albums, rates and packages, free dates and other clients’ reviews. You contact the photographer directly. Browsing and contacting photographers is free.',
           ],
         },
       },
@@ -44,17 +44,6 @@ export const LEGAL = {
           ],
           en: [
             'Your page at one link: your portfolio in albums, rates and packages, gear, booked dates and contacts. Send the link to clients and put it on Instagram, and clients find you by genre and city.',
-          ],
-        },
-      },
-      {
-        h: { ka: 'შუამავლის გარეშე', en: 'No middlemen' },
-        p: {
-          ka: [
-            `კლიენტი ფოტოგრაფს პირდაპირ უკავშირდება: ტელეფონით, WhatsApp-ით, Telegram-ით ან Instagram-ით. ${BRAND.ka} არ ერევა მათ შეთანხმებაში.`,
-          ],
-          en: [
-            `Clients reach photographers directly by phone, WhatsApp, Telegram or Instagram. ${BRAND.en} stays out of the deal.`,
           ],
         },
       },
@@ -71,8 +60,8 @@ export const LEGAL = {
       {
         h: { ka: '1. სერვისი', en: '1. The service' },
         p: {
-          ka: [`${BRAND.ka} არის კატალოგი. ჩვენ არ ვართ ფოტოგრაფების დამსაქმებელი, აგენტი ან შეკვეთის მხარე. ფოტოგრაფსა და კლიენტს შორის ყველა შეთანხმება, გადახდა და დავა მათ შორის რჩება.`],
-          en: [`${BRAND.en} is a catalogue. We are not the photographers' employer, agent or a party to any booking. Every agreement, payment and dispute between a photographer and a client stays between them.`],
+          ka: [`${BRAND.ka} არის კატალოგი. ჩვენ არ ვართ ფოტოგრაფების დამსაქმებელი ან აგენტი. ფოტოგრაფსა და კლიენტს შორის შეთანხმებაზე, გადაღების ხარისხსა და დავებზე პასუხისმგებლები თავად არიან, თუ ამ წესებში სხვა რამ არ არის მითითებული.`],
+          en: [`${BRAND.en} is a catalogue. We are not the photographers' employer or agent. Photographers and clients are responsible for their agreements, the quality of the shoot and any disputes between them, unless these terms say otherwise.`],
         },
       },
       {
@@ -112,7 +101,7 @@ export const LEGAL = {
         h: { ka: '5. ფასიანი გეგმები', en: '5. Paid plans' },
         p: {
           ka: [
-            `კლიენტებისთვის ${BRAND.ka} უფასოა. ფოტოგრაფებს აქვთ გეგმები: „უფასო“ (15 ფოტო, 1 პაკეტი, 1 ალბომი), „ეკონომი“ (10 ₾ თვეში ან 100 ₾ წელიწადში; 50 ფოტო, 3 პაკეტი, 5 ალბომი, თავისუფალი დღეების კალენდარი), „Pro“ (39 ₾ თვეში ან 390 ₾ წელიწადში, ფასდაკლებით 49 ₾-ისა და 490 ₾-ის ნაცვლად; 1000 ფოტო, 6 პაკეტი, 30 ალბომი, კლიენტის მოთხოვნის ფორმა, დეტალური სტატისტიკა, Pro-ს ნიშანი), „Max“ (149 ₾ თვეში ან 1490 ₾ წელიწადში; 10 000 ფოტო, ულიმიტო ალბომები და პაკეტები, პირველი ადგილი სიაში და ფიდში, მთავარ გვერდზე ჩვენება რიგრიგობით, Max-ის ნიშანი; თითო ჟანრში მაქსიმუმ 3 ფოტოგრაფი: თუ შენს მთავარ ჟანრში 3 ადგილი დაკავებულია, Max-ის ყიდვა ვერ მოხერხდება, სანამ ადგილი არ გათავისუფლდება, ხოლო უკვე მოქმედი Max-ის გაგრძელებაზე ეს არ მოქმედებს) და „Studio“ (99 ₾ თვეში ან 990 ₾ წელიწადში; 3 ფოტოგრაფამდე, თითოეულს Pro-ს შესაძლებლობებით). ფასები მოცემულია ლარში. მიმდინარე ფასები და შესაძლებლობები ყოველთვის ჩანს გვერდზე „ფასები“. უფრო მაღალ გეგმაზე გადასვლისას მიმდინარე გეგმის გამოუყენებელი დღეები ახალ გეგმაზე მათი ღირებულების პროპორციულად გადაითვლება.`,
+            `ნამუშევრების ნახვა და ფოტოგრაფთან დაკავშირება კლიენტებისთვის უფასოა. ფოტოგრაფებს აქვთ გეგმები: „უფასო“ (15 ფოტო, 1 პაკეტი, 1 ალბომი), „ეკონომი“ (10 ₾ თვეში ან 100 ₾ წელიწადში; 50 ფოტო, 3 პაკეტი, 5 ალბომი, თავისუფალი დღეების კალენდარი), „Pro“ (39 ₾ თვეში ან 390 ₾ წელიწადში, ფასდაკლებით 49 ₾-ისა და 490 ₾-ის ნაცვლად; 1000 ფოტო, 6 პაკეტი, 30 ალბომი, კლიენტის მოთხოვნის ფორმა, დეტალური სტატისტიკა, Pro-ს ნიშანი), „Max“ (149 ₾ თვეში ან 1490 ₾ წელიწადში; 10 000 ფოტო, ულიმიტო ალბომები და პაკეტები, პირველი ადგილი სიაში და ფიდში, მთავარ გვერდზე ჩვენება რიგრიგობით, Max-ის ნიშანი; თითო ჟანრში მაქსიმუმ 3 ფოტოგრაფი: თუ შენს მთავარ ჟანრში 3 ადგილი დაკავებულია, Max-ის ყიდვა ვერ მოხერხდება, სანამ ადგილი არ გათავისუფლდება, ხოლო უკვე მოქმედი Max-ის გაგრძელებაზე ეს არ მოქმედებს) და „Studio“ (99 ₾ თვეში ან 990 ₾ წელიწადში; 3 ფოტოგრაფამდე, თითოეულს Pro-ს შესაძლებლობებით). ფასები მოცემულია ლარში. მიმდინარე ფასები და შესაძლებლობები ყოველთვის ჩანს გვერდზე „ფასები“. უფრო მაღალ გეგმაზე გადასვლისას მიმდინარე გეგმის გამოუყენებელი დღეები ახალ გეგმაზე მათი ღირებულების პროპორციულად გადაითვლება.`,
             'გადახდა ხდება საქართველოს ბანკის დაცულ გვერდზე: ბარათით, Apple Pay-ით, Google Pay-ით ან საქართველოს ბანკის აპლიკაციით. ბარათის მონაცემებს ჩვენ ვერ ვხედავთ და არ ვინახავთ: ავტომატური განახლებისთვის ბარათს, შენი თანხმობით, საქართველოს ბანკი ინახავს, ჩვენთან კი რჩება მხოლოდ ბანკის მიერ მინიჭებული გადახდის ნომერი (იხ. „კონფიდენციალურობა“). გადახდისთანავე გეგმა ირთვება და კაბინეტში დაინახავ მის ბოლო დღეს.',
             'ფასიანი გეგმა ავტომატურად განახლდება ყოველი პერიოდის (თვის ან წლის) ბოლოს, იმავე ბარათიდან და იმავე თანხით, რაც გადაიხადე. თანხა ჩამოიჭრება გეგმის ბოლო დღის წინა დღეს; ჩამოჭრამდე 3 დღით ადრე ელფოსტით შეგახსენებთ თანხასა და თარიღს. ავტომატური განახლება შეგიძლია ნებისმიერ დროს გააუქმო კაბინეტში: გეგმა გადახდილი პერიოდის ბოლომდე მოქმედებს და მეტი თანხა აღარ ჩამოიჭრება. თუ ჩამოჭრა ვერ მოხერხდა, ყოველდღე ხელახლა ვცდით, სულ 5-ჯერ, და ყოველ ჯერზე ელფოსტით გაცნობებთ. მეხუთე წარუმატებელი ცდის შემდეგ ავტომატური ცდა ჩერდება და ელფოსტით გამოგიგზავნით ბმულს ხელით გადასახდელად. სანამ გადახდა არ შესრულდება, ბოლო დღის შემდეგ პროფილი უფასო გეგმაზე გადადის. არაფერი იშლება: ჩანს პირველი 15 ფოტო, 1 პაკეტი და 1 ალბომი, დანარჩენი შენახულია და გეგმის განახლებისთანავე ისევ გამოჩნდება.',
             'გეგმა ცვლის ფოტოგრაფის ადგილს საიტზე: სიაში ჯერ Max-ის ფოტოგრაფები ჩანან, შემდეგ Pro, ეკონომი და ბოლოს უფასო პროფილები. Max-ის ფოტოგრაფების რამდენიმე ფოტო ნამუშევრების დასაწყისშიც ჩანს.',
@@ -121,7 +110,7 @@ export const LEGAL = {
             'ფასები შეიძლება შეიცვალოს. ცვლილება არ ეხება უკვე გადახდილ პერიოდს და არც შენს ავტომატურ განახლებას: ის იმავე თანხით გრძელდება, სანამ არ გააუქმებ ან გეგმას არ შეცვლი.',
           ],
           en: [
-            `${BRAND.en} is free for clients. Photographers have these plans: Free (15 photos, 1 package, 1 album), Economy (10 ₾ a month or 100 ₾ a year; 50 photos, 3 packages, 5 albums, a free-days calendar), Pro (39 ₾ a month or 390 ₾ a year, on sale from 49 ₾ and 490 ₾; 1,000 photos, 6 packages, 30 albums, the client request form, detailed statistics, a Pro badge), Max (149 ₾ a month or 1,490 ₾ a year; 10,000 photos, unlimited albums and packages, first place in the list and the feed, shown on the home page in rotation, a Max badge; at most 3 photographers per genre: if all 3 places in your main genre are taken, Max cannot be bought until one frees up, and this never affects renewing a Max plan you already have) and Studio (99 ₾ a month or 990 ₾ a year; up to 3 photographers, each with Pro features). Prices are in Georgian lari. Current prices and features are always on the Pricing page. When moving up to a higher plan, the unused days of the current plan carry over to the new one in proportion to their value.`,
+            `Browsing and contacting photographers is free for clients. Photographers have these plans: Free (15 photos, 1 package, 1 album), Economy (10 ₾ a month or 100 ₾ a year; 50 photos, 3 packages, 5 albums, a free-days calendar), Pro (39 ₾ a month or 390 ₾ a year, on sale from 49 ₾ and 490 ₾; 1,000 photos, 6 packages, 30 albums, the client request form, detailed statistics, a Pro badge), Max (149 ₾ a month or 1,490 ₾ a year; 10,000 photos, unlimited albums and packages, first place in the list and the feed, shown on the home page in rotation, a Max badge; at most 3 photographers per genre: if all 3 places in your main genre are taken, Max cannot be bought until one frees up, and this never affects renewing a Max plan you already have) and Studio (99 ₾ a month or 990 ₾ a year; up to 3 photographers, each with Pro features). Prices are in Georgian lari. Current prices and features are always on the Pricing page. When moving up to a higher plan, the unused days of the current plan carry over to the new one in proportion to their value.`,
             'Payment is made on the Bank of Georgia\'s secure page: by card, Apple Pay, Google Pay or the Bank of Georgia app. We never see or store card details: for automatic renewal, the Bank of Georgia keeps the card with your consent, and we keep only the payment number the bank assigns (see Privacy). The plan switches on as soon as the payment goes through, and your dashboard shows its last day.',
             'Paid plans renew automatically at the end of each period (month or year), from the same card and for the same amount you paid. The charge is made the day before the plan\'s last day; we email you the amount and date 3 days before. You can cancel automatic renewal in your dashboard at any time: the plan stays on until the end of the paid period and nothing more is charged. If a charge fails we try again every day, 5 times in all, and email you each time. After the fifth failed try the automatic attempts stop and we email you a link to pay by hand. Until a payment goes through, after the last day the profile moves to Free. Nothing is deleted: the first 15 photos, 1 package and 1 album stay visible, and the rest are kept and shown again as soon as the plan is renewed.',
             'Your plan sets where you appear: Max photographers are listed first, then Pro, Economy and finally free pages. A few photos of Max photographers also lead the works feed.',

@@ -71,7 +71,7 @@ async function browseMeta(cat, city, origin) {
   return {
     title: `${title} | photohub.ge`,
     description: list.length
-      ? `${title}: ${facts}. ნახე ნამუშევრები და ფასები, დაუკავშირდი პირდაპირ, საკომისიოს გარეშე.`
+      ? `${title}: ${facts}. ნახე ნამუშევრები და ფასები, დაუკავშირდი პირდაპირ.`
       : `${title}. ნახე ნამუშევრები და ფასები photohub.ge-ზე და დაუკავშირდი ფოტოგრაფს პირდაპირ.`,
     image: `${origin}/og.jpg`,
     path,

@@ -1,5 +1,5 @@
 /**
- * Plans for photographers. Clients never pay.
+ * Plans for photographers.
  *
  * Payment is manual for now: a photographer pays by bank transfer and an
  * admin sets their plan and an end date. Paid plans renew automatically until cancelled in the studio. 

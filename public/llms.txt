@@ -1,6 +1,6 @@
 # photohub.ge
 
-> photohub.ge is a catalogue of photographers in Georgia (the country). Clients browse portfolios, prices and free dates, then contact a photographer directly: by phone, Instagram or a request form. There is no commission and no middleman; clients never pay photohub.ge. The site is in Georgian, with an English version.
+> photohub.ge is a catalogue of photographers in Georgia (the country). Clients browse portfolios, prices and free dates, then contact a photographer directly: by phone, Instagram or a request form. The site is in Georgian, with an English version.
 
 ## What you can find
 
