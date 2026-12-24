@@ -165,11 +165,13 @@ export function Availability({ available, compact = false }) {
   );
 }
 
-/** Pro and Max photographers get a thin coloured ring around their photo: orange for Pro, red for Max. */
+/** Pro (and Studio) and Max photographers get a thin coloured ring around their photo: orange for Pro, red for Max. */
 export const RING = {
   pro: 'bg-[conic-gradient(from_210deg,#ffb15c,#f2711c,#ff9a3c,#ffb15c)]',
   max: 'bg-[conic-gradient(from_210deg,#ff6b5c,#d1281e,#8f0f16,#e5372b,#ff6b5c)]',
 };
+// Studio wears the Pro mark, so the Pro ring too
+RING.studio = RING.pro;
 
 /** Copy-link as just an icon: a link mark that turns into a check. */
 export function CopyIcon({ url, className }) {
