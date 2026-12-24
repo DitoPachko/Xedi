@@ -136,14 +136,14 @@ export function createSupabaseBackend(url, key) {
       return data === true;
     },
 
-    async signUp({ email, password, name, role, roleCustom = '' }) {
+    async signUp({ email, password, name, role, roleCustom = '', newsletter = false }) {
       // Everyone starts at name-k4x7; Pro and Max can pick their own address later.
       let username = randomUsername(name);
       for (let i = 0; i < 5 && !(await this.usernameAvailable(username)); i++) username = randomUsername(name);
       const { data, error } = await sb.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { name: name.trim(), username, role, role_custom: role === 'other' ? roleCustom.trim().slice(0, 40) : '' }, emailRedirectTo: home() + '/studio' },
+        options: { data: { name: name.trim(), username, role, role_custom: role === 'other' ? roleCustom.trim().slice(0, 40) : '', newsletter: !!newsletter }, emailRedirectTo: home() + '/studio' },
       });
       if (error) fail(error, authCode(error));
       // With email confirmation on, there is no session until the link is clicked.
@@ -477,6 +477,13 @@ export function createSupabaseBackend(url, key) {
     async maxSeatsLeft(role) {
       const { data, error } = await sb.rpc('max_seats_left', { p_role: role });
       return error ? null : data;
+    },
+
+    /** Admin: everyone who said yes to newsletters (email, name, plan, joined). */
+    async newsletterList() {
+      const { data, error } = await sb.rpc('admin_newsletter');
+      if (error) fail(error);
+      return data ?? [];
     },
 
     async introLeft() {

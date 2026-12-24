@@ -787,7 +787,7 @@ begin
     update profiles set plan = r.plan, plan_until = v_until, intro_offer = intro_offer or r.intro where id = p.id;
     update payments set status = 'completed', paid_at = now(), plan_until = v_until where id = r.id;
     perform private.notify(jsonb_build_object('kind', 'paid', 'to', (select jsonb_build_array(email) from auth.users where id = p.id),
-      'photographer', coalesce(nullif(p.name_ka, ''), p.name_en), 'plan', r.plan, 'period', r.period, 'amount', r.amount, 'until', v_until));
+      'photographer', coalesce(nullif(p.name_ka, ''), p.name_en), 'plan', r.plan, 'period', r.period, 'amount', r.amount, 'until', v_until, 'auto', r.auto));
     perform private.notify(jsonb_build_object('kind', 'sale', 'to', private.admin_emails(),
       'photographer', coalesce(nullif(p.name_ka, ''), p.name_en), 'slug', p.slug, 'plan', r.plan, 'period', r.period, 'amount', r.amount, 'until', v_until));
     return jsonb_build_object('status', 'completed', 'plan_until', v_until);
@@ -917,13 +917,14 @@ grant execute on function public.pay_saved(text, uuid) to anon, authenticated;
 grant execute on function public.pay_due(text) to anon, authenticated;
 grant execute on function public.pay_fail(text, uuid) to anon, authenticated;
 
--- After the second failed try: an email with a link to pay by hand.
+-- A failed automatic charge: an email each time (see renew_retry / renew_failed in api/notify.js).
 create or replace function private.on_payment_rejected() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.auto and new.status = 'rejected' and old.status = 'created'
-     and (select count(*) from payments where profile_id = new.profile_id and auto and for_until = new.for_until) >= 2 then
-    perform private.notify(jsonb_build_object('kind', 'renew_failed',
+  -- Every failed try gets an email: the first says we try again tomorrow, the second asks to pay by hand.
+  if new.auto and new.status = 'rejected' and old.status = 'created' then
+    perform private.notify(jsonb_build_object('kind',
+      case when (select count(*) from payments where profile_id = new.profile_id and auto and for_until = new.for_until) >= 2 then 'renew_failed' else 'renew_retry' end,
       'to', (select jsonb_build_array(email) from auth.users where id = new.profile_id),
       'photographer', (select coalesce(nullif(name_ka, ''), name_en) from profiles where id = new.profile_id),
       'plan', new.plan, 'period', new.period, 'amount', new.amount, 'until', new.for_until));
@@ -995,3 +996,37 @@ $$;
 -- Starting price: 300 ₾ by default. Profiles still on the old 800 ₾ default move to 300.
 alter table public.profiles alter column rate set default 300;
 update public.profiles set rate = 300 where rate = 800;
+
+-- ───────────────────────────────────────────── newsletter (with consent only)
+-- A photographer's yes to newsletters: ticked at sign-up or in the profile settings.
+alter table public.profiles add column if not exists newsletter boolean not null default false;
+
+-- The tick at sign-up arrives with the account; copy it onto the new profile.
+create or replace function private.newsletter_from_signup() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(new.raw_user_meta_data ->> 'newsletter', '') = 'true' then
+    update profiles set newsletter = true where id = new.id;
+  end if;
+  return new;
+end $$;
+revoke all on function private.newsletter_from_signup() from public, anon, authenticated;
+-- named to run after on_auth_user_created, which makes the profile
+drop trigger if exists zz_newsletter_on_signup on auth.users;
+create trigger zz_newsletter_on_signup after insert on auth.users
+  for each row execute function private.newsletter_from_signup();
+
+-- Admin: everyone who said yes, for the mailing tool.
+create or replace function public.admin_newsletter()
+returns table (email text, name text, plan text, created_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  return query
+    select u.email::text, coalesce(nullif(p.name_ka, ''), p.name_en)::text, p.plan::text, u.created_at
+    from profiles p join auth.users u on u.id = p.id
+    where p.newsletter and u.email is not null
+    order by u.created_at;
+end $$;
+revoke all on function public.admin_newsletter() from public, anon;
+grant execute on function public.admin_newsletter() to authenticated;

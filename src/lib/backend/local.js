@@ -177,7 +177,7 @@ const takenSlugs = selfId => new Set([
 
 
 /** The columns an owner may change. status, is_admin, counters: not. */
-const OWNER_FIELDS = new Set(['busy_dates', 'email_alerts', 'name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
+const OWNER_FIELDS = new Set(['busy_dates', 'email_alerts', 'newsletter', 'name_ka', 'name_en', 'role', 'role_custom', 'city', 'bio_ka', 'bio_en', 'available', 'rate', 'since', 'response_hours',
   'languages', 'phone', 'instagram', 'contact_email', 'cover_work_id', 'packages', 'gear', 'slug', 'albums', 'auto_renew', 'genres']);
 const WORK_FIELDS = new Set(['title_ka', 'title_en', 'categories', 'city', 'album_id']);
 
@@ -201,7 +201,7 @@ export const local = {
     return !usernameProblem(u) && !takenSlugs(null).has(u);
   },
 
-  async signUp({ email, password, name, role, roleCustom }) {
+  async signUp({ email, password, name, role, roleCustom, newsletter = false }) {
     await ready; await wait();
     email = email.trim().toLowerCase();
     // Everyone starts at name-k4x7; Pro and Max can pick their own address later.
@@ -215,6 +215,7 @@ export const local = {
     db.users.push({ id, email, salt, hash: await hash(password, salt), created_at: now() });
     const p = newProfile({ id, email, name: name.trim(), role, roleCustom });
     p.slug = username;
+    p.newsletter = !!newsletter;
     p.created_at = p.updated_at = now();
     db.profiles[id] = p;
     save();
@@ -563,6 +564,15 @@ export const local = {
   /** Public: how many 10 ₾ intro months are still available. */
   async maxSeatsLeft(role) {
     return seatsLeft(role, currentUser()?.id);
+  },
+
+  /** Admin: everyone who said yes to newsletters (email, name, plan, joined). */
+  async newsletterList() {
+    if (!currentUser()?.is_admin) throw new AuthError('forbidden');
+    return db.users.filter(u => db.profiles[u.id]?.newsletter).map(u => {
+      const p = db.profiles[u.id];
+      return { email: u.email, name: p.name_ka || p.name_en || '', plan: p.plan, created_at: u.created_at };
+    });
   },
 
   async introLeft() {

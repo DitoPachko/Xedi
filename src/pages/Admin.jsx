@@ -94,6 +94,7 @@ export default function Admin() {
       <p className="meta mt-4 flex flex-wrap gap-x-4 gap-y-1">
         <span>{t('admin.paidFirst')}</span>
         {introLeft > 0 && <span className="text-accent">{t('admin.intro')}: {t('admin.introLeft', { n: introLeft })}</span>}
+        {backend.newsletterList && <NewsletterExport backend={backend} />}
       </p>
 
       <div className="mt-6 grid gap-3">
@@ -120,6 +121,29 @@ export default function Admin() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Newsletter subscribers as a CSV file, ready to import into Resend (or any mailing tool). */
+function NewsletterExport({ backend }) {
+  const { t } = useI18n();
+  const [n, setN] = useState(null);
+  useEffect(() => { backend.newsletterList().then(r => setN(r.length)).catch(() => {}); }, [backend]);
+  const download = async () => {
+    const rows = await backend.newsletterList();
+    const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = ['email,name,plan,joined', ...rows.map(r => [r.email, r.name, r.plan, String(r.created_at ?? '').slice(0, 10)].map(cell).join(','))].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `photohub-newsletter-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  return (
+    <span className="inline-flex items-center gap-2">
+      {n != null && <span>{t('admin.newsletterN', { n })}</span>}
+      <button type="button" onClick={download} className="text-ink underline underline-offset-4 hover:no-underline">{t('admin.newsletter')}</button>
+    </span>
   );
 }
 

@@ -818,6 +818,15 @@ export const DICT = {
     'sub.renews': "ავტომატური განახლება: {date}, {amount} ₾",
     'nav.myStudio': "ჩემი კაბინეტი",
     'pricing.noSave': "ამჯერად ბარათი ავტომატური განახლებისთვის არ შეინახება, რადგან ზოგი ბარათი ამას არ უშვებს. ვადის ბოლოს შეხსენებას მიიღებ და გეგმას ხელით განაახლებ",
+    'welcome.title': "გილოცავ! ახლა გაქვს {plan}",
+    'welcome.until': "მოქმედებს {date}-მდე",
+    'welcome.now': "რა ჩაირთო",
+    'welcome.go': "დავიწყოთ",
+    'auth.newsletter': "მინდა photohub.ge-ს სიახლეების მიღება ელფოსტით",
+    'studio.f.newsletter': "სიახლეები ელფოსტით",
+    'studio.f.newsletterSub': "ახალი შესაძლებლობები, რჩევები და შეთავაზებები, იშვიათად. გადახდისა და მოთხოვნების წერილები ამაზე არ არის დამოკიდებული",
+    'admin.newsletter': "გამომწერების ჩამოტვირთვა (CSV)",
+    'admin.newsletterN': "სიახლეების გამომწერი: {n}",
 
   },
 
@@ -1634,6 +1643,15 @@ export const DICT = {
     'sub.renews': "Renews automatically: {date}, {amount} ₾",
     'nav.myStudio': "My dashboard",
     'pricing.noSave': "This time the card is not kept for automatic renewal, since some cards do not allow it. Near the end you get a reminder and renew by hand",
+    'welcome.title': "Congratulations! You now have {plan}",
+    'welcome.until': "Active until {date}",
+    'welcome.now': "What is now on",
+    'welcome.go': "Let's go",
+    'auth.newsletter': "Send me photohub.ge news by email",
+    'studio.f.newsletter': "News by email",
+    'studio.f.newsletterSub': "New features, tips and offers, now and then. Emails about payments and requests do not depend on this",
+    'admin.newsletter': "Download subscribers (CSV)",
+    'admin.newsletterN': "Newsletter subscribers: {n}",
 
   },
 };

@@ -118,7 +118,7 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
   const { t } = useI18n();
   const errorText = useErrorText();
   // No username here: everyone gets a name-k4x7 address; Pro and Max can pick their own in Studio.
-  const [form, setForm] = useState({ name: '', role: 'wedding', roleCustom: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', role: 'wedding', roleCustom: '', email: '', password: '', newsletter: false });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -229,6 +229,13 @@ function AuthForm({ mode, backend, onForgot, onSignedUp }) {
         )}
       </div>
       </div>
+
+      {signup && (
+        <label className="flex cursor-pointer items-start gap-3 text-[13px] leading-snug text-ink/80">
+          <input type="checkbox" checked={form.newsletter} onChange={e => setForm(f => ({ ...f, newsletter: e.target.checked }))} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
+          {t('auth.newsletter')}
+        </label>
+      )}
 
       <AnimatePresence>{error && <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><Notice tone="error">{error}</Notice></motion.div>}</AnimatePresence>
 

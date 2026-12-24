@@ -8,7 +8,7 @@ import UsernameField from './UsernameField';
 import { LANGS, THIS_YEAR, cleanInstagram, normalizePhone, validPhone } from '../../lib/backend/shape';
 import { initials } from '../../lib/util';
 import { hasCustomLink } from '../../lib/plans';
-import { Card, CardTitle, Chip, Input, SaveBar, Segmented, Select, Spinner, TextArea, useDraft, useErrorText } from './ui';
+import { Card, CardTitle, Chip, Input, SaveBar, Segmented, Select, Spinner, TextArea, Toggle, useDraft, useErrorText } from './ui';
 
 const FIELDS = ['name_ka', 'name_en', 'role', 'role_custom', 'genres', 'city', 'bio_ka', 'bio_en', 'since', 'rate', 'response_hours', 'languages', 'phone', 'instagram', 'contact_email', 'slug'];
 const BIO_MAX = 600;
@@ -114,8 +114,26 @@ export default function ProfileForm({ backend, profile, onSaved }) {
         </div>
       </Card>
 
+      <NewsletterCard backend={backend} profile={profile} onSaved={onSaved} />
+
       <SaveBar dirty={form.dirty} saving={form.saving} saved={form.saved} error={form.error && form.error.code !== 'phone' ? errorText(form.error) : null} onSave={form.save} onReset={form.reset} />
     </div>
+  );
+}
+
+/** Newsletters by email: only with the photographer's own yes, changeable any time (saved at once). */
+function NewsletterCard({ backend, profile, onSaved }) {
+  const { t } = useI18n();
+  const [on, setOn] = useState(!!profile.newsletter);
+  const toggle = async v => {
+    setOn(v);
+    try { await onSaved(await backend.updateProfile({ newsletter: v })); } catch { setOn(!v); }
+  };
+  return (
+    <Card>
+      <CardTitle sub={t('studio.f.newsletterSub')}>{t('studio.f.newsletter')}</CardTitle>
+      <Toggle checked={on} onChange={toggle} label={t('auth.newsletter')} />
+    </Card>
   );
 }
 

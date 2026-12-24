@@ -22,6 +22,11 @@ const day = iso => {
 
 const PLAN = { standard: 'ეკონომი', pro: 'Pro', max: 'Max', studio: 'Studio' };
 const PERIOD = { month: '1 თვე', year: '1 წელი' };
+/** What Pro and Max switch on, as the pricing page says it. */
+const PERKS = {
+  pro: ['1 000 ფოტო', '30 ალბომი', '6 პაკეტი', 'მოთხოვნის ფორმა', 'დეტალური სტატისტიკა', 'საკუთარი ბმული', 'გაზიარების ბარათები', 'მაღალი ადგილი სიაში', 'Pro ნიშანი'],
+  max: ['10 000 ფოტო', 'ულიმიტო ალბომი', 'ულიმიტო პაკეტი', 'მოთხოვნის ფორმა', 'დეტალური სტატისტიკა', 'საკუთარი ბმული', 'გაზიარების ბარათები', 'პირველი ადგილი სიაში და ფიდში', 'მთავარ გვერდზე ჩვენება', 'Max ნიშანი'],
+};
 
 /** Subject, a few lines of text, and one button: [subject, rows, button label, button link, reply-to]. */
 export function compose(b) {
@@ -67,14 +72,27 @@ export function compose(b) {
         rows: [['შენიშვნა', b.message || 'გადახედე პროფილს და ფოტოებს, შემდეგ ხელახლა გაგზავნე.']],
         button: ['პროფილის გასწორება', `${SITE}/studio`],
       };
-    case 'paid':
+    case 'paid': {
+      const name = PLAN[b.plan] ?? b.plan;
+      const rows = [['გეგმა', `${name} · ${PERIOD[b.period] ?? ''}`], ['თანხა', b.amount ? `${Number(b.amount)} ₾` : ''], ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : '']];
+      if (b.auto) {
+        return {
+          subject: `${name} განახლდა`,
+          title: `${who ? `${who}, ` : ''}შენი ${name} განახლდა`,
+          rows,
+          button: ['კაბინეტში გადასვლა', `${SITE}/studio`],
+          foot: 'თანხა ჩამოიჭრა შენახული ბარათიდან. გამოწერის გაუქმება შეგიძლია კაბინეტში, გადახდების ბლოკში.',
+        };
+      }
+      const perks = PERKS[b.plan];
       return {
-        subject: `გადახდა მიღებულია: ${PLAN[b.plan] ?? b.plan}`,
-        title: `${who ? `${who}, ` : ''}მადლობა! ${PLAN[b.plan] ?? b.plan} ჩართულია`,
-        rows: [['გეგმა', `${PLAN[b.plan] ?? b.plan} · ${PERIOD[b.period] ?? ''}`], ['თანხა', b.amount ? `${Number(b.amount)} ₾` : ''], ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : '']],
+        subject: perks ? `გილოცავ, ახლა გაქვს ${name}!` : `გადახდა მიღებულია: ${name}`,
+        title: perks ? `${who ? `${who}, ` : ''}გილოცავ! ახლა გაქვს ${name}` : `${who ? `${who}, ` : ''}მადლობა! ${name} ჩართულია`,
+        rows: perks ? [...rows, ['რა ჩაირთო', perks.map(x => `✓ ${x}`).join('\n')]] : rows,
         button: ['კაბინეტში გადასვლა', `${SITE}/studio`],
         foot: 'გეგმის მართვა და გამოწერის გაუქმება შეგიძლია კაბინეტში, გადახდების ბლოკში.',
       };
+    }
     case 'plan_ending': {
       const left = Number(b.days);
       const when = left <= 0 ? 'დღეს' : left === 1 ? 'ხვალ' : `${left} დღეში`;
@@ -94,13 +112,21 @@ export function compose(b) {
         button: ['კაბინეტში გადასვლა', `${SITE}/studio`],
         foot: 'თანხა ჩამოიჭრება იმავე ბარათიდან. თუ არ გინდა გაგრძელება, გამოწერა გააუქმე კაბინეტში ჩამოჭრამდე: გეგმა ბოლო დღემდე იმუშავებს.',
       };
+    case 'renew_retry':
+      return {
+        subject: `${PLAN[b.plan] ?? b.plan}: გადახდა ვერ მოხერხდა`,
+        title: `${who ? `${who}, ` : ''}გეგმის განახლებისას გადახდა ვერ მოხერხდა`,
+        rows: [['გეგმა', `${PLAN[b.plan] ?? b.plan} · ${PERIOD[b.period] ?? ''}`], ['თანხა', b.amount ? `${Number(b.amount)} ₾` : ''], ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : '']],
+        button: ['ახლავე გადახდა', `${SITE}/pricing`],
+        foot: 'ბარათიდან თანხა ვერ ჩამოიჭრა: შესაძლოა ანგარიშზე საკმარისი თანხა არ იყო, ბარათს ვადა გაუვიდა ან ბანკმა უარი თქვა. ხვალ ავტომატურად კიდევ ერთხელ ვცდით, ამიტომ შეავსე ანგარიში. ან გადაიხადე ახლავე ხელით.',
+      };
     case 'renew_failed':
       return {
         subject: `${PLAN[b.plan] ?? b.plan}: გადახდა ვერ მოხერხდა`,
         title: `${who ? `${who}, ` : ''}გეგმის ავტომატური განახლება ვერ მოხერხდა`,
         rows: [['გეგმა', `${PLAN[b.plan] ?? b.plan} · ${PERIOD[b.period] ?? ''}`], ['თანხა', b.amount ? `${Number(b.amount)} ₾` : ''], ['მოქმედებს', day(b.until) ? `${day(b.until)}-მდე` : '']],
         button: ['ხელით გადახდა', `${SITE}/pricing`],
-        foot: 'ბარათიდან თანხა ორჯერ ვცადეთ და ვერ ჩამოიჭრა (მაგ. ბარათს ვადა გაუვიდა ან თანხა არ იყო). გეგმის გასაგრძელებლად გადაიხადე ხელით. თუ არ გადაიხდი, ბოლო დღის შემდეგ პროფილი უფასო გეგმაზე გადავა, არაფერი წაიშლება.',
+        foot: 'ბარათიდან თანხა ორჯერ ვცადეთ და ვერ ჩამოიჭრა: შესაძლოა ანგარიშზე საკმარისი თანხა არ იყო ან ბარათს ვადა გაუვიდა. გეგმის გასაგრძელებლად გადაიხადე ხელით. თუ არ გადაიხდი, ბოლო დღის შემდეგ პროფილი უფასო გეგმაზე გადავა, არაფერი წაიშლება.',
       };
     case 'sale':
       return {
