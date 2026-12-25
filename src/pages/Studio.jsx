@@ -59,11 +59,16 @@ export default function Studio() {
     try { const v = JSON.parse(localStorage.getItem('photohub:folded') ?? 'null'); if (Array.isArray(v)) return v; } catch { /* default */ }
     return TABS.filter(k => k !== 'portfolio');
   });
-  const setFold = (k, fold) => setFolded(f => {
-    const next = fold ? [...new Set([...f, k])] : f.filter(x => x !== k);
-    try { localStorage.setItem('photohub:folded', JSON.stringify(next)); } catch { /* not kept */ }
-    return next;
-  });
+  // folded sections whose closing slide has ended: their content leaves the page on phones, so it can't leave empty room below
+  const [gone, setGone] = useState(() => folded);
+  const setFold = (k, fold) => {
+    if (!fold) setGone(g => g.filter(x => x !== k));
+    setFolded(f => {
+      const next = fold ? [...new Set([...f, k])] : f.filter(x => x !== k);
+      try { localStorage.setItem('photohub:folded', JSON.stringify(next)); } catch { /* not kept */ }
+      return next;
+    });
+  };
 
   const pickTab = k => {
     if (k === 'profile') { setEditing(true); return; }
@@ -168,8 +173,9 @@ export default function Studio() {
         <svg viewBox="0 0 20 20" aria-hidden className={cn('ml-auto size-5 shrink-0 text-muted transition-transform duration-300 md:hidden', !folded.includes(k) && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l5 5 5-5" /></svg>
         </button>
       </h2>
-      <div id={`studio-b-${k}`} className={cn('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.16,1,.3,1)] md:!grid-rows-[1fr]', folded.includes(k) ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}>
-      <div className={cn('min-w-0', folded.includes(k) && 'max-md:min-h-0 max-md:overflow-hidden')}>
+      <div id={`studio-b-${k}`} className={cn('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.16,1,.3,1)] md:!grid-rows-[1fr]', folded.includes(k) ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}
+        onTransitionEnd={e => { if (e.target === e.currentTarget && folded.includes(k)) setGone(g => [...new Set([...g, k])]); }}>
+      <div className={cn('min-w-0', folded.includes(k) && 'max-md:min-h-0 max-md:overflow-hidden', gone.includes(k) && folded.includes(k) && 'max-md:hidden')}>
       {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
       {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} onFocus={setAlbumOpen} closeKey={closeAlbum} />}
       {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
