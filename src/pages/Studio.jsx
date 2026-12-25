@@ -154,7 +154,7 @@ export default function Studio() {
   const section = (k, i) => (
     <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`}
       className={cn('glass rounded-[20px] px-4 py-4 md:px-6 md:py-6', k === 'portfolio' && 'md:border-transparent md:!bg-transparent md:!shadow-none md:!backdrop-blur-none md:px-0 md:pt-0')}>
-      <h2 id={`studio-h-${k}`} className={cn('flex text-[clamp(1.15rem,0.9rem+1.2vw,1.9rem)] font-medium tracking-[-0.03em] md:mb-3', folded.includes(k) ? 'max-md:mb-0' : 'mb-3')}>
+      <h2 id={`studio-h-${k}`} className={cn('flex whitespace-nowrap text-[17px] md:text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em] md:mb-3', folded.includes(k) ? 'max-md:mb-0' : 'mb-3')}>
         <button type="button" onClick={() => setFold(k, !folded.includes(k))} aria-expanded={!folded.includes(k)} aria-controls={`studio-b-${k}`}
           className="flex w-full min-w-0 items-center gap-3 text-left md:pointer-events-none">
         {/* each section has its own colour, so they are easy to tell apart */}
