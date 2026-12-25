@@ -153,13 +153,12 @@ export default function Studio() {
   // one dashboard section, a white line above each (computers: the tab bar's line above the first, a line beside requests)
   const section = (k, i) => (
     <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`}
-      style={{ '--sec': SECTION_COLOR[k], backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${SECTION_COLOR[k]} 9%, transparent), transparent 140px)` }}
-      className={cn('-mx-3 rounded-t-[14px] border-t-2 border-[color-mix(in_srgb,var(--sec)_70%,transparent)] px-3 pt-6 md:-mx-4 md:px-4 md:pt-8', k === 'portfolio' && 'md:border-t-0 md:!bg-none md:pt-0', k === 'overview' && '!border-t-0 !bg-none !pt-0', k === 'requests' && 'lg:rounded-none lg:border-l-2 lg:border-t-0 lg:!bg-none lg:pl-5 lg:pt-0')}>
-      <h2 id={`studio-h-${k}`} className={cn('flex text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em] md:mb-3', folded.includes(k) ? 'max-md:mb-5' : 'mb-3')}>
+      className={cn('glass rounded-[20px] px-4 py-4 md:px-6 md:py-6', k === 'portfolio' && 'md:border-transparent md:!bg-transparent md:!shadow-none md:!backdrop-blur-none md:px-0 md:pt-0')}>
+      <h2 id={`studio-h-${k}`} className={cn('flex text-[clamp(1.15rem,0.9rem+1.2vw,1.9rem)] font-medium tracking-[-0.03em] md:mb-3', folded.includes(k) ? 'max-md:mb-0' : 'mb-3')}>
         <button type="button" onClick={() => setFold(k, !folded.includes(k))} aria-expanded={!folded.includes(k)} aria-controls={`studio-b-${k}`}
           className="flex w-full min-w-0 items-center gap-3 text-left md:pointer-events-none">
         {/* each section has its own colour, so they are easy to tell apart */}
-        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--sec)_18%,transparent)] text-[var(--sec)] md:size-10">
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink/[0.07] text-ink md:size-10">
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{TAB_ICONS[k]}</svg>
         </span>
         {t(`studio.tab.${k}`)}
@@ -298,7 +297,7 @@ export default function Studio() {
               )}
             </span>
             {profile.slug && (
-              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] max-md:flex-auto max-md:tracking-[-0.01em] md:h-10 md:justify-start md:gap-2 md:px-4 md:text-[14px] md:gap-2 md:px-4 md:text-[14px] border-[color-mix(in_srgb,var(--section)_40%,transparent)] bg-[color-mix(in_srgb,var(--section)_12%,transparent)] shadow-card transition-colors hover:border-[color-mix(in_srgb,var(--section)_75%,transparent)] hover:bg-[color-mix(in_srgb,var(--section)_18%,transparent)]">
+              <a href={profileHref(profile.slug)} className="inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] max-md:flex-auto max-md:tracking-[-0.01em] md:h-10 md:justify-start md:gap-2 md:px-4 md:text-[14px] md:gap-2 md:px-4 md:text-[14px] glass transition-colors hover:!bg-ink/[0.1]">
                 <EyeIcon />{t('studio.asGuestShort2')}
               </a>
             )}
@@ -307,13 +306,13 @@ export default function Studio() {
               type="button"
               aria-haspopup="dialog"
               onClick={() => setEditing(true)}
-              className={cn('inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] shadow-card transition-colors max-md:flex-auto max-md:tracking-[-0.01em] md:h-10 md:justify-start md:gap-2 md:px-4 md:text-[14px]', editing ? 'border-ink bg-ink text-canvas' : 'border-[color-mix(in_srgb,var(--section)_40%,transparent)] bg-[color-mix(in_srgb,var(--section)_12%,transparent)] shadow-card transition-colors hover:border-[color-mix(in_srgb,var(--section)_75%,transparent)] hover:bg-[color-mix(in_srgb,var(--section)_18%,transparent)]')}
+              className={cn('inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] shadow-card transition-colors max-md:flex-auto max-md:tracking-[-0.01em] md:h-10 md:justify-start md:gap-2 md:px-4 md:text-[14px]', editing ? 'border-ink bg-ink text-canvas' : 'glass transition-colors hover:!bg-ink/[0.1]')}
             >
               <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" /></svg>
               {t('studio.editProfile')}
             </button>
             {/* computers: the profile's address in one bubble, copied with a click, at the end of this row */}
-            {profile.slug && <span className="hidden min-w-0 md:flex md:min-w-[11rem] md:flex-1 md:items-center md:justify-end md:gap-2"><LiveDot profile={profile} /><LinkCopy url={shareUrl(profile)} text={prettyUrl(shareUrl(profile))} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 !border-[color-mix(in_srgb,var(--section)_40%,transparent)] !bg-[color-mix(in_srgb,var(--section)_12%,transparent)] !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] shadow-card hover:!border-[color-mix(in_srgb,var(--section)_75%,transparent)]" /></span>}
+            {profile.slug && <span className="hidden min-w-0 md:flex md:min-w-[11rem] md:flex-1 md:items-center md:justify-end md:gap-2"><LiveDot profile={profile} /><LinkCopy url={shareUrl(profile)} text={prettyUrl(shareUrl(profile))} trailing={<LinkGlyph />} className="!h-9 max-w-[26rem] md:!h-10 glass !border-[color-mix(in_srgb,var(--ink)_13%,transparent)] !bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] !px-3 !text-[12.5px] md:!px-4 md:!text-[14px] hover:!bg-ink/[0.1]" /></span>}
           </>}
         />
         {/* the profile editor, opened by the button beside "as a guest", as a window over the page */}
@@ -347,8 +346,7 @@ export default function Studio() {
       <div className="container-x mt-5 grid gap-4 md:mt-6 md:gap-16">
         {/* plan and payments with requests beside it: one row on wide screens */}
         {TABS.filter(k => k !== 'requests').map((k, i) => k === 'overview' ? (
-          <div key={k} style={{ '--sec': SECTION_COLOR.overview, backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${SECTION_COLOR.overview} 9%, transparent), transparent 140px)` }}
-            className="-mx-3 grid content-start gap-4 md:min-h-[calc(100svh-190px)] rounded-t-[14px] border-t-2 border-[color-mix(in_srgb,var(--sec)_70%,transparent)] px-3 pt-6 md:-mx-4 md:gap-10 md:px-4 md:pt-8 lg:grid-cols-2 lg:gap-5">
+          <div key={k} className="grid content-start gap-4 md:min-h-[calc(100svh-190px)] md:gap-10 lg:grid-cols-2 lg:items-start lg:gap-5">
             {['overview', 'requests'].map((k, j) => section(k, j))}
           </div>
         ) : section(k, i))}
@@ -530,9 +528,7 @@ function EyeIcon() {
 }
 
 /** One colour for every section: its line, its icon and a soft glow at its top. */
-// a very pale blue on the dark theme, a soft blue on the light one (index.css --section)
-const SECTION_INK = 'var(--section)';
-const SECTION_COLOR = Object.fromEntries(TABS.map(k => [k, SECTION_INK]));
+
 
 const TAB_ICONS = {
   stats: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
@@ -572,7 +568,7 @@ function ProfileRing({ profile, works, go, onSetup, small }) {
   useEffect(() => value.on('change', v => setShown(Math.round(v))), [value]);
   useEffect(() => { const c = animate(value, percent, { duration: 1.2, ease }); return () => c.stop(); }, [percent, value]);
   return (
-    <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className={cn('inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--section)_40%,transparent)] bg-[color-mix(in_srgb,var(--section)_12%,transparent)] shadow-card transition-colors hover:border-[color-mix(in_srgb,var(--section)_75%,transparent)] hover:bg-[color-mix(in_srgb,var(--section)_18%,transparent)]', small ? 'h-9 w-full justify-center px-3 text-[12.5px]' : 'h-9 pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4')}>
+    <button type="button" onClick={percent >= 100 ? () => go('profile') : onSetup} className={cn('inline-flex items-center gap-1.5 rounded-full border glass transition-colors hover:!bg-ink/[0.1]', small ? 'h-9 w-full justify-center px-3 text-[12.5px]' : 'h-9 pl-1 pr-3 md:h-10 md:gap-2 md:pl-1.5 md:pr-4')}>
       <svg viewBox="0 0 36 36" className={cn('-rotate-90', small ? 'size-5' : 'size-7')} aria-hidden>
         <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-surface-2" />
         <motion.circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100"

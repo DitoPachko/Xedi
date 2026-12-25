@@ -140,7 +140,7 @@ export default function PackagesForm({ backend, profile, onSaved, aside, part = 
                 className="group col-span-full inline-flex w-fit items-center gap-3 rounded-full py-1 pr-3 text-ink/85 transition-colors hover:text-ink"
               >
                 {/* compact: a plus, the words and the count, no big empty card */}
-                <span className="grid size-9 place-items-center rounded-full bg-[var(--section)] text-canvas transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:rotate-90">
+                <span className="grid size-9 place-items-center rounded-full bg-ink text-canvas transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:rotate-90">
                   <svg viewBox="0 0 16 16" className="size-4" aria-hidden><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
                 </span>
                 <span className="text-[14px] font-medium">{t('studio.p.add')}</span>
