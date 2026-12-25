@@ -926,6 +926,7 @@ export const DICT = {
     'studio.tab.stats': "სტატისტიკა",
     'studio.dock.gear': "ტექნიკა",
     'studio.dock.stats': "სტატისტიკა",
+    'sub.manual': "ეს გეგმა თავისით არ განახლდება და ბარათიდან არაფერი ჩამოიჭრება, ამიტომ გასაუქმებელი არაფერია. {date}-ის შემდეგ გვერდი უფასო გეგმაზე გადავა, თუ თავად არ გააგრძელებ",
 
   },
 
@@ -1850,6 +1851,7 @@ export const DICT = {
     'studio.tab.stats': "Stats",
     'studio.dock.gear': "Gear",
     'studio.dock.stats': "Stats",
+    'sub.manual': "This plan does not renew by itself and nothing is charged to your card, so there is nothing to cancel. After {date} your page moves to Free unless you renew it yourself",
 
   },
 };

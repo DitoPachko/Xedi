@@ -730,7 +730,7 @@ function CancelSubscription({ backend, profile, until }) {
   const [src, setSrc] = useState(null);
   useEffect(() => {
     let live = true;
-    backend?.renewal?.().then(r => live && setSrc(r)).catch(() => {});
+    backend?.renewal?.().then(r => live && setSrc(r ?? {})).catch(() => live && setSrc({}));
     return () => { live = false; };
   }, [backend, profile.plan, profile.plan_until]);
   const set = async on => {
@@ -740,7 +740,12 @@ function CancelSubscription({ backend, profile, until }) {
     finally { setBusy(false); }
   };
   const date = fmtDay(until, lang);
-  if (!src || !src.card_saved || src.intro || src.plan !== profile.plan) return null;
+  if (src === null) return null;   // still asking
+  // a team member's plan comes from the owner, who alone pays and cancels
+  if (profile.studio_lead && profile.studio_lead !== profile.id) return null;
+  // nothing renews by itself (the 10 ₾ first month, a payment without the card kept, a plan set by hand):
+  // say so plainly, so a missing cancel button doesn't look like a hidden one
+  if (!src.card_saved || src.intro || src.plan !== profile.plan) return <p className="-mt-2 text-[12px] leading-relaxed text-muted/80">{t('sub.manual', { date })}</p>;
   return (
     <div className="-mt-2 text-[12px] text-muted/80">
       {!off && <p className="mb-1">{t('sub.renews', { date, amount: Number(src.amount) })}</p>}
