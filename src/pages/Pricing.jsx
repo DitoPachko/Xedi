@@ -551,10 +551,10 @@ function Consent({ plan, period, onBack, onGo }) {
   const link = 'text-ink underline decoration-line underline-offset-2 hover:text-accent';
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-[80] grid items-end bg-black/55 backdrop-blur-sm md:place-items-center" onClick={onBack}>
+      className="fixed inset-0 z-[80] grid place-items-center bg-black/55 p-4 backdrop-blur-sm" onClick={onBack}>
       <motion.div role="dialog" aria-modal="true" aria-labelledby="consent-h" onClick={e => e.stopPropagation()}
-        initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.35, ease }}
-        className="w-full max-w-[460px] rounded-t-[22px] border border-line bg-surface p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-lift md:rounded-[22px] md:p-6">
+        initial={{ scale: 0.94, y: 8, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }} transition={{ duration: 0.35, ease }}
+        className="w-full max-w-[440px] rounded-[22px] border border-line bg-surface p-5 shadow-lift md:p-6">
         <p className="meta">{t(`plan.${plan}`)} · {t(period === 'year' ? 'pricing.yearly' : 'pricing.monthly')}</p>
         <h2 id="consent-h" className="mt-1 text-[22px] font-medium tracking-[-0.02em]">{t('consent.title')}</h2>
         <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-2/50 p-3 text-[13.5px] leading-relaxed">
