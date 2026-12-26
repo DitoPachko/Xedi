@@ -56,8 +56,8 @@ export default function Studio() {
   const lock = useRef(0);
   // Phones: each section folds and unfolds with a tap on its title (all but the portfolio start folded; remembered)
   const [folded, setFolded] = useState(() => {
-    try { const v = JSON.parse(localStorage.getItem('photohub:folded') ?? 'null'); if (Array.isArray(v)) return v; } catch { /* default */ }
-    return TABS.filter(k => k !== 'portfolio');
+    try { const v = JSON.parse(localStorage.getItem('photohub:folded2') ?? 'null'); if (Array.isArray(v)) return v; } catch { /* default */ }
+    return [...TABS];   // all folded at first: the photographer opens what they need
   });
   // folded sections whose closing slide has ended: their content leaves the page on phones, so it can't leave empty room below
   const [gone, setGone] = useState(() => folded);
@@ -65,7 +65,7 @@ export default function Studio() {
     if (!fold) setGone(g => g.filter(x => x !== k));
     setFolded(f => {
       const next = fold ? [...new Set([...f, k])] : f.filter(x => x !== k);
-      try { localStorage.setItem('photohub:folded', JSON.stringify(next)); } catch { /* not kept */ }
+      try { localStorage.setItem('photohub:folded2', JSON.stringify(next)); } catch { /* not kept */ }
       return next;
     });
   };
@@ -162,15 +162,14 @@ export default function Studio() {
       <h2 id={`studio-h-${k}`} className={cn('flex whitespace-nowrap text-[17px] md:text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]', folded.includes(k) ? 'mb-0' : 'mb-3 md:mb-5')}>
         <button type="button" onClick={() => setFold(k, !folded.includes(k))} aria-expanded={!folded.includes(k)} aria-controls={`studio-b-${k}`}
           className="flex w-full min-w-0 items-center gap-3 text-left">
-        {/* each section has its own colour, so they are easy to tell apart */}
+        {/* the fold arrow, first: points right when folded, down when open */}
+        <svg viewBox="0 0 20 20" aria-hidden className={cn('size-5 shrink-0 text-muted transition-transform duration-300 md:size-6', folded.includes(k) && '-rotate-90')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l5 5 5-5" /></svg>
         <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink/[0.07] text-ink md:size-10">
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{TAB_ICONS[k]}</svg>
         </span>
         {t(`studio.tab.${k}`)}
         {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
         {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-on-accent">{unread}</span>}
-        {/* the fold arrow */}
-        <svg viewBox="0 0 20 20" aria-hidden className={cn('ml-auto size-5 shrink-0 text-muted transition-transform duration-300 md:size-6', !folded.includes(k) && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l5 5 5-5" /></svg>
         </button>
       </h2>
       <div id={`studio-b-${k}`} className={cn('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.16,1,.3,1)]', folded.includes(k) ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}
