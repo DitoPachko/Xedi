@@ -1,4 +1,4 @@
-import { PLANS, rankOf } from '../lib/plans';
+import { rankOf } from '../lib/plans';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { toCreator } from '../lib/backend/shape';
 import { useAuth } from '../lib/auth';
@@ -50,14 +50,16 @@ export function CatalogProvider({ children }) {
     const total = listed.reduce((n, c) => n + c.works.length, 0);
     const bySlug = new Map(creators.map(c => [c.slug, c]));
     if (own && !bySlug.has(own.slug)) { own.preview = true; bySlug.set(own.slug, own); }
-    // Front page: the admin's picks and Max photographers lead; other photographers fill in.
-    const picked = [...creators.filter(c => c.featured), ...shuffled(creators.filter(c => PLANS[c.plan]?.spotlight && !c.featured), c => c.slug)];
-    const spotlight = [...picked, ...creators.filter(c => !picked.includes(c))].slice(0, Math.max(SPOT_MIN, Math.min(picked.length, SPOT_MAX)));
+    // Photographer of the month: the most reviews in the last 30 days (then the most in all, then the
+    // best average). Only approved reviews count; nobody reviewed yet means no section.
+    const ranked = live.filter(c => c.rating?.n > 0)
+      .sort((a, b) => (b.rating.month ?? 0) - (a.rating.month ?? 0) || b.rating.n - a.rating.n || b.rating.avg - a.rating.avg);
+    const monthly = ranked[0] ?? null;
     return {
       creators,
       works,
       total,
-      spotlight,
+      monthly,
       creatorBySlug: slug => bySlug.get(slug),
       loaded,
       reload: load,
@@ -97,10 +99,6 @@ function feedPicks(c) {
   const rest = roundRobin(shuffled([...byAlbum.keys()], k => k).map(k => shuffled(byAlbum.get(k))));
   return [...new Map([...first, ...rest].map(w => [w.id, w])).values()].slice(0, n);
 }
-
-/** Spotlight: at least 4 cards, up to 6 real ones. */
-const SPOT_MIN = 4;
-const SPOT_MAX = 6;
 
 /** How many photos of each Max photographer lead the feed. */
 const BOOSTED = 4;

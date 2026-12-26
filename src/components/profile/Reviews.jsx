@@ -12,9 +12,9 @@ const SHOWN = 4;
 const empty = { name: '', rating: 0, body: '', website: '' };
 
 /** Five stars; the filled share follows the value (4.6 fills four and most of the fifth). */
-export function Stars({ value, className = 'size-3.5' }) {
+export function Stars({ value, className = 'size-3.5', tone = 'text-ink' }) {
   return (
-    <span className="inline-flex gap-0.5 text-ink" aria-hidden>
+    <span className={cn('inline-flex gap-0.5', tone)} aria-hidden>
       {[0, 1, 2, 3, 4].map(i => {
         const fill = Math.max(0, Math.min(1, value - i));
         return (

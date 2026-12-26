@@ -214,7 +214,10 @@ export function toCreator(p, works) {
 /** Average stars and how many approved reviews, for cards. */
 export function ratingSummary(list) {
   const n = list.length;
-  return { n, avg: n ? Math.round((list.reduce((a, r) => a + r.rating, 0) / n) * 10) / 10 : 0 };
+  // month: reviews from the last 30 days (the home page's photographer of the month)
+  const since = Date.now() - 30 * 864e5;
+  const month = list.filter(r => r.created_at && Date.parse(r.created_at) >= since).length;
+  return { n, month, avg: n ? Math.round((list.reduce((a, r) => a + r.rating, 0) / n) * 10) / 10 : 0 };
 }
 
 export function futureDates(list) {

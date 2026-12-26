@@ -313,7 +313,7 @@ export function createSupabaseBackend(url, key) {
 
     async listPublished() {
       const { data, error } = await sb.from('profiles')
-        .select('*, works(*), reviews(rating, status)')
+        .select('*, works(*), reviews(rating, status, created_at)')
         .eq('status', 'approved')
         .order('reviewed_at', { ascending: false });
       if (error) fail(error);

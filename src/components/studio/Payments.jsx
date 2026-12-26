@@ -112,7 +112,7 @@ export function PaymentHistory({ backend, version }) {
 /** What each plan brings, in the words of the pricing page: [key, count field]. */
 const WELCOME = {
   pro: [['pricing.f.works', 'works'], ['pricing.f.albums', 'albums'], ['pricing.f.packages', 'packages'], ['pricing.f.requests'], ['pricing.f.stats'], ['pricing.f.customLink'], ['pricing.f.shareCard'], ['pricing.f.rank2'], ['pricing.f.badgePro']],
-  max: [['pricing.f.works', 'works'], ['pricing.f.albumsAll'], ['pricing.f.packagesAll'], ['pricing.f.requests'], ['pricing.f.stats'], ['pricing.f.customLink'], ['pricing.f.shareCard'], ['pricing.f.first'], ['pricing.f.spotlight'], ['pricing.f.badgeMax']],
+  max: [['pricing.f.works', 'works'], ['pricing.f.albumsAll'], ['pricing.f.packagesAll'], ['pricing.f.requests'], ['pricing.f.stats'], ['pricing.f.customLink'], ['pricing.f.shareCard'], ['pricing.f.first'], ['pricing.f.badgeMax']],
 };
 
 /** Paid for Pro or Max: a moment to celebrate, with everything that is now switched on. */

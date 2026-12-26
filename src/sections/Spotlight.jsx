@@ -1,75 +1,87 @@
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useI18n } from '../lib/i18n';
 import { useCatalog } from '../data/store';
-import { pad, money } from '../lib/util';
-import { motion } from 'framer-motion';
+import { getBackend } from '../lib/backend';
+import { fmtDay } from '../lib/util';
 import SpecularButton from '../components/motion/SpecularButton';
-import Status from '../components/Status';
 import { SectionHead } from '../components/Reveal';
-import { useLightbox } from '../components/Lightbox';
 import { profileHref } from '../lib/router';
 import { VerifiedMark } from '../components/PlanBadge';
+import { Stars } from '../components/profile/Reviews';
 import { roleLabel } from '../lib/role';
 
+const GOLD = 'text-[#E5A823]';
+
+/**
+ * Photographer of the month: the one with the most approved client reviews in the last
+ * 30 days (see the catalog). A small card: round photo, name, stars, and a few reviews.
+ */
 export default function Spotlight() {
   const { t, L, lang } = useI18n();
-  const open = useLightbox();
-  const { spotlight: SPOTLIGHT } = useCatalog();
-  if (!SPOTLIGHT.length) return null;
+  const { monthly: c } = useCatalog();
+  const [reviews, setReviews] = useState([]);
+  useEffect(() => {
+    if (!c?.id) return undefined;
+    let live = true;
+    getBackend().then(b => b.listReviews(c.id)).then(list => live && setReviews((list ?? []).slice(0, 3))).catch(() => {});
+    return () => { live = false; };
+  }, [c?.id]);
+  if (!c?.rating?.n) return null;
 
+  const name = L(c.name);
+  const initials = name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
   return (
-    <section className="relative pt-8 md:pt-8">
-      <SectionHead index="04" title={t('spot.title')} sub={t('spot.sub')} />
+    <section className="relative pt-8">
+      <SectionHead index="04" title={t('spot.title')} sub={t(c.rating.month ? 'spot.sub' : 'spot.subAll')} />
       <div className="container-x">
-        {/* A plain list: each card fades in once as it comes into view, nothing is tied to the scroll. */}
-        <div className="grid gap-6 md:gap-8">
-          {SPOTLIGHT.map((c, i) => {
-            const cover = (c.fromDb && c.cover) || c.works[0];
-            const rest = c.works.filter(w => w !== cover);
-            return (
-              <motion.article
-                key={c.slug}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '0px 0px -10% 0px' }}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                className="grid min-h-[min(64svh,560px)] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[18px] border border-line bg-surface shadow-card md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-                <button type="button" onClick={() => open(c.works, Math.max(0, c.works.indexOf(cover)))} className="group relative h-[38svh] cursor-zoom-in overflow-hidden md:h-auto">
-                  <img src={cover.src} alt={L(cover.title)} loading="lazy" decoding="async" draggable="false" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]" />
-                  <span className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1.5 font-mono text-[11px] text-on-photo">
-                    {pad(i + 1)} / {pad(SPOTLIGHT.length)}
-                  </span>
-                </button>
+        <motion.article
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '0px 0px -10% 0px' }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-[minmax(0,1fr)] gap-5 rounded-[18px] border border-line bg-surface p-5 shadow-card md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)] md:gap-8 md:p-7">
+          {/* who: a round photo with a gold ring, the name, the stars */}
+          <div className="flex min-w-0 items-center gap-4 md:gap-5">
+            <a href={profileHref(c.slug)} className="relative shrink-0" aria-label={name}>
+              <span className="block size-20 overflow-hidden rounded-full bg-surface-2 ring-2 ring-[#E5A823] ring-offset-2 ring-offset-surface md:size-24">
+                {c.avatar
+                  ? <img src={c.avatar} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  : <span className="grid h-full w-full place-items-center text-[22px] font-medium">{initials}</span>}
+              </span>
+              <span className="absolute -bottom-1 -right-1 grid size-8 place-items-center rounded-full bg-[#E5A823] text-[#1a1406] shadow-card" aria-hidden>
+                <svg viewBox="0 0 20 20" className="size-4" fill="currentColor"><path d="M10 1.8l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7.9-5.6-4-3.9 5.6-.8z" /></svg>
+              </span>
+            </a>
+            <div className="min-w-0">
+              <p className="meta truncate">{[roleLabel(t, c), t(`city.${c.city}`)].filter(Boolean).join(' · ')}</p>
+              <h3 className="mt-1 truncate text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium leading-tight tracking-[-0.03em]">
+                <a href={profileHref(c.slug)}>{name}</a><VerifiedMark on={c.verified} className="ml-1.5 inline-grid size-[0.6em] -translate-y-[0.08em]" />
+              </h3>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]" aria-label={t('card.ratingAria', { avg: c.rating.avg, n: c.rating.n })}>
+                <Stars value={c.rating.avg} className="size-4" tone={GOLD} />
+                <span className="font-medium">{c.rating.avg.toFixed(1)}</span>
+                <span className="text-muted">· {t('spot.reviews', { n: c.rating.n })}</span>
+              </p>
+              <SpecularButton as="a" href={profileHref(c.slug)} size="sm" className="mt-3">{t('spot.profile')} →</SpecularButton>
+            </div>
+          </div>
 
-                <div className="flex flex-col justify-between gap-6 p-6 md:p-10">
-                  <div>
-                    <p className="meta">{[roleLabel(t, c), t(`city.${c.city}`), c.since ? t('spot.since', { n: c.since }) : null].filter(Boolean).join(' · ')}</p>
-                    <h3 className="font-display mt-4 text-[clamp(2rem,1.2rem+2.6vw,3.75rem)] font-medium leading-[1] tracking-[-0.035em]">{L(c.name)}<VerifiedMark on={c.verified} className="ml-2 inline-grid size-[0.55em] -translate-y-[0.1em]" /></h3>
-                    <p className="mt-5 max-w-[38ch] text-[15px] leading-relaxed text-muted">{L(c.bio)}</p>
+          {/* what clients say: up to three of the latest reviews */}
+          {reviews.length > 0 && (
+            <ul className="grid min-w-0 content-start gap-2.5">
+              {reviews.map(r => (
+                <li key={r.id} className="min-w-0 rounded-[14px] border border-line bg-surface-2/50 px-4 py-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <Stars value={r.rating} className="size-3.5" tone={GOLD} />
+                    <span className="min-w-0 truncate text-[12px] text-muted">{r.name} · {fmtDay(r.created_at.slice(0, 10), lang)}</span>
                   </div>
-
-                  <div className="hidden grid-cols-3 gap-2 sm:grid">
-                    {rest.slice(0, 3).map(w => (
-                      <button key={w.id} type="button" onClick={() => open(c.works, c.works.indexOf(w))} className="group relative aspect-[4/5] overflow-hidden rounded-[6px] bg-surface-2">
-                        <img src={w.thumb} alt={L(w.title)} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.05]" />
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
-                    <div className="grid gap-1">
-                      <Status available={c.available} />
-                      {c.rate > 0 && <span className="font-mono text-[13px]">{t('spot.rate', { n: money(c.rate, lang) })}</span>}
-                    </div>
-                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-                      <SpecularButton as="a" href={profileHref(c.slug)} variant="ghost" size="sm" className="!px-3 sm:!px-5">{t('spot.contact')}</SpecularButton>
-                      <SpecularButton as="a" href={profileHref(c.slug)} size="sm" className="!px-3 sm:!px-5">{t('spot.profile')}<span className="hidden sm:inline"> →</span></SpecularButton>
-                    </div>
-                  </div>
-                </div>
-              </motion.article>
-            );
-          })}
-        </div>
+                  <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-ink/85">{r.body || t('spot.noText')}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </motion.article>
       </div>
     </section>
   );

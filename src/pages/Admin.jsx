@@ -206,11 +206,6 @@ function Applicant({ row, rows, introLeft, backend, onPlanSaved, open, onToggle,
                   <dt className="text-muted">{t('contact.email')}</dt><dd className="truncate font-mono text-[12.5px]">{p.contact_email || '—'}</dd>
                   <dt className="text-muted">{t('profile.from')}</dt><dd>{money(p.rate, lang)} ₾</dd>
                 </dl>
-                <button type="button" onClick={() => onFeature('profile', p.id, !p.featured)} aria-pressed={!!p.featured}
-                  className={cn('flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors', p.featured ? 'border-accent/60 bg-accent/10' : 'border-line hover:border-line-2')}>
-                  <span className="min-w-0"><span className="block font-medium">{t('admin.featureProfile')}</span><span className="block text-[12px] text-muted">{t('admin.featureProfileSub')}</span></span>
-                  <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', p.featured ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted')}><Star filled={!!p.featured} /></span>
-                </button>
                 <button type="button" onClick={() => onVerify(p.id, !p.verified)} aria-pressed={!!p.verified}
                   className={cn('flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors', p.verified ? 'border-[#2f6fdb]/50 bg-[#2f6fdb]/10' : 'border-line hover:border-line-2')}>
                   <span className="min-w-0"><span className="block font-medium">{t('admin.verify')}</span><span className="block text-[12px] text-muted">{t('admin.verifySub')}</span></span>

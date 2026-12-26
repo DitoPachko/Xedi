@@ -133,7 +133,6 @@ export default function Pricing() {
     [null, ['pricing.f.shareCard'], ['pricing.f.shareCard']],
     [['pricing.f.rank1'], ['pricing.f.rank2'], ['pricing.f.first']],
     [null, ['pricing.f.badgePro'], ['pricing.f.badgeMax']],
-    [null, null, ['pricing.f.spotlight']],
   ];
   // fresh: what this plan adds over the one before it (shown stronger); unlimited: "∞" rows.
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
