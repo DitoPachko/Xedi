@@ -243,7 +243,7 @@ export default function Pricing() {
         <a href={`mailto:${BRAND.email}`} className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent">{BRAND.email}</a>
       </p>
       <AnimatePresence>
-        {ask && <Consent key="consent" plan={ask} period={period} renews={!noSave && !(introOpen && ask === 'pro')} onBack={() => setAsk(null)} onGo={() => pay(ask)} />}
+        {ask && <Consent key="consent" plan={ask} period={period} onBack={() => setAsk(null)} onGo={() => pay(ask)} />}
       </AnimatePresence>
     </div>
   );
@@ -540,7 +540,7 @@ function Faq({ q, a }) {
  * The step before the bank's page: what the photographer is agreeing to, in plain words, and an
  * unticked box they tick themselves. Nothing is charged until they press the button.
  */
-function Consent({ plan, period, renews, onBack, onGo }) {
+function Consent({ plan, period, onBack, onGo }) {
   const { t } = useI18n();
   const [ok, setOk] = useState(false);
   useEffect(() => {
@@ -557,11 +557,7 @@ function Consent({ plan, period, renews, onBack, onGo }) {
         className="w-full max-w-[460px] rounded-t-[22px] border border-line bg-surface p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-lift md:rounded-[22px] md:p-6">
         <p className="meta">{t(`plan.${plan}`)} · {t(period === 'year' ? 'pricing.yearly' : 'pricing.monthly')}</p>
         <h2 id="consent-h" className="mt-1 text-[22px] font-medium tracking-[-0.02em]">{t('consent.title')}</h2>
-        <ul className="mt-4 grid gap-2.5 text-[13.5px] leading-relaxed text-ink/85">
-          <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-ink/50" />{renews ? t('consent.renews', { period: t(period === 'year' ? 'consent.year' : 'consent.month') }) : t('consent.once')}</li>
-          <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-ink/50" />{t('consent.now')}</li>
-        </ul>
-        <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-2/50 p-3 text-[13.5px] leading-relaxed">
+        <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-2/50 p-3 text-[13.5px] leading-relaxed">
           <input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
           <span>
             {t('consent.agree1')}<a href="/terms" target="_blank" rel="noopener" className={link}>{t('consent.terms')}</a>
