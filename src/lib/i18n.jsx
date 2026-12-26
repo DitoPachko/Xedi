@@ -941,7 +941,7 @@ export const DICT = {
     'consent.terms': "წესებს",
     'consent.and': " და ",
     'consent.privacy': "კონფიდენციალურობის პოლიტიკას",
-    'consent.agree2': ", მათ შორის ავტომატური განახლებისა და თანხის დაბრუნების პირობებს",
+    'consent.agree2': "",
     'consent.go': "გადახდაზე გადასვლა",
     'consent.back': "უკან",
 
@@ -1883,7 +1883,7 @@ export const DICT = {
     'consent.terms': "terms",
     'consent.and': " and the ",
     'consent.privacy': "privacy policy",
-    'consent.agree2': ", including automatic renewal and refunds",
+    'consent.agree2': "",
     'consent.go': "Go to payment",
     'consent.back': "Back",
 
