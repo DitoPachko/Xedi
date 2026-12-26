@@ -158,10 +158,10 @@ export default function Studio() {
   // one dashboard section, a white line above each (computers: the tab bar's line above the first, a line beside requests)
   const section = (k, i) => (
     <section key={k} id={`studio-${k}`} aria-labelledby={`studio-h-${k}`}
-      className={cn('glass rounded-[20px] px-4 py-4 md:px-6 md:py-6', k === 'portfolio' && 'md:border-transparent md:!bg-transparent md:!shadow-none md:!backdrop-blur-none md:px-0 md:pt-0')}>
-      <h2 id={`studio-h-${k}`} className={cn('flex whitespace-nowrap text-[17px] md:text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em] md:mb-3', folded.includes(k) ? 'max-md:mb-0' : 'mb-3')}>
+      className="glass rounded-[20px] px-4 py-4 md:px-6 md:py-5">
+      <h2 id={`studio-h-${k}`} className={cn('flex whitespace-nowrap text-[17px] md:text-[clamp(1.35rem,1.1rem+1vw,1.9rem)] font-medium tracking-[-0.03em]', folded.includes(k) ? 'mb-0' : 'mb-3 md:mb-5')}>
         <button type="button" onClick={() => setFold(k, !folded.includes(k))} aria-expanded={!folded.includes(k)} aria-controls={`studio-b-${k}`}
-          className="flex w-full min-w-0 items-center gap-3 text-left md:pointer-events-none">
+          className="flex w-full min-w-0 items-center gap-3 text-left">
         {/* each section has its own colour, so they are easy to tell apart */}
         <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink/[0.07] text-ink md:size-10">
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{TAB_ICONS[k]}</svg>
@@ -169,13 +169,13 @@ export default function Studio() {
         {t(`studio.tab.${k}`)}
         {k === 'portfolio' && <span className="font-mono text-[13px] text-muted">{works.length}</span>}
         {k === 'requests' && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[11px] text-on-accent">{unread}</span>}
-        {/* phones: the fold arrow */}
-        <svg viewBox="0 0 20 20" aria-hidden className={cn('ml-auto size-5 shrink-0 text-muted transition-transform duration-300 md:hidden', !folded.includes(k) && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l5 5 5-5" /></svg>
+        {/* the fold arrow */}
+        <svg viewBox="0 0 20 20" aria-hidden className={cn('ml-auto size-5 shrink-0 text-muted transition-transform duration-300 md:size-6', !folded.includes(k) && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l5 5 5-5" /></svg>
         </button>
       </h2>
-      <div id={`studio-b-${k}`} className={cn('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.16,1,.3,1)] md:!grid-rows-[1fr]', folded.includes(k) ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}
+      <div id={`studio-b-${k}`} className={cn('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.16,1,.3,1)]', folded.includes(k) ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}
         onTransitionEnd={e => { if (e.target === e.currentTarget && folded.includes(k)) setGone(g => [...new Set([...g, k])]); }}>
-      <div className={cn('min-w-0', folded.includes(k) && 'max-md:min-h-0 max-md:overflow-hidden', gone.includes(k) && folded.includes(k) && 'max-md:hidden')}>
+      <div className={cn('min-w-0', folded.includes(k) && 'min-h-0 overflow-hidden', gone.includes(k) && folded.includes(k) && 'hidden')}>
       {k === 'overview' && <Overview backend={backend} profile={profile} works={works} go={pickTab} />}
       {k === 'portfolio' && <Portfolio backend={backend} profile={profile} works={works} setWorks={setWorks} onChanged={() => { reload(); backend.getProfile().then(setProfile); }} onFocus={setAlbumOpen} closeKey={closeAlbum} />}
       {k === 'packages' && <PackagesForm backend={backend} profile={profile} onSaved={onSaved} />}
@@ -349,10 +349,10 @@ export default function Studio() {
         />
       </nav>
 
-      <div className="container-x mt-5 grid gap-4 md:mt-6 md:gap-16">
+      <div className="container-x mt-5 grid gap-4 md:mt-6 md:gap-5">
         {/* plan and payments with requests beside it: one row on wide screens */}
         {TABS.filter(k => k !== 'requests').map((k, i) => k === 'overview' ? (
-          <div key={k} className="grid content-start gap-4 md:min-h-[calc(100svh-190px)] md:gap-10 lg:grid-cols-2 lg:items-start lg:gap-5">
+          <div key={k} className="grid content-start gap-4 md:gap-5 lg:grid-cols-2 lg:items-start">
             {['overview', 'requests'].map((k, j) => section(k, j))}
           </div>
         ) : section(k, i))}
