@@ -701,6 +701,8 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
     onSave(albums.map(a => (a.id === current.id ? { ...a, title: v } : a)));
   };
   const count = active === 'none' ? loose : works.filter(w => w.album_id === active).length;
+  // still the name it got on creation ("Album 2"): ask for a real one
+  const unnamed = !!current && /^(ალბომი|Album) \d+$/.test(title.trim());
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }} className="grid gap-3">
@@ -715,12 +717,19 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
           {savedNote && <CheckIcon className="size-3.5" />}{t(savedNote ? 'album.saved' : 'album.save')}
         </button>
       </div>
+      {current && (
+        <div className="mt-1 grid gap-0.5">
+          <p className="flex items-center gap-2 text-[16px] font-medium tracking-[-0.02em] md:text-[18px]"><span className="grid size-6 place-items-center rounded-full bg-accent font-mono text-[11px] text-on-accent">1</span>{t('album.nameH')}</p>
+          <p className="text-[12.5px] text-muted">{t('album.nameP')}</p>
+        </div>
+      )}
       {current ? (
         <div className="flex flex-wrap items-center gap-2 rounded-[16px] border border-line bg-surface p-2.5 shadow-card">
           <label className="relative min-w-0 flex-1 basis-48">
             <input key={current.id} ref={nameRef} value={title} maxLength={ALBUM_TITLE_MAX} aria-label={t('album.rename')} onChange={e => setTitle(e.target.value)} onBlur={rename} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
-              className="h-10 w-full rounded-xl border border-transparent bg-surface-2/70 pl-3 pr-9 text-base font-medium outline-none hover:border-line focus:border-ink focus:bg-surface md:text-[15px]" />
-            <PencilIcon className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
+              className={cn('h-10 w-full rounded-xl border bg-surface-2/70 pl-3 pr-9 text-base font-medium outline-none hover:border-line focus:border-ink focus:bg-surface md:text-[15px]', unnamed ? 'border-accent/70 ring-2 ring-accent/20' : 'border-transparent')} />
+            <PencilIcon className={cn('pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2', unnamed ? 'text-accent' : 'text-muted')} />
+            {unnamed && <span className="mt-1 block pl-1 text-[12px] text-accent">{t('album.nameNudge')}</span>}
           </label>
           <AlbumCatSelect value={current.cat} text={current.catText} onChange={v => onCat(current.id, v)} onText={v => onCatText(current.id, v)} />
           <span className="font-mono text-[12px] text-muted">{t('album.count', { n: count })}</span>
@@ -742,6 +751,9 @@ function AlbumBar({ albums, works, loose, active, onBack, onSave, onCat, onCatTe
         </div>
       ) : (
         <p className="text-[17px] font-medium">{t('album.none')}</p>
+      )}
+      {current && (
+        <p className="mt-2 flex items-center gap-2 text-[16px] font-medium tracking-[-0.02em] md:text-[18px]"><span className="grid size-6 place-items-center rounded-full bg-accent font-mono text-[11px] text-on-accent">2</span>{t('album.uploadH')}</p>
       )}
       {upload}
     </motion.div>
@@ -870,6 +882,18 @@ function AlbumGrid({ albums: saved, works, loose, max, total, onOpen, onCreate, 
   const atLimit = !blank && albums.length >= Math.min(max, ALBUMS_MAX);
   return (
     <div className="grid gap-3">
+      {/* why albums: a short headline and three steps, so the portfolio gets sorted, not just filled */}
+      <div className="grid gap-2 rounded-[16px] border border-accent/25 bg-accent/[0.06] p-4 md:p-5">
+        <p className="text-[17px] font-medium tracking-[-0.02em] md:text-[19px]">{t('album.introH')}</p>
+        <p className="max-w-[62ch] text-[13px] leading-relaxed text-muted md:text-[13.5px]">{t('album.introP')}</p>
+        <ol className="mt-1 flex flex-wrap gap-2">
+          {['album.step1', 'album.step2', 'album.step3'].map((k, i) => (
+            <li key={k} className="inline-flex h-8 items-center gap-2 rounded-full border border-line bg-surface/70 pl-1 pr-3 text-[12.5px]">
+              <span className="grid size-6 place-items-center rounded-full bg-accent font-mono text-[11px] text-on-accent">{i + 1}</span>{t(k)}
+            </li>
+          ))}
+        </ol>
+      </div>
       <p className="meta">{t('album.title')} · {t('album.count', { n: total })}</p>
       <div ref={box} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {cards.map((a, i) => {

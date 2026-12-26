@@ -927,6 +927,15 @@ export const DICT = {
     'studio.dock.gear': "ტექნიკა",
     'studio.dock.stats': "სტატისტიკა",
     'sub.manual': "ეს გეგმა თავისით არ განახლდება და ბარათიდან არაფერი ჩამოიჭრება, ამიტომ გასაუქმებელი არაფერია. {date}-ის შემდეგ გვერდი უფასო გეგმაზე გადავა, თუ თავად არ გააგრძელებ",
+    'album.introH': "დაყავი პორტფოლიო ალბომებად",
+    'album.introP': "ერთ ალბომში ერთი თემა: ქორწილი, პორტრეტი, ბრენდი. კლიენტი მაშინვე პოულობს იმას, რაც სჭირდება, შენ კი ყოველ ალბომს ცალკე ლინკით გაუგზავნი",
+    'album.step1': "შექმენი ალბომი",
+    'album.step2': "დაარქვი სახელი",
+    'album.step3': "ატვირთე ფოტოები",
+    'album.nameH': "დაარქვი ალბომს სახელი",
+    'album.nameP': "კლიენტი ამ სახელს ხედავს შენს გვერდზე. მაგალითად: „ქორწილები“, „პორტრეტები“, „ბრენდი X“",
+    'album.nameNudge': "ჯერ სახელი არ აქვს: დააჭირე და ჩაწერე",
+    'album.uploadH': "ატვირთე ფოტოები ამ ალბომში",
 
   },
 
@@ -1852,6 +1861,15 @@ export const DICT = {
     'studio.dock.gear': "Gear",
     'studio.dock.stats': "Stats",
     'sub.manual': "This plan does not renew by itself and nothing is charged to your card, so there is nothing to cancel. After {date} your page moves to Free unless you renew it yourself",
+    'album.introH': "Split your portfolio into albums",
+    'album.introP': "One theme per album: weddings, portraits, a brand. Clients find what they need at once, and you can send each album with its own link",
+    'album.step1': "Make an album",
+    'album.step2': "Give it a name",
+    'album.step3': "Upload photos",
+    'album.nameH': "Give the album a name",
+    'album.nameP': "Clients see this name on your page. For example: “Weddings”, “Portraits”, “Brand X”",
+    'album.nameNudge': "No name yet: tap and type one",
+    'album.uploadH': "Upload photos into this album",
 
   },
 };
