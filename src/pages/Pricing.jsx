@@ -9,6 +9,7 @@ import SpecularButton from '../components/motion/SpecularButton';
 import { CheckIcon } from '../components/Icons';
 import { Notice, Spinner, useErrorText } from '../components/studio/ui';
 import { useScrollTo } from '../lib/smooth';
+import { LEGAL_UPDATED } from '../data/legalVersion';
 
 const ease = [0.16, 1, 0.3, 1];
 const spring = { type: 'spring', stiffness: 420, damping: 36 };
@@ -79,7 +80,7 @@ export default function Pricing() {
     setPayError(null);
     setPaying(plan);
     try {
-      const url = await backend.startPayment(plan, period, { save: !noSave });
+      const url = await backend.startPayment(plan, period, { save: !noSave, terms: LEGAL_UPDATED, lang });
       window.location.assign(url);
     } catch (e) {
       setPayError({ plan, text: errorText(e), detail: e?.detail });

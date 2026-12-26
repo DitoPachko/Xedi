@@ -2,7 +2,8 @@
 // { h, p: [paragraphs] } in both languages. Plain text only.
 import { BRAND } from '../lib/brand';
 
-export const LEGAL_UPDATED = '2026-12-24';
+// the terms' date lives in its own small file, so the pricing page can send it with a payment's consent
+export { LEGAL_UPDATED } from './legalVersion';
 
 export const LEGAL = {
   about: {
@@ -205,14 +206,14 @@ export const LEGAL = {
           ka: [
             'ვინახავთ ელფოსტას, სახელს, პროფილის ტექსტებს, საკონტაქტო მონაცემებს, ფასებს და ფოტოებს. პაროლს ვინახავთ მხოლოდ დაშიფრული სახით. Google-ით შესვლისას Google-ისგან ვიღებთ მხოლოდ სახელს და ელფოსტას.',
             'ყველაფერი, რასაც პროფილზე წერ, საჯაროდ ჩანს გამოქვეყნებისთანავე. საჯარო არ არის ანგარიშის ელფოსტა და პაროლი; საკონტაქტო ელფოსტა ჩანს მხოლოდ მაშინ, თუ თავად მიუთითებ.',
-            'თუ ფასიან გეგმას იძენ, ვინახავთ გეგმას, მის ბოლო დღეს და გადახდის ჩანაწერს (თანხა, თარიღი, გადამხდელის სახელი), რადგან ეს საბუღალტრო აღრიცხვისთვისაა საჭირო. გადახდას საქართველოს ბანკი ამუშავებს: ბარათის მონაცემები ჩვენამდე არ მოდის და არ ვინახავთ. ავტომატური განახლებისთვის ბარათს, შენი თანხმობით, საქართველოს ბანკი ინახავს; ჩვენ ვინახავთ მხოლოდ ბანკის მიერ მინიჭებულ გადახდის ნომერს, რომლითაც ბანკი შემდეგი პერიოდის თანხას იმავე ბარათიდან ჩამოჭრის. ავტომატური განახლების გაუქმების შემდეგ ამ ნომრით თანხა აღარ ჩამოიჭრება.',
+            'თუ ფასიან გეგმას იძენ, ვინახავთ გეგმას, მის ბოლო დღეს და გადახდის ჩანაწერს (თანხა, თარიღი, გადამხდელის სახელი, და როდის დაეთანხმე წესებს და მათ რომელ ვერსიას), რადგან ეს საბუღალტრო აღრიცხვისთვისაა საჭირო. გადახდას საქართველოს ბანკი ამუშავებს: ბარათის მონაცემები ჩვენამდე არ მოდის და არ ვინახავთ. ავტომატური განახლებისთვის ბარათს, შენი თანხმობით, საქართველოს ბანკი ინახავს; ჩვენ ვინახავთ მხოლოდ ბანკის მიერ მინიჭებულ გადახდის ნომერს, რომლითაც ბანკი შემდეგი პერიოდის თანხას იმავე ბარათიდან ჩამოჭრის. ავტომატური განახლების გაუქმების შემდეგ ამ ნომრით თანხა აღარ ჩამოიჭრება.',
             'ფოტოები ატვირთვამდე შენსავე ბრაუზერში მუშავდება: იცვლება ზომა და ახალ ფაილში ორიგინალის მეტამონაცემები აღარ გადადის, მათ შორის GPS-კოორდინატები და მოწყობილობის სერიული ნომერი. მანამდე ბრაუზერი ორიგინალიდან ცალკე ამოიკითხავს მხოლოდ კადრის ტექნიკურ ველებს (კამერა, ობიექტივი, ფოკუსური მანძილი, დიაფრაგმა, ექსპოზიცია, ISO, გადაღების თარიღი), თუ ისინი ფაილშია და მათი წაკითხვა მოხერხდა (ამჟამად მხოლოდ JPEG ფაილებიდან), რომ კადრის ქვეშ გამოჩნდეს. მდებარეობას (GPS) ბრაუზერი საერთოდ არ კითხულობს.',
             'სიახლეების წერილებს (ახალი შესაძლებლობები, რჩევები, შეთავაზებები) ვუგზავნით მხოლოდ მათ, ვინც ამაზე თანხმობა მოგვცა რეგისტრაციისას ან პროფილის პარამეტრებში. თანხმობის გაუქმება ნებისმიერ დროს შეიძლება იმავე პარამეტრებიდან. ანგარიშთან, გადახდასა და მოთხოვნებთან დაკავშირებული წერილები ამაზე არ არის დამოკიდებული.',
           ],
           en: [
             'We store your email, name, profile texts, contact details, rates and photos. Your password is stored only in encrypted form. When you sign in with Google, we receive only your name and email from Google.',
             'Everything you put on your profile is public as soon as it is published. Your account email and password are never public; a contact email shows only if you add one yourself.',
-            'If you buy a paid plan, we keep the plan, its last day and the payment record (amount, date, payer\'s name), because accounting requires it. Payments are processed by the Bank of Georgia: card details never reach us and we do not store them. For automatic renewal, the Bank of Georgia keeps the card with your consent; we keep only the payment number the bank assigns, which the bank uses to charge the next period to the same card. Once automatic renewal is cancelled, nothing more is charged with it.',
+            'If you buy a paid plan, we keep the plan, its last day and the payment record (amount, date, payer\'s name, and when you agreed to the terms and to which version), because accounting requires it. Payments are processed by the Bank of Georgia: card details never reach us and we do not store them. For automatic renewal, the Bank of Georgia keeps the card with your consent; we keep only the payment number the bank assigns, which the bank uses to charge the next period to the same card. Once automatic renewal is cancelled, nothing more is charged with it.',
             'Photos are processed in your own browser before upload: they are resized, and the original\'s metadata is not carried into the new file, including GPS location and the device serial number. Before that, the browser reads only the shot\'s technical fields from the original (camera, lens, focal length, aperture, shutter speed, ISO, date taken), if they are in the file and can be read (currently from JPEG files only), so they can be shown under the photo. The browser never reads the location (GPS) at all.',
             'We send newsletters (new features, tips, offers) only to those who agreed to it when signing up or in their profile settings. You can withdraw that consent at any time in the same settings. Emails about your account, payments and requests do not depend on it.',
           ],

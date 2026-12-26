@@ -383,9 +383,12 @@ export function createSupabaseBackend(url, key) {
     /* ---------------------------------------------------------- payments */
 
     /** Start paying for a plan: the database sets the price, BOG shows its page. */
-    async startPayment(plan, period, { save = true } = {}) {
+    async startPayment(plan, period, { save = true, terms, lang } = {}) {
       await requireUser();
-      const { data, error } = await sb.rpc('pay_create', { p_plan: plan, p_period: period });
+      // With the consent kept on the payment (migrations_consent.sql); until that SQL has been
+      // run the database doesn't know the 4-argument call, so pay the old way rather than not at all.
+      let { data, error } = await sb.rpc('pay_create', { p_plan: plan, p_period: period, p_terms: terms, p_lang: lang });
+      if (error?.code === 'PGRST202') ({ data, error } = await sb.rpc('pay_create', { p_plan: plan, p_period: period }));
       if (error) fail(error);
       const r = await fetch('/api/pay/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.id, save }) });
       const j = await r.json().catch(() => ({}));
