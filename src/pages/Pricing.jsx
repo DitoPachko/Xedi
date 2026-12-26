@@ -70,7 +70,12 @@ export default function Pricing() {
 
   const mine = profile && !profile.is_admin ? planOf(profile) : null;
 
-  const buy = async plan => {
+  // Every purchase goes through a short consent step first: terms, privacy, renewal and refunds,
+  // with an unticked box the photographer ticks themselves (see Consent below).
+  const [ask, setAsk] = useState(null);
+  const buy = plan => { setPayError(null); setAsk(plan); };
+  const pay = async plan => {
+    setAsk(null);
     setPayError(null);
     setPaying(plan);
     try {
@@ -237,6 +242,9 @@ export default function Pricing() {
         {' · '}
         <a href={`mailto:${BRAND.email}`} className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent">{BRAND.email}</a>
       </p>
+      <AnimatePresence>
+        {ask && <Consent key="consent" plan={ask} period={period} renews={!noSave && !(introOpen && ask === 'pro')} onBack={() => setAsk(null)} onGo={() => pay(ask)} />}
+      </AnimatePresence>
     </div>
   );
 }
@@ -525,5 +533,47 @@ function Faq({ q, a }) {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+/**
+ * The step before the bank's page: what the photographer is agreeing to, in plain words, and an
+ * unticked box they tick themselves. Nothing is charged until they press the button.
+ */
+function Consent({ plan, period, renews, onBack, onGo }) {
+  const { t } = useI18n();
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    const onKey = e => e.key === 'Escape' && onBack();
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [onBack]);
+  const link = 'text-ink underline decoration-line underline-offset-2 hover:text-accent';
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-[80] grid items-end bg-black/55 backdrop-blur-sm md:place-items-center" onClick={onBack}>
+      <motion.div role="dialog" aria-modal="true" aria-labelledby="consent-h" onClick={e => e.stopPropagation()}
+        initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.35, ease }}
+        className="w-full max-w-[460px] rounded-t-[22px] border border-line bg-surface p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-lift md:rounded-[22px] md:p-6">
+        <p className="meta">{t(`plan.${plan}`)} · {t(period === 'year' ? 'pricing.yearly' : 'pricing.monthly')}</p>
+        <h2 id="consent-h" className="mt-1 text-[22px] font-medium tracking-[-0.02em]">{t('consent.title')}</h2>
+        <ul className="mt-4 grid gap-2.5 text-[13.5px] leading-relaxed text-ink/85">
+          <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-ink/50" />{renews ? t('consent.renews', { period: t(period === 'year' ? 'consent.year' : 'consent.month') }) : t('consent.once')}</li>
+          <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-ink/50" />{t('consent.now')}</li>
+        </ul>
+        <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-2/50 p-3 text-[13.5px] leading-relaxed">
+          <input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
+          <span>
+            {t('consent.agree1')}<a href="/terms" target="_blank" rel="noopener" className={link}>{t('consent.terms')}</a>
+            {t('consent.and')}<a href="/privacy" target="_blank" rel="noopener" className={link}>{t('consent.privacy')}</a>{t('consent.agree2')}
+          </span>
+        </label>
+        <div className="mt-5 grid grid-cols-[auto_1fr] gap-2">
+          <button type="button" onClick={onBack} className="h-11 rounded-full border border-line px-5 text-[14px] hover:bg-surface-2">{t('consent.back')}</button>
+          <button type="button" disabled={!ok} onClick={onGo}
+            className="h-11 rounded-full bg-ink px-5 text-[14px] font-medium text-canvas shadow-btn transition-opacity disabled:cursor-not-allowed disabled:opacity-40">{t('consent.go')}</button>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }
